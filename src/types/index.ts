@@ -1,0 +1,37 @@
+export type Role = "member" | "bod" | "coordinator" | "advisor" | "rotarian"
+export type ClubType = "Interact" | "Rotaract"
+export type RegistrationStatus = "pending" | "approved" | "denied" | "attended"
+
+export interface Club {
+  id: string
+  club_name: string
+  club_type: ClubType
+}
+
+export interface Profile {
+  id: string
+  full_name: string
+  email: string
+  club_id: string
+  role: Role
+  approved: boolean
+}
+
+export interface Event {
+  id: string
+  title: string
+  description: string
+  event_date: string
+  host_club_id: string
+  coordinator_id: string
+  is_public: boolean
+  hours_allocated: number
+}
+
+export interface Registration {
+  id: string
+  event_id: string
+  volunteer_id: string
+  status: RegistrationStatus
+  hours_clocked: number | null
+}
