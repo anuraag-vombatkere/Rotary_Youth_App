@@ -114,6 +114,8 @@ Unique constraint on `(event_id, volunteer_id)`.
 - `get_my_club_id()` — helper used in RLS policies
 - `is_approved()` — helper used in RLS policies
 
+All four functions are `SECURITY DEFINER` with `SET search_path = ''` (migration `000005`). Always use fully-qualified names (`public.profiles`, `public.user_role`, etc.) inside any new security-definer functions.
+
 ### RLS Summary
 
 All four tables have RLS enabled. Policies enforce:
@@ -208,9 +210,10 @@ The signup club dropdown was scoped to this curated list (Interact clubs) per pr
 | `src/pages/Login.tsx` | Login + forgot password page (new)
 | `src/pages/AwaitingApproval.tsx` | Awaiting approval screen for BOD/Advisor/Rotarian (new)
 | `supabase/migrations/20260613000001_initial_schema.sql` | Full schema: enums, tables, RLS, triggers. |
-| `supabase/migrations/20260614000002_update_clubs.sql` | NEW: migration to replace clubs with the curated 20-club list.
-| `supabase/migrations/20260614000003_fix_clubs_policy.sql` | NEW: migration to allow public reads on `clubs` (RLS policy).
-| `supabase/migrations/20260614000004_profiles_insert_policy.sql` | NEW: migration to allow `profiles` INSERTs required by the auth trigger.
+| `supabase/migrations/20260614000002_update_clubs.sql` | Replaces clubs with the curated 20-club Interact list. |
+| `supabase/migrations/20260614000003_fix_clubs_policy.sql` | Allows public reads on `clubs` (RLS policy). |
+| `supabase/migrations/20260614000004_profiles_insert_policy.sql` | Allows `profiles` INSERTs required by the auth trigger. |
+| `supabase/migrations/20260614000005_fix_trigger_search_path.sql` | Recreates all security-definer functions with `set search_path = ''` — required by Supabase for enum types and public schema tables to resolve correctly. |
 | `SETUP_AUTH.md` | Setup guide for Supabase auth, migrations, and testing (generated during implementation).
 | `public/rotary-logo.webp` | Official Rotary International logo. Used as `<img>` in auth pages. |
 
