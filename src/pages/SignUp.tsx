@@ -59,7 +59,7 @@ const ROLE_INFO: Record<Role, { label: string; note: string; needsApproval: bool
 export function SignUp() {
   const navigate = useNavigate()
   const [clubs, setClubs] = useState<Club[]>([])
-  const [clubsError, setClubsError] = useState(false)
+  const [clubsError, setClubsError] = useState<string | null>(null)
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
 
@@ -84,7 +84,10 @@ export function SignUp() {
       .order("club_type")
       .order("club_name")
       .then(({ data, error }) => {
-        if (error || !data) { setClubsError(true); return }
+        if (error || !data) {
+          setClubsError(error?.message ?? "Unknown error")
+          return
+        }
         setClubs(data as Club[])
       })
   }, [])
@@ -206,7 +209,7 @@ export function SignUp() {
               {clubsError && (
                 <Alert variant="warning">
                   <AlertDescription>
-                    Could not load clubs. Check your Supabase environment variables.
+                    Could not load clubs: {clubsError}
                   </AlertDescription>
                 </Alert>
               )}

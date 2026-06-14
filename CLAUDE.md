@@ -145,7 +145,7 @@ Set Edge Function secrets via: `supabase secrets set RESEND_API_KEY=your_key`
 | 1 | Project scaffold — Vite + React + TS, Tailwind, shadcn/ui, folder structure, env files | ✅ Complete |
 | 2 | Supabase schema — tables, enums, FK, RLS, clubs seed data | ✅ Complete |
 | 3 | Sign-up page — name, email, password, club dropdown, role selection, approval logic | ✅ Complete |
-| 4 | Log in page + forgot password + awaiting approval screen | ⬜ Not started |
+| 4 | Log in page + forgot password + awaiting approval screen | ✅ Complete |
 | 5 | Role-based routing — each role lands on a different dashboard shell | ⬜ Not started |
 | 6 | Event feed — members see public events + their club's internal events | ⬜ Not started |
 | 7 | Event creation form — BOD only, visibility toggle, coordinator assignment | ⬜ Not started |
@@ -160,40 +160,30 @@ Set Edge Function secrets via: `supabase secrets set RESEND_API_KEY=your_key`
 
 ---
 
-## Clubs (27 total)
+## Clubs (current dropdown set — 20 Interact clubs)
 
-Seeded in the `clubs` table. Verify this list against ICC Singapore records before going live.
+The signup club dropdown was scoped to this curated list (Interact clubs) per product request. These are seeded via a migration file in `supabase/migrations/20260614000002_update_clubs.sql` — run it (or paste the SQL) in Supabase SQL Editor to apply.
 
-**Interact clubs (21)**
-- Anglo-Chinese School (Barker Road)
-- Anglo-Chinese School (Independent)
 - Anglo-Chinese Junior College
-- Catholic High School
-- CHIJ St. Nicholas Girls' School
-- CHIJ St. Theresa's Convent
-- Dunman High School
+- Anglo-Chinese School (Independent)
+- Bukit Gombak EAGLES Interact Club
+- Catholic Junior College
+- Duman Secondary
+- Evergreen Secondary
+- Global Indian International School
 - Hwa Chong Institution
-- Methodist Girls' School
-- Nanyang Girls' High School
+- Interact Club of Sembawang
+- Jurong Pioneer Junior College
+- Nanyang Junior College
 - National Junior College
-- Raffles Girls' School
+- NPS International School
+- Punggol Secondary School
 - Raffles Institution
-- River Valley High School
-- Rosyth School
-- St. Andrew's Junior College
-- St. Joseph's Institution
-- Temasek Junior College
+- Tampines Meridian Junior College
+- Tanjong Katong Girls' School
+- Lotus Bridge International School
+- Stamford American Interact Club
 - Victoria Junior College
-- Victoria School
-- Woodlands Ring Secondary School
-
-**Rotaract clubs (6)**
-- Rotaract Club of NUS
-- Rotaract Club of NTU
-- Rotaract Club of SMU
-- Rotaract Club of SIM
-- Rotaract Club of Singapore Polytechnic
-- Rotaract Club of Ngee Ann Polytechnic
 
 ---
 
@@ -215,17 +205,24 @@ Seeded in the `clubs` table. Verify this list against ICC Singapore records befo
 | `src/lib/utils.ts` | `cn()` helper (clsx + tailwind-merge). |
 | `src/components/ui/` | shadcn/ui components styled with project hex tokens. `button.tsx` default=`bg-[#17458f]`, hover=`bg-[#0067c8]`; secondary=`bg-[#f7a81b]`. |
 | `src/pages/SignUp.tsx` | Feature 3. Zod schema, club fetch grouped by type, role ROLE_INFO map, split-panel layout. |
-| `supabase/migrations/20260613000001_initial_schema.sql` | Full schema: enums, tables, RLS, triggers, 27-club seed. |
+| `src/pages/Login.tsx` | Login + forgot password page (new)
+| `src/pages/AwaitingApproval.tsx` | Awaiting approval screen for BOD/Advisor/Rotarian (new)
+| `supabase/migrations/20260613000001_initial_schema.sql` | Full schema: enums, tables, RLS, triggers. |
+| `supabase/migrations/20260614000002_update_clubs.sql` | NEW: migration to replace clubs with the curated 20-club list.
+| `supabase/migrations/20260614000003_fix_clubs_policy.sql` | NEW: migration to allow public reads on `clubs` (RLS policy).
+| `supabase/migrations/20260614000004_profiles_insert_policy.sql` | NEW: migration to allow `profiles` INSERTs required by the auth trigger.
+| `SETUP_AUTH.md` | Setup guide for Supabase auth, migrations, and testing (generated during implementation).
 | `public/rotary-logo.webp` | Official Rotary International logo. Used as `<img>` in auth pages. |
 
 ---
 
 ## Current State
 
-- Features 1, 2, and 3 are complete and live.
-- Schema is deployed to Supabase (`your-project-ref`).
-- `.env.local` is filled in with real Supabase credentials.
-- Sign-up page is live at `/signup` with split-panel layout and official Rotary logo.
-- Club list in the database needs to be verified against ICC Singapore records before go-live.
-- Disable email confirmation in Supabase Auth settings so the approval flow works cleanly (members should be able to log in immediately after sign-up without clicking a confirmation email).
-- Next: Feature 4 — log in page + forgot password + awaiting approval screen.
+Features 1–4 (scaffold, schema, sign-up, login + awaiting-approval) are implemented in the repo.
+
+Notes / current state:
+- Migration files to update clubs and fix RLS policies exist under `supabase/migrations/` but must be applied to your Supabase project (via Supabase CLI or the SQL Editor) to take effect in your remote database.
+- If you see "Could not load clubs" in the UI, ensure `.env.local` contains the correct `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`, then restart the dev server. If clubs fail to appear, run the club migration and ensure the `clubs` table has a public select policy.
+- The auth sign-up trigger `handle_new_user()` inserts into `profiles`. RLS must allow that insert — we've provided a `profiles: authenticated insert` policy migration to apply.
+
+Next: Feature 5 — Role-based routing and dashboards.
