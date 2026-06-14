@@ -83,7 +83,7 @@ export function SignUp() {
       .select("id, club_name, club_type")
       .order("club_type")
       .order("club_name")
-      .then(({ data, error }) => {
+      .then(({ data, error }: { data: Club[] | null; error: { message: string } | null }) => {
         if (error || !data) {
           setClubsError(error?.message ?? "Unknown error")
           return
@@ -310,7 +310,7 @@ export function SignUp() {
                   </Alert>
                 )}
 
-                <Button type="submit" className="w-full h-10 text-sm font-semibold" disabled={isSubmitting || clubsError}>
+                <Button type="submit" className="w-full h-10 text-sm font-semibold" disabled={isSubmitting || !!clubsError}>
                   {isSubmitting ? "Creating account…" : "Create account"}
                 </Button>
               </form>
