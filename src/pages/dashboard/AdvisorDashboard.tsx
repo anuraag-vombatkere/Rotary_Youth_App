@@ -33,7 +33,7 @@ export function AdvisorDashboard() {
                 Teacher Advisor
               </span>
               <span className="text-white/30">•</span>
-              <span className="text-white/50 text-xs">{clubName ?? "ICC Singapore"}</span>
+              <span className="text-white/50 text-xs">{clubName ?? "—"}</span>
             </div>
           </div>
         </div>

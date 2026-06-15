@@ -2,7 +2,7 @@ import { ReactNode } from "react"
 import { Link, useLocation, useNavigate } from "react-router-dom"
 import {
   LayoutDashboard, Calendar, Clock, BarChart2, Search,
-  UserCheck, FileText, Shield, User, Plus, LogOut,
+  UserCheck, FileText, Shield, User, Users, Plus, LogOut,
   ClipboardList, Award, TrendingUp,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
@@ -43,6 +43,7 @@ const ROLE_NAV: Record<Role, NavItemDef[]> = {
     { label: "Dashboard", icon: LayoutDashboard, path: "/dashboard/bod" },
     { label: "Events", icon: Calendar, path: "/dashboard/bod/events" },
     { label: "Create Event", icon: Plus, path: "/dashboard/bod/create-event" },
+    { label: "Club Members", icon: Users, path: "/dashboard/bod/club-members" },
     { label: "Pending Members", icon: UserCheck, path: "/dashboard/bod/pending-members" },
     { label: "Club Stats", icon: BarChart2, path: "/dashboard/bod/stats", comingSoon: true },
     { label: "Profile", icon: User, path: "/dashboard/bod/profile", comingSoon: true },

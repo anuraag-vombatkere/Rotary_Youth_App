@@ -1,9 +1,22 @@
+import { useState, useEffect } from "react"
 import { Calendar, Users, Clock, CheckCircle2 } from "lucide-react"
 import { DashboardLayout, StatCard } from "@/layouts/DashboardLayout"
 import { useAuth } from "@/context/AuthContext"
+import { supabase } from "@/lib/supabase"
 
 export function CoordinatorDashboard() {
   const { profile } = useAuth()
+  const [clubName, setClubName] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!profile?.club_id) return
+    supabase
+      .from("clubs")
+      .select("club_name")
+      .eq("id", profile.club_id)
+      .single()
+      .then(({ data }) => setClubName(data?.club_name ?? null))
+  }, [profile?.club_id])
 
   return (
     <DashboardLayout>
@@ -20,7 +33,7 @@ export function CoordinatorDashboard() {
                 Project Coordinator
               </span>
               <span className="text-white/30">•</span>
-              <span className="text-white/50 text-xs">ICC Singapore</span>
+              <span className="text-white/50 text-xs">{clubName ?? "—"}</span>
             </div>
           </div>
         </div>

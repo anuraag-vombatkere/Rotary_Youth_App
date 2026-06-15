@@ -16,6 +16,7 @@ type RegistrationRow = {
     id: string
     full_name: string
     email: string
+    clubs: { club_name: string } | null
   } | null
 }
 
@@ -23,10 +24,15 @@ type EventInfo = {
   id: string
   title: string
   event_date: string
+  host_club_id: string
   coordinator_id: string | null
 }
 
 type Tab = "pending" | "attendees"
+
+const STATUS_ORDER: Record<RegistrationStatus, number> = {
+  pending: 0, approved: 1, attended: 2, absent: 3, denied: 4,
+}
 
 function toDatetimeLocal(iso: string) {
   const d = new Date(iso)
@@ -44,6 +50,28 @@ function formatTime(iso: string) {
   return new Date(iso).toLocaleTimeString("en-SG", { hour: "2-digit", minute: "2-digit" })
 }
 
+function StatusBadge({ status }: { status: RegistrationStatus }) {
+  const styles: Record<RegistrationStatus, string> = {
+    pending: "bg-amber-50 text-amber-600 border-amber-200",
+    approved: "bg-green-50 text-green-700 border-green-200",
+    denied: "bg-red-50 text-red-600 border-red-200",
+    attended: "bg-blue-50 text-[#17458f] border-blue-200",
+    absent: "bg-gray-100 text-gray-500 border-gray-200",
+  }
+  const labels: Record<RegistrationStatus, string> = {
+    pending: "Pending",
+    approved: "Approved",
+    denied: "Denied",
+    attended: "Attended ✓",
+    absent: "Absent",
+  }
+  return (
+    <span className={`text-xs font-semibold px-2.5 py-1 rounded-full border ${styles[status]}`}>
+      {labels[status]}
+    </span>
+  )
+}
+
 export function CoordinatorQueue() {
   const { eventId } = useParams<{ eventId: string }>()
   const { profile } = useAuth()
@@ -56,14 +84,14 @@ export function CoordinatorQueue() {
   const [notFound, setNotFound] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
 
-  // Per-row time edit state
+  // Per-row time edit state (coordinator only)
   const [timeEdits, setTimeEdits] = useState<Record<string, { checkin: string; checkout: string }>>({})
   const [savingHours, setSavingHours] = useState<Record<string, boolean>>({})
   const [timeErrors, setTimeErrors] = useState<Record<string, string>>({})
   const [markingAbsent, setMarkingAbsent] = useState<Record<string, boolean>>({})
-
-  // Tracks which approved attendees the coordinator has clicked "Mark Present" for (UI only — no DB write yet)
   const [markedPresent, setMarkedPresent] = useState<Record<string, boolean>>({})
+
+  const eventsPath = `/dashboard/${profile?.role ?? "member"}/events`
 
   useEffect(() => {
     if (!eventId || !profile) return
@@ -72,12 +100,12 @@ export function CoordinatorQueue() {
       const [eventResult, regsResult] = await Promise.all([
         supabase
           .from("events")
-          .select("id, title, event_date, coordinator_id")
+          .select("id, title, event_date, host_club_id, coordinator_id")
           .eq("id", eventId)
           .single(),
         supabase
           .from("registrations")
-          .select("id, status, checkin_time, checkout_time, hours_clocked, profiles!volunteer_id(id, full_name, email)")
+          .select("id, status, checkin_time, checkout_time, hours_clocked, profiles!volunteer_id(id, full_name, email, clubs!club_id(club_name))")
           .eq("event_id", eventId)
           .order("created_at"),
       ])
@@ -89,8 +117,11 @@ export function CoordinatorQueue() {
       }
 
       const ev = eventResult.data as EventInfo
-      if (ev.coordinator_id !== profile.id) {
-        navigate("/dashboard/member/events", { replace: true })
+      const isCoordinator = ev.coordinator_id === profile.id
+      const isBod = profile.role === "bod" && profile.club_id === ev.host_club_id
+
+      if (!isCoordinator && !isBod) {
+        navigate(eventsPath, { replace: true })
         return
       }
 
@@ -111,30 +142,20 @@ export function CoordinatorQueue() {
     }
 
     load()
-  }, [eventId, profile, navigate])
+  }, [eventId, profile, navigate, eventsPath])
 
   async function handleApprove(regId: string) {
     setActionError(null)
-    const { error } = await supabase
-      .from("registrations")
-      .update({ status: "approved" })
-      .eq("id", regId)
+    const { error } = await supabase.from("registrations").update({ status: "approved" }).eq("id", regId)
     if (error) { setActionError(error.message); return }
-    setRegistrations((prev) =>
-      prev.map((r) => (r.id === regId ? { ...r, status: "approved" } : r))
-    )
+    setRegistrations((prev) => prev.map((r) => r.id === regId ? { ...r, status: "approved" } : r))
   }
 
   async function handleDeny(regId: string) {
     setActionError(null)
-    const { error } = await supabase
-      .from("registrations")
-      .update({ status: "denied" })
-      .eq("id", regId)
+    const { error } = await supabase.from("registrations").update({ status: "denied" }).eq("id", regId)
     if (error) { setActionError(error.message); return }
-    setRegistrations((prev) =>
-      prev.map((r) => (r.id === regId ? { ...r, status: "denied" } : r))
-    )
+    setRegistrations((prev) => prev.map((r) => r.id === regId ? { ...r, status: "denied" } : r))
   }
 
   async function handleMarkAbsent(regId: string) {
@@ -153,7 +174,6 @@ export function CoordinatorQueue() {
           : r
       )
     )
-    // Clear any local present marking
     setMarkedPresent((prev) => { const n = { ...prev }; delete n[regId]; return n })
   }
 
@@ -185,7 +205,6 @@ export function CoordinatorQueue() {
       .eq("id", regId)
 
     setSavingHours((prev) => ({ ...prev, [regId]: false }))
-
     if (error) { setActionError(error.message); return }
 
     setRegistrations((prev) =>
@@ -202,12 +221,6 @@ export function CoordinatorQueue() {
       )
     )
   }
-
-  const pending = registrations.filter((r) => r.status === "pending")
-  const attendees = registrations.filter((r) =>
-    r.status === "approved" || r.status === "attended" || r.status === "absent"
-  )
-  const denied = registrations.filter((r) => r.status === "denied")
 
   if (loading) {
     return (
@@ -227,7 +240,7 @@ export function CoordinatorQueue() {
       <DashboardLayout>
         <div className="p-6 max-w-3xl mx-auto text-center py-16">
           <p className="font-medium text-gray-700">Event not found</p>
-          <Link to="/dashboard/member/events" className="mt-4 inline-block text-sm text-[#0067c8] hover:underline">
+          <Link to={eventsPath} className="mt-4 inline-block text-sm text-[#0067c8] hover:underline">
             Back to events
           </Link>
         </div>
@@ -235,13 +248,91 @@ export function CoordinatorQueue() {
     )
   }
 
+  const isCoordinator = event.coordinator_id === profile?.id
+  const pending = registrations.filter((r) => r.status === "pending")
+  const attendees = registrations.filter((r) =>
+    r.status === "approved" || r.status === "attended" || r.status === "absent"
+  )
+  const denied = registrations.filter((r) => r.status === "denied")
+
+  // BOD-only read-only view
+  if (!isCoordinator) {
+    const sorted = [...registrations].sort(
+      (a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status]
+    )
+    return (
+      <DashboardLayout>
+        <div className="p-6 max-w-3xl mx-auto space-y-5">
+          <div>
+            <Link
+              to={eventsPath}
+              className="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-[#17458f] mb-4 transition-colors"
+            >
+              <ArrowLeft size={14} />
+              Back to events
+            </Link>
+            <h1 className="text-2xl font-bold text-[#17458f]">{event.title}</h1>
+            <div className="flex items-center gap-1.5 text-sm text-gray-500 mt-1">
+              <Calendar size={13} />
+              <span>{formatDate(event.event_date)}</span>
+              <span className="text-gray-300">•</span>
+              <Clock size={13} />
+              <span>{formatTime(event.event_date)}</span>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between">
+            <p className="text-sm font-semibold text-gray-700">
+              Registrations
+              <span className="ml-2 text-gray-400 font-normal">({registrations.length})</span>
+            </p>
+          </div>
+
+          {sorted.length === 0 ? (
+            <div className="text-center py-12 bg-white rounded-xl border border-gray-100">
+              <p className="text-gray-500 text-sm">No registrations yet</p>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {sorted.map((reg) => (
+                <div
+                  key={reg.id}
+                  className="bg-white rounded-xl border border-gray-100 shadow-sm px-5 py-4 flex items-center justify-between gap-4"
+                >
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-gray-800 truncate">
+                      {reg.profiles?.full_name ?? "Unknown"}
+                    </p>
+                    <p className="text-xs text-gray-400 mt-0.5">{reg.profiles?.email}</p>
+                    {reg.profiles?.clubs?.club_name && (
+                      <p className="text-xs text-[#17458f] mt-0.5">{reg.profiles.clubs.club_name}</p>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-2 flex-shrink-0">
+                    {reg.status === "attended" && reg.hours_clocked != null && (
+                      <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-[#f7a81b]/15 text-[#17458f]">
+                        {reg.hours_clocked} hrs
+                      </span>
+                    )}
+                    <StatusBadge status={reg.status} />
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </DashboardLayout>
+    )
+  }
+
+  // Coordinator view — full management
   return (
     <DashboardLayout>
       <div className="p-6 max-w-3xl mx-auto space-y-5">
         {/* Header */}
         <div>
           <Link
-            to="/dashboard/member/events"
+            to={eventsPath}
             className="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-[#17458f] mb-4 transition-colors"
           >
             <ArrowLeft size={14} />
@@ -306,11 +397,14 @@ export function CoordinatorQueue() {
                   key={reg.id}
                   className="bg-white rounded-xl border border-gray-100 shadow-sm px-5 py-4 flex items-center justify-between gap-4"
                 >
-                  <div>
+                  <div className="min-w-0">
                     <p className="text-sm font-semibold text-gray-800">
                       {reg.profiles?.full_name ?? "Unknown"}
                     </p>
                     <p className="text-xs text-gray-400 mt-0.5">{reg.profiles?.email}</p>
+                    {reg.profiles?.clubs?.club_name && (
+                      <p className="text-xs text-[#17458f] mt-0.5">{reg.profiles.clubs.club_name}</p>
+                    )}
                   </div>
                   <div className="flex items-center gap-2 flex-shrink-0">
                     <button
@@ -340,8 +434,13 @@ export function CoordinatorQueue() {
                     key={reg.id}
                     className="bg-white rounded-xl border border-gray-100 px-5 py-3 flex items-center justify-between opacity-60"
                   >
-                    <p className="text-sm text-gray-600">{reg.profiles?.full_name ?? "Unknown"}</p>
-                    <span className="text-xs font-medium text-red-500">Denied</span>
+                    <div className="min-w-0">
+                      <p className="text-sm text-gray-600">{reg.profiles?.full_name ?? "Unknown"}</p>
+                      {reg.profiles?.clubs?.club_name && (
+                        <p className="text-xs text-gray-400 mt-0.5">{reg.profiles.clubs.club_name}</p>
+                      )}
+                    </div>
+                    <span className="text-xs font-medium text-red-500 flex-shrink-0">Denied</span>
                   </div>
                 ))}
               </div>
@@ -385,13 +484,16 @@ export function CoordinatorQueue() {
                   >
                     {/* Name + status badge row */}
                     <div className="flex items-center justify-between">
-                      <div>
+                      <div className="min-w-0">
                         <p className="text-sm font-semibold text-gray-800">
                           {reg.profiles?.full_name ?? "Unknown"}
                         </p>
                         <p className="text-xs text-gray-400">{reg.profiles?.email}</p>
+                        {reg.profiles?.clubs?.club_name && (
+                          <p className="text-xs text-[#17458f] mt-0.5">{reg.profiles.clubs.club_name}</p>
+                        )}
                       </div>
-                      <div className="flex items-center gap-2 flex-wrap justify-end">
+                      <div className="flex items-center gap-2 flex-wrap justify-end flex-shrink-0">
                         {isAttended && reg.hours_clocked != null && (
                           <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-[#f7a81b]/15 text-[#17458f]">
                             {reg.hours_clocked} hrs
@@ -424,14 +526,14 @@ export function CoordinatorQueue() {
                       </div>
                     </div>
 
-                    {/* Absent state: no further action */}
+                    {/* Absent state */}
                     {isAbsent && (
                       <p className="text-xs text-gray-400">
                         Marked absent — no volunteer hours recorded.{" "}
                         <button
                           onClick={() => {
                             setRegistrations((prev) =>
-                              prev.map((r) => (r.id === reg.id ? { ...r, status: "approved" } : r))
+                              prev.map((r) => r.id === reg.id ? { ...r, status: "approved" } : r)
                             )
                             supabase
                               .from("registrations")
@@ -445,14 +547,12 @@ export function CoordinatorQueue() {
                       </p>
                     )}
 
-                    {/* Approved but no attendance decision yet — show Present / Absent buttons */}
+                    {/* Approved but no attendance decision yet */}
                     {isApproved && !markedPresent[reg.id] && (
                       <div className="flex items-center gap-3 pt-1">
                         <p className="text-xs text-gray-500 mr-auto">Mark attendance:</p>
                         <button
-                          onClick={() =>
-                            setMarkedPresent((prev) => ({ ...prev, [reg.id]: true }))
-                          }
+                          onClick={() => setMarkedPresent((prev) => ({ ...prev, [reg.id]: true }))}
                           className="inline-flex items-center gap-1.5 text-xs font-semibold px-4 py-2 rounded-lg bg-green-600 text-white hover:bg-green-700 transition-colors"
                         >
                           <UserCheck size={13} />
@@ -469,7 +569,7 @@ export function CoordinatorQueue() {
                       </div>
                     )}
 
-                    {/* Present (either just marked or already attended) — show time logging */}
+                    {/* Present — show time logging */}
                     {isPresent && (
                       <>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
@@ -521,7 +621,6 @@ export function CoordinatorQueue() {
                             <span />
                           )}
                           <div className="flex items-center gap-2">
-                            {/* Allow flipping to absent even after marking present */}
                             {isApproved && (
                               <button
                                 onClick={() => handleMarkAbsent(reg.id)}

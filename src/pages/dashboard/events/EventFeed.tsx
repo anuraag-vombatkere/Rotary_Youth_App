@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react"
 import { useNavigate } from "react-router-dom"
-import { Calendar, Clock, ClipboardList, Pencil, Search, Trash2 } from "lucide-react"
+import { Calendar, Clock, ClipboardList, Pencil, Search, Trash2, User } from "lucide-react"
 import { supabase } from "@/lib/supabase"
 import { DashboardLayout } from "@/layouts/DashboardLayout"
 import { Input } from "@/components/ui/input"
@@ -14,6 +14,7 @@ type EventRow = {
   event_date: string
   host_club_id: string
   coordinator_id: string | null
+  coordinator: { id: string; full_name: string } | null
   is_public: boolean
   hours_allocated: number
   registration_open: boolean
@@ -174,6 +175,14 @@ function EventCard({
         <span>{formatTime(event.event_date)}</span>
       </div>
 
+      {/* Coordinator */}
+      {event.coordinator && (
+        <div className="flex items-center gap-1.5 text-xs text-gray-400 mb-2">
+          <User size={12} className="flex-shrink-0" />
+          <span>Coordinator: <span className="text-gray-600 font-medium">{event.coordinator.full_name}</span></span>
+        </div>
+      )}
+
       {/* Description */}
       {event.description && (
         <p className="text-sm text-gray-500 line-clamp-2 mb-4">{event.description}</p>
@@ -218,6 +227,13 @@ function EventCard({
             </button>
             <div className="flex items-center gap-2">
               <button
+                onClick={() => navigate(`/dashboard/coordinator-queue/${event.id}`)}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-[#f7a81b] text-[#17458f] hover:bg-[#f7a81b]/90 transition-colors"
+              >
+                <ClipboardList size={12} />
+                {isCoordinator ? "Manage Attendees" : "View Registrations"}
+              </button>
+              <button
                 onClick={() => navigate(`/dashboard/bod/edit-event/${event.id}`)}
                 className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border border-[#17458f] text-[#17458f] hover:bg-[#17458f] hover:text-white transition-colors"
               >
@@ -234,10 +250,10 @@ function EventCard({
             </div>
           </div>
         ) : isCoordinator ? (
-          /* Coordinator manage button */
+          /* Assigned coordinator (non-BOD member) */
           <div className="flex justify-end">
             <button
-              onClick={() => navigate(`/dashboard/member/coordinator-queue/${event.id}`)}
+              onClick={() => navigate(`/dashboard/coordinator-queue/${event.id}`)}
               className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-[#f7a81b] text-[#17458f] hover:bg-[#f7a81b]/90 transition-colors"
             >
               <ClipboardList size={12} />
@@ -301,7 +317,7 @@ export function EventFeed() {
       const [eventsResult, regsResult] = await Promise.all([
         supabase
           .from("events")
-          .select("*, clubs!host_club_id(club_name, club_type)")
+          .select("*, clubs!host_club_id(club_name, club_type), profiles!coordinator_id(id, full_name)")
           .order("event_date", { ascending: true }),
         profile
           ? supabase
