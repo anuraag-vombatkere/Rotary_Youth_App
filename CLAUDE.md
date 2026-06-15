@@ -162,7 +162,7 @@ Set Edge Function secrets via: `supabase secrets set RESEND_API_KEY=your_key`
 | 3 | Sign-up page — name, email, password, club dropdown, role selection, approval logic | ✅ Complete |
 | 4 | Log in page + forgot password + awaiting approval screen | ✅ Complete |
 | 5 | Role-based routing — each role lands on a different dashboard shell | ✅ Complete |
-| 6 | Event feed — members see public events + their club's internal events | ⬜ Not started |
+| 6 | Event feed — members see public events + their club's internal events | ✅ Complete |
 | 7 | Event creation form — BOD only, visibility toggle, coordinator assignment | ⬜ Not started |
 | 8 | Volunteer registration — one-click apply, creates pending registration record | ⬜ Not started |
 | 9 | Coordinator queue — approve/deny volunteers, attendance sheet, hour confirmation | ⬜ Not started |
@@ -231,6 +231,7 @@ The signup club dropdown was scoped to this curated list (Interact clubs) per pr
 | `src/pages/dashboard/CoordinatorDashboard.tsx` | Coordinator dashboard shell (Feature 5). |
 | `src/pages/dashboard/AdvisorDashboard.tsx` | Teacher Advisor dashboard shell (Feature 5). |
 | `src/pages/dashboard/RotarianDashboard.tsx` | Rotarian / Super Admin dashboard shell (Feature 5). |
+| `src/pages/dashboard/events/EventFeed.tsx` | Feature 6. Fetches events with `clubs!host_club_id` join (RLS filters per role automatically). Filter tabs (Upcoming/Past/All), search, pulse skeletons, event cards with club/visibility/hours badges, empty state. Register button disabled (Feature 8). |
 | `supabase/migrations/20260613000001_initial_schema.sql` | Full schema: enums, tables, RLS, triggers. |
 | `supabase/migrations/20260614000002_update_clubs.sql` | Replaces clubs with the curated 20-club Interact list. |
 | `supabase/migrations/20260614000003_fix_clubs_policy.sql` | Allows public reads on `clubs` (RLS policy). |
@@ -251,5 +252,7 @@ Notes / current state:
 - The auth sign-up trigger `handle_new_user()` inserts into `profiles`. RLS must allow that insert — we've provided a `profiles: authenticated insert` policy migration to apply.
 - After login, users are routed to `/dashboard` → `DashboardRedirect` reads `profile.role` and sends them to `/dashboard/{role}`. All dashboard shells currently show placeholder stat cards (all zeros) with "coming soon" notices.
 - The sign-up role dropdown shows 4 options: Interactor, Rotaractor (both map to `member`), Teacher Advisor (`advisor`), Rotarian (`rotarian`). BOD and Coordinator are not self-selectable — they are assigned internally.
+- Events feed is live at `/dashboard/{role}/events` for all roles. RLS handles per-role filtering server-side — members see `is_public = true` OR `host_club_id = their club`; advisors/rotarians see all events. The `EventFeed` component is shared across all roles.
+- The `DashboardLayout` sidebar now has "Events" (or "All Events" / "My Events") as a live nav link for all roles; remaining items still carry the "Soon" badge.
 
-Next: Feature 6 — Event feed (members see public events + their club's internal events).
+Next: Feature 7 — Event creation form (BOD only, visibility toggle, coordinator assignment).

@@ -11,6 +11,7 @@ import { BodDashboard } from "@/pages/dashboard/BodDashboard"
 import { CoordinatorDashboard } from "@/pages/dashboard/CoordinatorDashboard"
 import { AdvisorDashboard } from "@/pages/dashboard/AdvisorDashboard"
 import { RotarianDashboard } from "@/pages/dashboard/RotarianDashboard"
+import { EventFeed } from "@/pages/dashboard/events/EventFeed"
 
 export default function App() {
   return (
@@ -67,6 +68,48 @@ export default function App() {
             element={
               <ProtectedRoute allowedRoles={["rotarian"]}>
                 <RotarianDashboard />
+              </ProtectedRoute>
+            }
+          />
+
+          {/* Events feed — available to all approved roles */}
+          <Route
+            path="/dashboard/member/events"
+            element={
+              <ProtectedRoute allowedRoles={["member"]}>
+                <EventFeed />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/dashboard/bod/events"
+            element={
+              <ProtectedRoute allowedRoles={["bod"]}>
+                <EventFeed />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/dashboard/coordinator/events"
+            element={
+              <ProtectedRoute allowedRoles={["coordinator"]}>
+                <EventFeed />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/dashboard/advisor/events"
+            element={
+              <ProtectedRoute allowedRoles={["advisor"]}>
+                <EventFeed />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/dashboard/rotarian/events"
+            element={
+              <ProtectedRoute allowedRoles={["rotarian"]}>
+                <EventFeed />
               </ProtectedRoute>
             }
           />

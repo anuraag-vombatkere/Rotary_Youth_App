@@ -35,27 +35,27 @@ const ROLE_BADGE: Record<Role, string> = {
 const ROLE_NAV: Record<Role, NavItemDef[]> = {
   member: [
     { label: "Dashboard", icon: LayoutDashboard, path: "/dashboard/member" },
-    { label: "Events", icon: Calendar, path: "/dashboard/member/events", comingSoon: true },
+    { label: "Events", icon: Calendar, path: "/dashboard/member/events" },
     { label: "My Hours", icon: Clock, path: "/dashboard/member/hours", comingSoon: true },
     { label: "Profile", icon: User, path: "/dashboard/member/profile", comingSoon: true },
   ],
   bod: [
     { label: "Dashboard", icon: LayoutDashboard, path: "/dashboard/bod" },
-    { label: "Events", icon: Calendar, path: "/dashboard/bod/events", comingSoon: true },
+    { label: "Events", icon: Calendar, path: "/dashboard/bod/events" },
     { label: "Create Event", icon: Plus, path: "/dashboard/bod/create-event", comingSoon: true },
     { label: "Club Stats", icon: BarChart2, path: "/dashboard/bod/stats", comingSoon: true },
     { label: "Profile", icon: User, path: "/dashboard/bod/profile", comingSoon: true },
   ],
   coordinator: [
     { label: "Dashboard", icon: LayoutDashboard, path: "/dashboard/coordinator" },
-    { label: "My Events", icon: Calendar, path: "/dashboard/coordinator/events", comingSoon: true },
+    { label: "My Events", icon: Calendar, path: "/dashboard/coordinator/events" },
     { label: "Volunteer Queue", icon: ClipboardList, path: "/dashboard/coordinator/queue", comingSoon: true },
     { label: "Hour Tracking", icon: TrendingUp, path: "/dashboard/coordinator/hours", comingSoon: true },
     { label: "Profile", icon: User, path: "/dashboard/coordinator/profile", comingSoon: true },
   ],
   advisor: [
     { label: "Dashboard", icon: LayoutDashboard, path: "/dashboard/advisor" },
-    { label: "All Events", icon: Calendar, path: "/dashboard/advisor/events", comingSoon: true },
+    { label: "All Events", icon: Calendar, path: "/dashboard/advisor/events" },
     { label: "Analytics", icon: BarChart2, path: "/dashboard/advisor/analytics", comingSoon: true },
     { label: "Member Search", icon: Search, path: "/dashboard/advisor/search", comingSoon: true },
     { label: "BOD Approvals", icon: UserCheck, path: "/dashboard/advisor/approvals", comingSoon: true },
@@ -63,7 +63,7 @@ const ROLE_NAV: Record<Role, NavItemDef[]> = {
   ],
   rotarian: [
     { label: "Dashboard", icon: LayoutDashboard, path: "/dashboard/rotarian" },
-    { label: "All Events", icon: Calendar, path: "/dashboard/rotarian/events", comingSoon: true },
+    { label: "All Events", icon: Calendar, path: "/dashboard/rotarian/events" },
     { label: "Analytics", icon: BarChart2, path: "/dashboard/rotarian/analytics", comingSoon: true },
     { label: "Member Search", icon: Search, path: "/dashboard/rotarian/search", comingSoon: true },
     { label: "BOD Approvals", icon: UserCheck, path: "/dashboard/rotarian/bod-approvals", comingSoon: true },
