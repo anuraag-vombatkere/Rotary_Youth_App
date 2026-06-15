@@ -71,9 +71,9 @@ Only these four roles are shown on the sign-up page (no Super Admin, BOD, or Coo
 ### Enums
 
 ```sql
-club_type:            Interact | Rotaract
+club_type:            Interact | Rotaract | Rotary
 user_role:            member | bod | coordinator | advisor | rotarian
-registration_status:  pending | approved | denied | attended
+registration_status:  pending | approved | denied | attended | absent
 ```
 
 ### Tables
@@ -106,6 +106,8 @@ registration_status:  pending | approved | denied | attended
 | coordinator_id | UUID | FK → profiles |
 | is_public | Boolean | default `false` |
 | hours_allocated | Numeric | |
+| registration_open | Boolean | default `false` — added migration 000007 |
+| registration_deadline | Timestamptz | nullable — added migration 000007 |
 | created_at | Timestamptz | |
 
 **registrations**
@@ -116,6 +118,8 @@ registration_status:  pending | approved | denied | attended
 | volunteer_id | UUID | FK → profiles |
 | status | registration_status enum | default `pending` |
 | hours_clocked | Numeric | nullable |
+| checkin_time | Timestamptz | nullable — added migration 000007 |
+| checkout_time | Timestamptz | nullable — added migration 000007 |
 | created_at | Timestamptz | |
 
 Unique constraint on `(event_id, volunteer_id)`.
@@ -159,14 +163,15 @@ Set Edge Function secrets via: `supabase secrets set RESEND_API_KEY=your_key`
 |---|---|---|
 | 1 | Project scaffold — Vite + React + TS, Tailwind, shadcn/ui, folder structure, env files | ✅ Complete |
 | 2 | Supabase schema — tables, enums, FK, RLS, clubs seed data | ✅ Complete |
-| 3 | Sign-up page — name, email, password, club dropdown, role selection, approval logic | ✅ Complete |
+| 3 | Sign-up page — role-first flow, club list filtered by role type (Interact/Rotaract/Rotary), Teacher Advisor intermediate toggle, full 30-club list | ✅ Complete |
 | 4 | Log in page + forgot password + awaiting approval screen | ✅ Complete |
 | 5 | Role-based routing — each role lands on a different dashboard shell | ✅ Complete |
-| 6 | Event feed — members see public events + their club's internal events | ✅ Complete |
-| 7 | Event creation form — BOD only, visibility toggle, coordinator assignment | ⬜ Not started |
-| 8 | Volunteer registration — one-click apply, creates pending registration record | ⬜ Not started |
-| 9 | Coordinator queue — approve/deny volunteers, attendance sheet, hour confirmation | ⬜ Not started |
-| 10 | Approval workflow — advisor approves BOD, rotarian approves advisor, Resend emails | ⬜ Not started |
+| 6 | Event feed — filter tabs (Upcoming/Past/All), search, skeleton loading, event cards with club/visibility/hours/registration badges | ✅ Complete |
+| 7 | Event creation form — BOD only, visibility toggle (club/public), coordinator assignment from club members, registration open/close toggle + optional deadline with cross-field Zod validation | ✅ Complete |
+| 7b | Event edit + delete — BOD of host club only; pre-populates all fields; two-step delete confirmation; danger zone UI | ✅ Complete |
+| 8 | Volunteer registration — one-click Register button; status tracking per event (pending / approved / denied / attended / absent); BOD can open/close registration; registration respects deadline | ✅ Complete |
+| 9 | Coordinator queue — approve/deny applicants; mark attendees present or absent on event day; check-in/check-out time entry with live hours preview; auto-calculated hours saved on Log Hours; undo absent | ✅ Complete |
+| 10 | Approval workflow — Rotarian approves/denies Teacher Advisor and Rotarian account requests; expandable cards showing full name, email, club, club type | 🔄 Partial — Advisor→BOD approvals and Resend email notifications not yet built |
 | 11 | Global analytics dashboard — advisor/rotarian view across all 27 clubs | ⬜ Not started |
 | 12 | Interactor search — look up any member's full participation history | ⬜ Not started |
 | 13 | PDF generation — recommendation letters and participation certificates | ⬜ Not started |
@@ -231,28 +236,74 @@ The signup club dropdown was scoped to this curated list (Interact clubs) per pr
 | `src/pages/dashboard/CoordinatorDashboard.tsx` | Coordinator dashboard shell (Feature 5). |
 | `src/pages/dashboard/AdvisorDashboard.tsx` | Teacher Advisor dashboard shell (Feature 5). |
 | `src/pages/dashboard/RotarianDashboard.tsx` | Rotarian / Super Admin dashboard shell (Feature 5). |
-| `src/pages/dashboard/events/EventFeed.tsx` | Feature 6. Fetches events with `clubs!host_club_id` join (RLS filters per role automatically). Filter tabs (Upcoming/Past/All), search, pulse skeletons, event cards with club/visibility/hours badges, empty state. Register button disabled (Feature 8). |
+| `src/pages/dashboard/events/EventFeed.tsx` | Features 6 + 8. Shared across all roles. Fetches events + user registrations in parallel. Filter tabs, search, skeleton loaders, event cards. BOD sees Open/Close reg toggle + Edit + Delete. Coordinator sees "Manage Attendees" button. Members see Register / status badge. |
+| `src/pages/dashboard/events/CreateEvent.tsx` | Feature 7. BOD-only event creation form. Zod schema with cross-field deadline validation. Coordinator dropdown from club members. |
+| `src/pages/dashboard/events/EditEvent.tsx` | Feature 7b. Pre-populates all fields via `reset()`. `toDatetimeLocal()` helper for UTC→datetime-local. Danger zone with two-step delete confirmation. |
+| `src/pages/dashboard/events/CoordinatorQueue.tsx` | Feature 9. Pending tab (approve/deny applicants) + Attendees tab (mark present/absent, log check-in/check-out, auto-calculate hours). Only accessible to the event's assigned coordinator. |
+| `src/pages/dashboard/rotarian/PendingApprovals.tsx` | Feature 10 (partial). Lists unapproved `advisor` and `rotarian` profiles grouped by role. Expandable accordion cards with full profile details. Approve sets `approved = true`; Deny deletes the profile. |
 | `supabase/migrations/20260613000001_initial_schema.sql` | Full schema: enums, tables, RLS, triggers. |
-| `supabase/migrations/20260614000002_update_clubs.sql` | Replaces clubs with the curated 20-club Interact list. |
+| `supabase/migrations/20260614000002_update_clubs.sql` | Original 20-club Interact list (superseded by 000008). |
 | `supabase/migrations/20260614000003_fix_clubs_policy.sql` | Allows public reads on `clubs` (RLS policy). |
 | `supabase/migrations/20260614000004_profiles_insert_policy.sql` | Allows `profiles` INSERTs required by the auth trigger. |
-| `supabase/migrations/20260614000005_fix_trigger_search_path.sql` | Recreates all security-definer functions with `set search_path = ''` — required by Supabase for enum types and public schema tables to resolve correctly. |
-| `SETUP_AUTH.md` | Setup guide for Supabase auth, migrations, and testing (generated during implementation).
+| `supabase/migrations/20260614000005_fix_trigger_search_path.sql` | Recreates all security-definer functions with `set search_path = ''`. |
+| `supabase/migrations/20260615000006_bod_event_delete.sql` | RLS policy: BOD can delete events belonging to their own club. |
+| `supabase/migrations/20260615000007_registration_and_attendance.sql` | Adds `registration_open`, `registration_deadline` to events; `checkin_time`, `checkout_time` to registrations; coordinator profile-read policy. |
+| `supabase/migrations/20260615000008_update_clubs_complete.sql` | Adds `Rotary` enum value; replaces all clubs with 26 Interact + 3 Rotaract + 1 Rotary (run Step 1 `ALTER TYPE` alone first, then Step 2). |
+| `supabase/migrations/20260615000009_add_absent_status.sql` | Adds `absent` to `registration_status` enum (run alone — enum values need their own commit). |
+| `supabase/migrations/20260615000010_rotarian_approve_profiles.sql` | RLS policies: Rotarians can update (approve) and delete (deny) unapproved advisor/rotarian profiles. |
+| `SETUP_AUTH.md` | Setup guide for Supabase auth, migrations, and testing. |
 | `public/rotary-logo.webp` | Official Rotary International logo. Used as `<img>` in auth pages. |
 
 ---
 
 ## Current State
 
-Features 1–5 (scaffold, schema, sign-up, login + awaiting-approval, role-based routing + dashboard shells) are implemented in the repo.
+Features 1–10 (partial) are implemented. Features 11–15 are not started.
 
 Notes / current state:
-- Migration files to update clubs and fix RLS policies exist under `supabase/migrations/` but must be applied to your Supabase project (via Supabase CLI or the SQL Editor) to take effect in your remote database.
-- If you see "Could not load clubs" in the UI, ensure `.env.local` contains the correct `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`, then restart the dev server. If clubs fail to appear, run the club migration and ensure the `clubs` table has a public select policy.
-- The auth sign-up trigger `handle_new_user()` inserts into `profiles`. RLS must allow that insert — we've provided a `profiles: authenticated insert` policy migration to apply.
-- After login, users are routed to `/dashboard` → `DashboardRedirect` reads `profile.role` and sends them to `/dashboard/{role}`. All dashboard shells currently show placeholder stat cards (all zeros) with "coming soon" notices.
-- The sign-up role dropdown shows 4 options: Interactor, Rotaractor (both map to `member`), Teacher Advisor (`advisor`), Rotarian (`rotarian`). BOD and Coordinator are not self-selectable — they are assigned internally.
-- Events feed is live at `/dashboard/{role}/events` for all roles. RLS handles per-role filtering server-side — members see `is_public = true` OR `host_club_id = their club`; advisors/rotarians see all events. The `EventFeed` component is shared across all roles.
-- The `DashboardLayout` sidebar now has "Events" (or "All Events" / "My Events") as a live nav link for all roles; remaining items still carry the "Soon" badge.
+- All migrations under `supabase/migrations/` must be applied manually via the Supabase SQL Editor — they are not auto-applied by the CLI in this project.
+- The `club_type` enum now has three values: `Interact | Rotaract | Rotary`. Migration `000008` seeds 26 Interact + 3 Rotaract + 1 Rotary club. Migration `000009` adds `absent` to `registration_status`. Both must be run.
+- Sign-up flow is role-first: selecting a role filters the club dropdown to the matching club type. Teacher Advisors see an intermediate "Interact / Rotaract" toggle before the club list appears.
+- After login, users route to `/dashboard` → `DashboardRedirect` → `/dashboard/{role}`. Dashboard shells show placeholder stat cards.
+- Event feed is shared across all roles at `/dashboard/{role}/events`. RLS filters server-side — members see `is_public = true` OR same club; advisors/rotarians see all.
+- BOD members can create events (`/dashboard/bod/create-event`) and edit/delete their club's events (`/dashboard/bod/edit-event/:eventId`). Coordinator is assigned from the club's approved members (role=`member`).
+- Registration open/close is controlled by `registration_open` (boolean) + optional `registration_deadline` (timestamptz). Both columns were added in migration `000007`. The effective open state is `registration_open AND (deadline IS NULL OR now() < deadline)`.
+- Coordinator Queue lives at `/dashboard/member/coordinator-queue/:eventId` (accessible via "Manage Attendees" button on the event card). Only the assigned coordinator can access it. Attendance flow: Pending → approve/deny → Attendees tab → mark Present/Absent → log check-in/check-out → hours auto-calculated.
+- Rotarian "Advisor Approvals" page (`/dashboard/rotarian/advisor-approvals`) lists unapproved `advisor` and `rotarian` profiles. Expanding a card shows full name, email, club, and club type. Approve sets `approved = true`; Deny deletes the profile. Migration `000010` adds the required RLS policies.
+- Advisor→BOD approvals and all Resend email notifications are not yet built (Feature 10 partial).
 
-Next: Feature 7 — Event creation form (BOD only, visibility toggle, coordinator assignment).
+# Interact Clubs List
+Anglo-Chinese Junior College
+Anglo-Chinese School (Independent)
+Anglo-Chinese School (International)
+Bukit Gombak EAGLES
+Catholic Junior College
+Dunman Secondary School
+Evergreen Secondary School
+GIIS TOP TALK
+Global Indian International School-Smart Campus
+Hwa Chong Institution
+Jurong Pioneer Junior College 
+Lotus Bridge International School
+Nanyang Junior College
+National Jr College
+NPS International School
+One World International School
+Overseas Family School
+Punggol Secondary School
+Raffles Institution
+Sembawang 
+Stamford American Interact Club
+St. Joseph's Institution International
+Tampines Meridian Junior College
+Tanjong Katong Girls' School
+Victoria Junior College
+Yishun Junior College
+
+# Rotaract Clubs List
+Rotaract Club of Singapore
+Rotaract Club of Singapore City
+Rotaract Club of Bukit Gombak
+
+# Rotary Clubs List
+Rotary Club of Singapore

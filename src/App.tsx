@@ -12,6 +12,10 @@ import { CoordinatorDashboard } from "@/pages/dashboard/CoordinatorDashboard"
 import { AdvisorDashboard } from "@/pages/dashboard/AdvisorDashboard"
 import { RotarianDashboard } from "@/pages/dashboard/RotarianDashboard"
 import { EventFeed } from "@/pages/dashboard/events/EventFeed"
+import { CreateEvent } from "@/pages/dashboard/events/CreateEvent"
+import { EditEvent } from "@/pages/dashboard/events/EditEvent"
+import { CoordinatorQueue } from "@/pages/dashboard/events/CoordinatorQueue"
+import { PendingApprovals } from "@/pages/dashboard/rotarian/PendingApprovals"
 
 export default function App() {
   return (
@@ -82,10 +86,34 @@ export default function App() {
             }
           />
           <Route
+            path="/dashboard/member/coordinator-queue/:eventId"
+            element={
+              <ProtectedRoute allowedRoles={["member"]}>
+                <CoordinatorQueue />
+              </ProtectedRoute>
+            }
+          />
+          <Route
             path="/dashboard/bod/events"
             element={
               <ProtectedRoute allowedRoles={["bod"]}>
                 <EventFeed />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/dashboard/bod/create-event"
+            element={
+              <ProtectedRoute allowedRoles={["bod"]}>
+                <CreateEvent />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/dashboard/bod/edit-event/:eventId"
+            element={
+              <ProtectedRoute allowedRoles={["bod"]}>
+                <EditEvent />
               </ProtectedRoute>
             }
           />
@@ -110,6 +138,15 @@ export default function App() {
             element={
               <ProtectedRoute allowedRoles={["rotarian"]}>
                 <EventFeed />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/dashboard/rotarian/advisor-approvals"
+            element={
+              <ProtectedRoute allowedRoles={["rotarian"]}>
+                <PendingApprovals />
               </ProtectedRoute>
             }
           />

@@ -1,6 +1,6 @@
 export type Role = "member" | "bod" | "coordinator" | "advisor" | "rotarian"
-export type ClubType = "Interact" | "Rotaract"
-export type RegistrationStatus = "pending" | "approved" | "denied" | "attended"
+export type ClubType = "Interact" | "Rotaract" | "Rotary"
+export type RegistrationStatus = "pending" | "approved" | "denied" | "attended" | "absent"
 
 export interface Club {
   id: string
@@ -26,6 +26,8 @@ export interface Event {
   coordinator_id: string
   is_public: boolean
   hours_allocated: number
+  registration_open: boolean
+  registration_deadline: string | null
 }
 
 export interface Registration {
@@ -34,4 +36,6 @@ export interface Registration {
   volunteer_id: string
   status: RegistrationStatus
   hours_clocked: number | null
+  checkin_time: string | null
+  checkout_time: string | null
 }

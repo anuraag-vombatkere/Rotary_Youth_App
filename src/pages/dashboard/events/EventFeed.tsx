@@ -1,8 +1,11 @@
 import { useState, useEffect } from "react"
-import { Calendar, Clock, Search } from "lucide-react"
+import { useNavigate } from "react-router-dom"
+import { Calendar, Clock, ClipboardList, Pencil, Search, Trash2 } from "lucide-react"
 import { supabase } from "@/lib/supabase"
 import { DashboardLayout } from "@/layouts/DashboardLayout"
 import { Input } from "@/components/ui/input"
+import { useAuth } from "@/context/AuthContext"
+import type { RegistrationStatus } from "@/types"
 
 type EventRow = {
   id: string
@@ -13,6 +16,8 @@ type EventRow = {
   coordinator_id: string | null
   is_public: boolean
   hours_allocated: number
+  registration_open: boolean
+  registration_deadline: string | null
   created_at: string
   clubs: { club_name: string; club_type: string } | null
 }
@@ -21,18 +26,18 @@ type FilterTab = "upcoming" | "past" | "all"
 
 function formatDate(iso: string) {
   return new Date(iso).toLocaleDateString("en-SG", {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    year: "numeric",
+    weekday: "short", day: "numeric", month: "short", year: "numeric",
   })
 }
 
 function formatTime(iso: string) {
-  return new Date(iso).toLocaleTimeString("en-SG", {
-    hour: "2-digit",
-    minute: "2-digit",
-  })
+  return new Date(iso).toLocaleTimeString("en-SG", { hour: "2-digit", minute: "2-digit" })
+}
+
+function isEffectivelyOpen(event: EventRow): boolean {
+  if (!event.registration_open) return false
+  if (!event.registration_deadline) return true
+  return new Date(event.registration_deadline) > new Date()
 }
 
 function EventCardSkeleton() {
@@ -51,11 +56,72 @@ function EventCardSkeleton() {
   )
 }
 
-function EventCard({ event }: { event: EventRow }) {
+function EventCard({
+  event,
+  myRegistrationStatus,
+  registrationEffectivelyOpen,
+  onDelete,
+  onToggleReg,
+  onRegister,
+}: {
+  event: EventRow
+  myRegistrationStatus: RegistrationStatus | null
+  registrationEffectivelyOpen: boolean
+  onDelete: (id: string) => void
+  onToggleReg: (id: string, open: boolean) => void
+  onRegister: (id: string) => void
+}) {
+  const { profile } = useAuth()
+  const navigate = useNavigate()
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const [isDeleting, setIsDeleting] = useState(false)
+  const [isTogglingReg, setIsTogglingReg] = useState(false)
+  const [isRegistering, setIsRegistering] = useState(false)
+
   const isPast = new Date(event.event_date) < new Date()
+  const canManage = profile?.role === "bod" && profile?.club_id === event.host_club_id
+  const isCoordinator = !!profile && profile.id === event.coordinator_id
+
+  async function handleDelete() {
+    setIsDeleting(true)
+    const { error } = await supabase
+      .from("events")
+      .delete()
+      .eq("id", event.id)
+      .eq("host_club_id", profile!.club_id)
+    setIsDeleting(false)
+    if (!error) onDelete(event.id)
+  }
+
+  async function handleToggleReg() {
+    const newOpen = !event.registration_open
+    setIsTogglingReg(true)
+    const { error } = await supabase
+      .from("events")
+      .update({ registration_open: newOpen })
+      .eq("id", event.id)
+    setIsTogglingReg(false)
+    if (!error) onToggleReg(event.id, newOpen)
+  }
+
+  async function handleRegister() {
+    if (!profile) return
+    setIsRegistering(true)
+    const { error } = await supabase.from("registrations").insert({
+      event_id: event.id,
+      volunteer_id: profile.id,
+      status: "pending",
+    })
+    setIsRegistering(false)
+    if (!error) onRegister(event.id)
+  }
 
   return (
-    <div className={`bg-white rounded-xl border border-gray-100 shadow-sm p-5 hover:shadow-md transition-shadow ${isPast ? "opacity-70" : ""}`}>
+    <div
+      className={`bg-white rounded-xl border border-gray-100 shadow-sm p-5 hover:shadow-md transition-shadow ${
+        isPast ? "opacity-70" : ""
+      }`}
+    >
       {/* Badges */}
       <div className="flex flex-wrap items-center gap-2 mb-3">
         <span
@@ -79,6 +145,16 @@ function EventCard({ event }: { event: EventRow }) {
             {event.hours_allocated} {event.hours_allocated === 1 ? "hr" : "hrs"}
           </span>
         )}
+        {/* Registration status badge */}
+        <span
+          className={`text-xs font-medium px-2.5 py-0.5 rounded-full ${
+            registrationEffectivelyOpen
+              ? "bg-green-100 text-green-700"
+              : "bg-gray-100 text-gray-400"
+          }`}
+        >
+          {registrationEffectivelyOpen ? "Registration open" : "Registration closed"}
+        </span>
         {isPast && (
           <span className="text-xs font-medium px-2.5 py-0.5 rounded-full bg-gray-100 text-gray-400">
             Past
@@ -104,40 +180,171 @@ function EventCard({ event }: { event: EventRow }) {
       )}
 
       {/* Actions */}
-      <div className="flex justify-end">
-        <button
-          disabled
-          className="text-xs font-semibold px-4 py-1.5 rounded-lg bg-[#17458f]/8 text-[#17458f]/40 cursor-not-allowed"
-          title="Volunteer registration — coming in the next update"
-        >
-          Register — Coming soon
-        </button>
+      <div className="mt-3 pt-3 border-t border-gray-50">
+        {confirmDelete ? (
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-gray-500 flex-1">Delete this event?</span>
+            <button
+              onClick={handleDelete}
+              disabled={isDeleting}
+              className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-red-600 text-white hover:bg-red-700 disabled:opacity-50 transition-colors"
+            >
+              {isDeleting ? "Deleting…" : "Yes, delete"}
+            </button>
+            <button
+              onClick={() => setConfirmDelete(false)}
+              className="text-xs text-gray-500 hover:text-gray-700 px-2"
+            >
+              Cancel
+            </button>
+          </div>
+        ) : canManage ? (
+          /* BOD management row */
+          <div className="flex items-center justify-between gap-2">
+            <button
+              onClick={handleToggleReg}
+              disabled={isTogglingReg}
+              className={`text-xs font-semibold px-3 py-1.5 rounded-lg border transition-colors disabled:opacity-50 ${
+                event.registration_open
+                  ? "border-amber-200 text-amber-700 hover:bg-amber-600 hover:text-white hover:border-amber-600"
+                  : "border-green-200 text-green-700 hover:bg-green-600 hover:text-white hover:border-green-600"
+              }`}
+            >
+              {isTogglingReg
+                ? "Updating…"
+                : event.registration_open
+                ? "Close registration"
+                : "Open registration"}
+            </button>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => navigate(`/dashboard/bod/edit-event/${event.id}`)}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border border-[#17458f] text-[#17458f] hover:bg-[#17458f] hover:text-white transition-colors"
+              >
+                <Pencil size={12} />
+                Edit
+              </button>
+              <button
+                onClick={() => setConfirmDelete(true)}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border border-red-200 text-red-600 hover:bg-red-600 hover:text-white transition-colors"
+              >
+                <Trash2 size={12} />
+                Delete
+              </button>
+            </div>
+          </div>
+        ) : isCoordinator ? (
+          /* Coordinator manage button */
+          <div className="flex justify-end">
+            <button
+              onClick={() => navigate(`/dashboard/member/coordinator-queue/${event.id}`)}
+              className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-[#f7a81b] text-[#17458f] hover:bg-[#f7a81b]/90 transition-colors"
+            >
+              <ClipboardList size={12} />
+              Manage Attendees
+            </button>
+          </div>
+        ) : (
+          /* Member registration row */
+          <div className="flex justify-end">
+            {!registrationEffectivelyOpen ? (
+              <span className="text-xs text-gray-400 font-medium px-3 py-1.5">
+                Registration closed
+              </span>
+            ) : myRegistrationStatus === null ? (
+              <button
+                onClick={handleRegister}
+                disabled={isRegistering}
+                className="text-xs font-semibold px-4 py-1.5 rounded-lg bg-[#17458f] text-white hover:bg-[#0067c8] disabled:opacity-50 transition-colors"
+              >
+                {isRegistering ? "Registering…" : "Register"}
+              </button>
+            ) : myRegistrationStatus === "pending" ? (
+              <span className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-amber-50 text-amber-600 border border-amber-200">
+                Pending approval ⏳
+              </span>
+            ) : myRegistrationStatus === "approved" ? (
+              <span className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-green-50 text-green-700 border border-green-200">
+                Registered ✓
+              </span>
+            ) : myRegistrationStatus === "attended" ? (
+              <span className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-blue-50 text-[#17458f] border border-blue-200">
+                Attended ✓
+              </span>
+            ) : myRegistrationStatus === "absent" ? (
+              <span className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-gray-100 text-gray-500 border border-gray-200">
+                Absent
+              </span>
+            ) : (
+              <span className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-red-50 text-red-600 border border-red-200">
+                Not accepted
+              </span>
+            )}
+          </div>
+        )}
       </div>
     </div>
   )
 }
 
 export function EventFeed() {
+  const { profile } = useAuth()
   const [events, setEvents] = useState<EventRow[]>([])
+  const [myRegistrations, setMyRegistrations] = useState<Map<string, RegistrationStatus>>(new Map())
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [filter, setFilter] = useState<FilterTab>("upcoming")
   const [search, setSearch] = useState("")
 
   useEffect(() => {
-    supabase
-      .from("events")
-      .select("*, clubs!host_club_id(club_name, club_type)")
-      .order("event_date", { ascending: true })
-      .then(({ data, error }) => {
-        if (error) {
-          setError(error.message)
-        } else {
-          setEvents((data ?? []) as EventRow[])
+    async function load() {
+      const [eventsResult, regsResult] = await Promise.all([
+        supabase
+          .from("events")
+          .select("*, clubs!host_club_id(club_name, club_type)")
+          .order("event_date", { ascending: true }),
+        profile
+          ? supabase
+              .from("registrations")
+              .select("event_id, status")
+              .eq("volunteer_id", profile.id)
+          : Promise.resolve({ data: [] as { event_id: string; status: string }[], error: null }),
+      ])
+
+      if (eventsResult.error) {
+        setError(eventsResult.error.message)
+      } else {
+        setEvents((eventsResult.data ?? []) as EventRow[])
+      }
+
+      if (regsResult.data) {
+        const map = new Map<string, RegistrationStatus>()
+        for (const r of regsResult.data) {
+          map.set(r.event_id, r.status as RegistrationStatus)
         }
-        setLoading(false)
-      })
-  }, [])
+        setMyRegistrations(map)
+      }
+
+      setLoading(false)
+    }
+    load()
+  }, [profile])
+
+  function handleDelete(id: string) {
+    setEvents((prev) => prev.filter((e) => e.id !== id))
+  }
+
+  function handleToggleReg(id: string, open: boolean) {
+    setEvents((prev) => prev.map((e) => (e.id === id ? { ...e, registration_open: open } : e)))
+  }
+
+  function handleRegister(id: string) {
+    setMyRegistrations((prev) => {
+      const next = new Map(prev)
+      next.set(id, "pending")
+      return next
+    })
+  }
 
   const now = new Date()
 
@@ -189,7 +396,10 @@ export function EventFeed() {
             ))}
           </div>
           <div className="relative flex-1">
-            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+            <Search
+              size={14}
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
+            />
             <Input
               placeholder="Search by title or club…"
               value={search}
@@ -202,9 +412,7 @@ export function EventFeed() {
         {/* Content */}
         {loading ? (
           <div className="space-y-4">
-            {[1, 2, 3].map((i) => (
-              <EventCardSkeleton key={i} />
-            ))}
+            {[1, 2, 3].map((i) => <EventCardSkeleton key={i} />)}
           </div>
         ) : error ? (
           <div className="bg-red-50 border border-red-200 rounded-xl p-5">
@@ -229,9 +437,19 @@ export function EventFeed() {
           </div>
         ) : (
           <div className="space-y-4">
-            <p className="text-xs text-gray-400 font-medium">{filtered.length} event{filtered.length !== 1 ? "s" : ""}</p>
+            <p className="text-xs text-gray-400 font-medium">
+              {filtered.length} event{filtered.length !== 1 ? "s" : ""}
+            </p>
             {filtered.map((event) => (
-              <EventCard key={event.id} event={event} />
+              <EventCard
+                key={event.id}
+                event={event}
+                myRegistrationStatus={myRegistrations.get(event.id) ?? null}
+                registrationEffectivelyOpen={isEffectivelyOpen(event)}
+                onDelete={handleDelete}
+                onToggleReg={handleToggleReg}
+                onRegister={handleRegister}
+              />
             ))}
           </div>
         )}

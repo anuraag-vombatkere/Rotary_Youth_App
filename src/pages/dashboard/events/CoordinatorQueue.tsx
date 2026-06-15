@@ -1,0 +1,554 @@
+import { useState, useEffect } from "react"
+import { Link, useNavigate, useParams } from "react-router-dom"
+import { ArrowLeft, Calendar, Check, Clock, UserCheck, UserX, X } from "lucide-react"
+import { supabase } from "@/lib/supabase"
+import { DashboardLayout } from "@/layouts/DashboardLayout"
+import { useAuth } from "@/context/AuthContext"
+import type { RegistrationStatus } from "@/types"
+
+type RegistrationRow = {
+  id: string
+  status: RegistrationStatus
+  checkin_time: string | null
+  checkout_time: string | null
+  hours_clocked: number | null
+  profiles: {
+    id: string
+    full_name: string
+    email: string
+  } | null
+}
+
+type EventInfo = {
+  id: string
+  title: string
+  event_date: string
+  coordinator_id: string | null
+}
+
+type Tab = "pending" | "attendees"
+
+function toDatetimeLocal(iso: string) {
+  const d = new Date(iso)
+  const pad = (n: number) => String(n).padStart(2, "0")
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
+
+function formatDate(iso: string) {
+  return new Date(iso).toLocaleDateString("en-SG", {
+    weekday: "short", day: "numeric", month: "short", year: "numeric",
+  })
+}
+
+function formatTime(iso: string) {
+  return new Date(iso).toLocaleTimeString("en-SG", { hour: "2-digit", minute: "2-digit" })
+}
+
+export function CoordinatorQueue() {
+  const { eventId } = useParams<{ eventId: string }>()
+  const { profile } = useAuth()
+  const navigate = useNavigate()
+
+  const [tab, setTab] = useState<Tab>("pending")
+  const [event, setEvent] = useState<EventInfo | null>(null)
+  const [registrations, setRegistrations] = useState<RegistrationRow[]>([])
+  const [loading, setLoading] = useState(true)
+  const [notFound, setNotFound] = useState(false)
+  const [actionError, setActionError] = useState<string | null>(null)
+
+  // Per-row time edit state
+  const [timeEdits, setTimeEdits] = useState<Record<string, { checkin: string; checkout: string }>>({})
+  const [savingHours, setSavingHours] = useState<Record<string, boolean>>({})
+  const [timeErrors, setTimeErrors] = useState<Record<string, string>>({})
+  const [markingAbsent, setMarkingAbsent] = useState<Record<string, boolean>>({})
+
+  // Tracks which approved attendees the coordinator has clicked "Mark Present" for (UI only — no DB write yet)
+  const [markedPresent, setMarkedPresent] = useState<Record<string, boolean>>({})
+
+  useEffect(() => {
+    if (!eventId || !profile) return
+
+    async function load() {
+      const [eventResult, regsResult] = await Promise.all([
+        supabase
+          .from("events")
+          .select("id, title, event_date, coordinator_id")
+          .eq("id", eventId)
+          .single(),
+        supabase
+          .from("registrations")
+          .select("id, status, checkin_time, checkout_time, hours_clocked, profiles!volunteer_id(id, full_name, email)")
+          .eq("event_id", eventId)
+          .order("created_at"),
+      ])
+
+      if (eventResult.error || !eventResult.data) {
+        setNotFound(true)
+        setLoading(false)
+        return
+      }
+
+      const ev = eventResult.data as EventInfo
+      if (ev.coordinator_id !== profile.id) {
+        navigate("/dashboard/member/events", { replace: true })
+        return
+      }
+
+      setEvent(ev)
+
+      const regs = (regsResult.data ?? []) as RegistrationRow[]
+      setRegistrations(regs)
+
+      const edits: Record<string, { checkin: string; checkout: string }> = {}
+      for (const r of regs) {
+        edits[r.id] = {
+          checkin: r.checkin_time ? toDatetimeLocal(r.checkin_time) : "",
+          checkout: r.checkout_time ? toDatetimeLocal(r.checkout_time) : "",
+        }
+      }
+      setTimeEdits(edits)
+      setLoading(false)
+    }
+
+    load()
+  }, [eventId, profile, navigate])
+
+  async function handleApprove(regId: string) {
+    setActionError(null)
+    const { error } = await supabase
+      .from("registrations")
+      .update({ status: "approved" })
+      .eq("id", regId)
+    if (error) { setActionError(error.message); return }
+    setRegistrations((prev) =>
+      prev.map((r) => (r.id === regId ? { ...r, status: "approved" } : r))
+    )
+  }
+
+  async function handleDeny(regId: string) {
+    setActionError(null)
+    const { error } = await supabase
+      .from("registrations")
+      .update({ status: "denied" })
+      .eq("id", regId)
+    if (error) { setActionError(error.message); return }
+    setRegistrations((prev) =>
+      prev.map((r) => (r.id === regId ? { ...r, status: "denied" } : r))
+    )
+  }
+
+  async function handleMarkAbsent(regId: string) {
+    setActionError(null)
+    setMarkingAbsent((prev) => ({ ...prev, [regId]: true }))
+    const { error } = await supabase
+      .from("registrations")
+      .update({ status: "absent", hours_clocked: 0, checkin_time: null, checkout_time: null })
+      .eq("id", regId)
+    setMarkingAbsent((prev) => ({ ...prev, [regId]: false }))
+    if (error) { setActionError(error.message); return }
+    setRegistrations((prev) =>
+      prev.map((r) =>
+        r.id === regId
+          ? { ...r, status: "absent", hours_clocked: 0, checkin_time: null, checkout_time: null }
+          : r
+      )
+    )
+    // Clear any local present marking
+    setMarkedPresent((prev) => { const n = { ...prev }; delete n[regId]; return n })
+  }
+
+  async function handleLogHours(regId: string) {
+    const edit = timeEdits[regId]
+    if (!edit?.checkin || !edit?.checkout) return
+
+    const checkinMs = new Date(edit.checkin).getTime()
+    const checkoutMs = new Date(edit.checkout).getTime()
+
+    if (checkoutMs <= checkinMs) {
+      setTimeErrors((prev) => ({ ...prev, [regId]: "Check-out must be after check-in." }))
+      return
+    }
+
+    setTimeErrors((prev) => ({ ...prev, [regId]: "" }))
+    setSavingHours((prev) => ({ ...prev, [regId]: true }))
+
+    const hours = Math.round(((checkoutMs - checkinMs) / (1000 * 60 * 60)) * 10) / 10
+
+    const { error } = await supabase
+      .from("registrations")
+      .update({
+        checkin_time: new Date(edit.checkin).toISOString(),
+        checkout_time: new Date(edit.checkout).toISOString(),
+        hours_clocked: hours,
+        status: "attended",
+      })
+      .eq("id", regId)
+
+    setSavingHours((prev) => ({ ...prev, [regId]: false }))
+
+    if (error) { setActionError(error.message); return }
+
+    setRegistrations((prev) =>
+      prev.map((r) =>
+        r.id === regId
+          ? {
+              ...r,
+              checkin_time: new Date(edit.checkin).toISOString(),
+              checkout_time: new Date(edit.checkout).toISOString(),
+              hours_clocked: hours,
+              status: "attended",
+            }
+          : r
+      )
+    )
+  }
+
+  const pending = registrations.filter((r) => r.status === "pending")
+  const attendees = registrations.filter((r) =>
+    r.status === "approved" || r.status === "attended" || r.status === "absent"
+  )
+  const denied = registrations.filter((r) => r.status === "denied")
+
+  if (loading) {
+    return (
+      <DashboardLayout>
+        <div className="p-6 max-w-3xl mx-auto">
+          <div className="animate-pulse space-y-4">
+            <div className="h-6 bg-gray-100 rounded w-1/3" />
+            <div className="h-64 bg-gray-100 rounded-xl" />
+          </div>
+        </div>
+      </DashboardLayout>
+    )
+  }
+
+  if (notFound || !event) {
+    return (
+      <DashboardLayout>
+        <div className="p-6 max-w-3xl mx-auto text-center py-16">
+          <p className="font-medium text-gray-700">Event not found</p>
+          <Link to="/dashboard/member/events" className="mt-4 inline-block text-sm text-[#0067c8] hover:underline">
+            Back to events
+          </Link>
+        </div>
+      </DashboardLayout>
+    )
+  }
+
+  return (
+    <DashboardLayout>
+      <div className="p-6 max-w-3xl mx-auto space-y-5">
+        {/* Header */}
+        <div>
+          <Link
+            to="/dashboard/member/events"
+            className="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-[#17458f] mb-4 transition-colors"
+          >
+            <ArrowLeft size={14} />
+            Back to events
+          </Link>
+          <h1 className="text-2xl font-bold text-[#17458f]">{event.title}</h1>
+          <div className="flex items-center gap-1.5 text-sm text-gray-500 mt-1">
+            <Calendar size={13} />
+            <span>{formatDate(event.event_date)}</span>
+            <span className="text-gray-300">•</span>
+            <Clock size={13} />
+            <span>{formatTime(event.event_date)}</span>
+          </div>
+        </div>
+
+        {actionError && (
+          <div className="bg-red-50 border border-red-200 rounded-lg px-4 py-3 text-sm text-red-700">
+            {actionError}
+          </div>
+        )}
+
+        {/* Tabs */}
+        <div className="flex bg-gray-100 rounded-lg p-1 gap-1 w-fit">
+          <button
+            onClick={() => setTab("pending")}
+            className={`px-4 py-1.5 text-sm font-medium rounded-md transition-colors ${
+              tab === "pending" ? "bg-white text-[#17458f] shadow-sm" : "text-gray-500 hover:text-gray-700"
+            }`}
+          >
+            Pending
+            {pending.length > 0 && (
+              <span className="ml-1.5 bg-[#f7a81b] text-[#17458f] text-[10px] font-bold px-1.5 py-0.5 rounded-full">
+                {pending.length}
+              </span>
+            )}
+          </button>
+          <button
+            onClick={() => setTab("attendees")}
+            className={`px-4 py-1.5 text-sm font-medium rounded-md transition-colors ${
+              tab === "attendees" ? "bg-white text-[#17458f] shadow-sm" : "text-gray-500 hover:text-gray-700"
+            }`}
+          >
+            Attendees
+            {attendees.length > 0 && (
+              <span className="ml-1.5 bg-gray-200 text-gray-600 text-[10px] font-bold px-1.5 py-0.5 rounded-full">
+                {attendees.length}
+              </span>
+            )}
+          </button>
+        </div>
+
+        {/* Pending tab */}
+        {tab === "pending" && (
+          <div className="space-y-3">
+            {pending.length === 0 ? (
+              <div className="text-center py-12 bg-white rounded-xl border border-gray-100">
+                <p className="text-gray-500 text-sm">No pending applications</p>
+              </div>
+            ) : (
+              pending.map((reg) => (
+                <div
+                  key={reg.id}
+                  className="bg-white rounded-xl border border-gray-100 shadow-sm px-5 py-4 flex items-center justify-between gap-4"
+                >
+                  <div>
+                    <p className="text-sm font-semibold text-gray-800">
+                      {reg.profiles?.full_name ?? "Unknown"}
+                    </p>
+                    <p className="text-xs text-gray-400 mt-0.5">{reg.profiles?.email}</p>
+                  </div>
+                  <div className="flex items-center gap-2 flex-shrink-0">
+                    <button
+                      onClick={() => handleApprove(reg.id)}
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-green-600 text-white hover:bg-green-700 transition-colors"
+                    >
+                      <Check size={12} />
+                      Approve
+                    </button>
+                    <button
+                      onClick={() => handleDeny(reg.id)}
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border border-red-200 text-red-600 hover:bg-red-600 hover:text-white transition-colors"
+                    >
+                      <X size={12} />
+                      Deny
+                    </button>
+                  </div>
+                </div>
+              ))
+            )}
+
+            {denied.length > 0 && (
+              <div className="mt-4">
+                <p className="text-xs font-medium text-gray-400 mb-2">Denied ({denied.length})</p>
+                {denied.map((reg) => (
+                  <div
+                    key={reg.id}
+                    className="bg-white rounded-xl border border-gray-100 px-5 py-3 flex items-center justify-between opacity-60"
+                  >
+                    <p className="text-sm text-gray-600">{reg.profiles?.full_name ?? "Unknown"}</p>
+                    <span className="text-xs font-medium text-red-500">Denied</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Attendees tab */}
+        {tab === "attendees" && (
+          <div className="space-y-3">
+            {attendees.length === 0 ? (
+              <div className="text-center py-12 bg-white rounded-xl border border-gray-100">
+                <p className="text-gray-500 text-sm">No approved attendees yet</p>
+                <p className="text-gray-400 text-xs mt-1">Approve applications in the Pending tab first</p>
+              </div>
+            ) : (
+              attendees.map((reg) => {
+                const isAbsent = reg.status === "absent"
+                const isAttended = reg.status === "attended"
+                const isApproved = reg.status === "approved"
+                const isPresent = isAttended || (isApproved && markedPresent[reg.id])
+
+                const edit = timeEdits[reg.id] ?? { checkin: "", checkout: "" }
+                const isSaving = savingHours[reg.id] ?? false
+                const isMarkingAbsent = markingAbsent[reg.id] ?? false
+                const timeError = timeErrors[reg.id] ?? ""
+                const canLog = !!edit.checkin && !!edit.checkout
+
+                let previewHours: number | null = null
+                if (canLog) {
+                  const diff = new Date(edit.checkout).getTime() - new Date(edit.checkin).getTime()
+                  if (diff > 0) previewHours = Math.round((diff / (1000 * 60 * 60)) * 10) / 10
+                }
+
+                return (
+                  <div
+                    key={reg.id}
+                    className={`bg-white rounded-xl border shadow-sm p-5 space-y-3 transition-opacity ${
+                      isAbsent ? "border-gray-100 opacity-60" : "border-gray-100"
+                    }`}
+                  >
+                    {/* Name + status badge row */}
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-sm font-semibold text-gray-800">
+                          {reg.profiles?.full_name ?? "Unknown"}
+                        </p>
+                        <p className="text-xs text-gray-400">{reg.profiles?.email}</p>
+                      </div>
+                      <div className="flex items-center gap-2 flex-wrap justify-end">
+                        {isAttended && reg.hours_clocked != null && (
+                          <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-[#f7a81b]/15 text-[#17458f]">
+                            {reg.hours_clocked} hrs
+                          </span>
+                        )}
+                        {isAbsent && (
+                          <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-gray-100 text-gray-500 border border-gray-200">
+                            0 hrs
+                          </span>
+                        )}
+                        <span
+                          className={`text-xs font-semibold px-2.5 py-1 rounded-full ${
+                            isAttended
+                              ? "bg-blue-50 text-[#17458f] border border-blue-200"
+                              : isAbsent
+                              ? "bg-red-50 text-red-600 border border-red-200"
+                              : isPresent
+                              ? "bg-green-50 text-green-700 border border-green-200"
+                              : "bg-amber-50 text-amber-600 border border-amber-200"
+                          }`}
+                        >
+                          {isAttended
+                            ? "Attended ✓"
+                            : isAbsent
+                            ? "Absent"
+                            : isPresent
+                            ? "Present"
+                            : "Awaiting attendance"}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Absent state: no further action */}
+                    {isAbsent && (
+                      <p className="text-xs text-gray-400">
+                        Marked absent — no volunteer hours recorded.{" "}
+                        <button
+                          onClick={() => {
+                            setRegistrations((prev) =>
+                              prev.map((r) => (r.id === reg.id ? { ...r, status: "approved" } : r))
+                            )
+                            supabase
+                              .from("registrations")
+                              .update({ status: "approved", hours_clocked: null })
+                              .eq("id", reg.id)
+                          }}
+                          className="text-[#0067c8] hover:underline"
+                        >
+                          Undo
+                        </button>
+                      </p>
+                    )}
+
+                    {/* Approved but no attendance decision yet — show Present / Absent buttons */}
+                    {isApproved && !markedPresent[reg.id] && (
+                      <div className="flex items-center gap-3 pt-1">
+                        <p className="text-xs text-gray-500 mr-auto">Mark attendance:</p>
+                        <button
+                          onClick={() =>
+                            setMarkedPresent((prev) => ({ ...prev, [reg.id]: true }))
+                          }
+                          className="inline-flex items-center gap-1.5 text-xs font-semibold px-4 py-2 rounded-lg bg-green-600 text-white hover:bg-green-700 transition-colors"
+                        >
+                          <UserCheck size={13} />
+                          Present
+                        </button>
+                        <button
+                          onClick={() => handleMarkAbsent(reg.id)}
+                          disabled={isMarkingAbsent}
+                          className="inline-flex items-center gap-1.5 text-xs font-semibold px-4 py-2 rounded-lg border border-red-200 text-red-600 hover:bg-red-600 hover:text-white disabled:opacity-50 transition-colors"
+                        >
+                          <UserX size={13} />
+                          {isMarkingAbsent ? "Saving…" : "Absent"}
+                        </button>
+                      </div>
+                    )}
+
+                    {/* Present (either just marked or already attended) — show time logging */}
+                    {isPresent && (
+                      <>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                          <div className="space-y-1">
+                            <label className="text-xs text-gray-500 font-medium flex items-center gap-1">
+                              <Clock size={11} />
+                              Check-in time
+                            </label>
+                            <input
+                              type="datetime-local"
+                              value={edit.checkin}
+                              onChange={(e) =>
+                                setTimeEdits((prev) => ({
+                                  ...prev,
+                                  [reg.id]: { ...prev[reg.id], checkin: e.target.value },
+                                }))
+                              }
+                              className="w-full px-3 py-1.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#17458f]/20 focus:border-[#17458f] transition-colors"
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <label className="text-xs text-gray-500 font-medium flex items-center gap-1">
+                              <Clock size={11} />
+                              Check-out time
+                            </label>
+                            <input
+                              type="datetime-local"
+                              value={edit.checkout}
+                              onChange={(e) =>
+                                setTimeEdits((prev) => ({
+                                  ...prev,
+                                  [reg.id]: { ...prev[reg.id], checkout: e.target.value },
+                                }))
+                              }
+                              className="w-full px-3 py-1.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#17458f]/20 focus:border-[#17458f] transition-colors"
+                            />
+                          </div>
+                        </div>
+
+                        {timeError && <p className="text-xs text-red-600">{timeError}</p>}
+
+                        <div className="flex items-center justify-between">
+                          {previewHours != null && !timeError ? (
+                            <p className="text-xs text-gray-500">
+                              Calculated:{" "}
+                              <span className="font-semibold text-[#17458f]">{previewHours} hrs</span>
+                            </p>
+                          ) : (
+                            <span />
+                          )}
+                          <div className="flex items-center gap-2">
+                            {/* Allow flipping to absent even after marking present */}
+                            {isApproved && (
+                              <button
+                                onClick={() => handleMarkAbsent(reg.id)}
+                                disabled={isMarkingAbsent}
+                                className="text-xs text-red-500 hover:text-red-700 hover:underline disabled:opacity-50"
+                              >
+                                Mark absent instead
+                              </button>
+                            )}
+                            <button
+                              onClick={() => handleLogHours(reg.id)}
+                              disabled={!canLog || isSaving}
+                              className="text-xs font-semibold px-4 py-1.5 rounded-lg bg-[#17458f] text-white hover:bg-[#0067c8] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                            >
+                              {isSaving ? "Saving…" : isAttended ? "Update hours" : "Log hours"}
+                            </button>
+                          </div>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                )
+              })
+            )}
+          </div>
+        )}
+      </div>
+    </DashboardLayout>
+  )
+}

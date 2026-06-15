@@ -42,7 +42,7 @@ const ROLE_NAV: Record<Role, NavItemDef[]> = {
   bod: [
     { label: "Dashboard", icon: LayoutDashboard, path: "/dashboard/bod" },
     { label: "Events", icon: Calendar, path: "/dashboard/bod/events" },
-    { label: "Create Event", icon: Plus, path: "/dashboard/bod/create-event", comingSoon: true },
+    { label: "Create Event", icon: Plus, path: "/dashboard/bod/create-event" },
     { label: "Club Stats", icon: BarChart2, path: "/dashboard/bod/stats", comingSoon: true },
     { label: "Profile", icon: User, path: "/dashboard/bod/profile", comingSoon: true },
   ],
@@ -67,7 +67,7 @@ const ROLE_NAV: Record<Role, NavItemDef[]> = {
     { label: "Analytics", icon: BarChart2, path: "/dashboard/rotarian/analytics", comingSoon: true },
     { label: "Member Search", icon: Search, path: "/dashboard/rotarian/search", comingSoon: true },
     { label: "BOD Approvals", icon: UserCheck, path: "/dashboard/rotarian/bod-approvals", comingSoon: true },
-    { label: "Advisor Approvals", icon: Shield, path: "/dashboard/rotarian/advisor-approvals", comingSoon: true },
+    { label: "Advisor Approvals", icon: Shield, path: "/dashboard/rotarian/advisor-approvals" },
     { label: "Rec. Letters", icon: Award, path: "/dashboard/rotarian/letters", comingSoon: true },
     { label: "Audit Log", icon: FileText, path: "/dashboard/rotarian/audit", comingSoon: true },
     { label: "Profile", icon: User, path: "/dashboard/rotarian/profile", comingSoon: true },

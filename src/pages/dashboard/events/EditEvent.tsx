@@ -1,0 +1,425 @@
+import { useState, useEffect } from "react"
+import { Link, useNavigate, useParams } from "react-router-dom"
+import { useForm } from "react-hook-form"
+import { zodResolver } from "@hookform/resolvers/zod"
+import { z } from "zod"
+import { ArrowLeft, Calendar, Clock, Eye, Trash2, Users } from "lucide-react"
+import { supabase } from "@/lib/supabase"
+import { DashboardLayout } from "@/layouts/DashboardLayout"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Alert, AlertDescription } from "@/components/ui/alert"
+import { useAuth } from "@/context/AuthContext"
+
+const schema = z
+  .object({
+    title: z.string().min(2, "Title must be at least 2 characters").max(200, "Title too long"),
+    description: z.string().max(2000, "Description too long"),
+    event_date: z.string().min(1, "Please select a date and time"),
+    hours_allocated: z.coerce.number().min(0, "Must be 0 or more").max(24, "Max 24 hours per event"),
+    is_public: z.boolean(),
+    coordinator_id: z.string().optional(),
+    registration_open: z.boolean(),
+    registration_deadline: z.string().optional(),
+  })
+  .refine(
+    (d) => {
+      if (!d.registration_deadline || !d.event_date) return true
+      return new Date(d.registration_deadline) < new Date(d.event_date)
+    },
+    { message: "Registration deadline must be before the event date", path: ["registration_deadline"] }
+  )
+
+type FormValues = z.infer<typeof schema>
+type Coordinator = { id: string; full_name: string }
+
+function toDatetimeLocal(iso: string) {
+  const d = new Date(iso)
+  const pad = (n: number) => String(n).padStart(2, "0")
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
+
+export function EditEvent() {
+  const { eventId } = useParams<{ eventId: string }>()
+  const { profile } = useAuth()
+  const navigate = useNavigate()
+
+  const [loading, setLoading] = useState(true)
+  const [notFound, setNotFound] = useState(false)
+  const [coordinators, setCoordinators] = useState<Coordinator[]>([])
+  const [submitError, setSubmitError] = useState<string | null>(null)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const [isDeleting, setIsDeleting] = useState(false)
+
+  const {
+    register,
+    handleSubmit,
+    watch,
+    setValue,
+    reset,
+    formState: { errors },
+  } = useForm<FormValues>({
+    resolver: zodResolver(schema),
+    defaultValues: { description: "", is_public: false, hours_allocated: 0, registration_open: false },
+  })
+
+  const isPublic = watch("is_public")
+  const registrationOpen = watch("registration_open")
+
+  useEffect(() => {
+    if (!eventId || !profile) return
+
+    Promise.all([
+      supabase
+        .from("events")
+        .select("*")
+        .eq("id", eventId)
+        .eq("host_club_id", profile.club_id)
+        .single(),
+      supabase
+        .from("profiles")
+        .select("id, full_name")
+        .eq("club_id", profile.club_id)
+        .eq("role", "member")
+        .eq("approved", true)
+        .order("full_name"),
+    ]).then(([{ data: event, error }, { data: coords }]) => {
+      if (error || !event) {
+        setNotFound(true)
+      } else {
+        reset({
+          title: event.title,
+          description: event.description ?? "",
+          event_date: toDatetimeLocal(event.event_date),
+          hours_allocated: event.hours_allocated ?? 0,
+          is_public: event.is_public,
+          coordinator_id: event.coordinator_id ?? undefined,
+          registration_open: event.registration_open ?? false,
+          registration_deadline: event.registration_deadline
+            ? toDatetimeLocal(event.registration_deadline)
+            : undefined,
+        })
+        setCoordinators((coords ?? []) as Coordinator[])
+      }
+      setLoading(false)
+    })
+  }, [eventId, profile, reset])
+
+  async function onSubmit(values: FormValues) {
+    if (!eventId || !profile) return
+    setIsSubmitting(true)
+    setSubmitError(null)
+
+    const { error } = await supabase
+      .from("events")
+      .update({
+        title: values.title,
+        description: values.description,
+        event_date: new Date(values.event_date).toISOString(),
+        coordinator_id: values.coordinator_id || null,
+        is_public: values.is_public,
+        hours_allocated: values.hours_allocated,
+        registration_open: values.registration_open,
+        registration_deadline: values.registration_deadline
+          ? new Date(values.registration_deadline).toISOString()
+          : null,
+      })
+      .eq("id", eventId)
+      .eq("host_club_id", profile.club_id)
+
+    setIsSubmitting(false)
+
+    if (error) {
+      setSubmitError(error.message)
+      return
+    }
+
+    navigate("/dashboard/bod/events")
+  }
+
+  async function handleDelete() {
+    if (!eventId || !profile) return
+    setIsDeleting(true)
+
+    const { error } = await supabase
+      .from("events")
+      .delete()
+      .eq("id", eventId)
+      .eq("host_club_id", profile.club_id)
+
+    setIsDeleting(false)
+
+    if (error) {
+      setSubmitError(error.message)
+      setConfirmDelete(false)
+      return
+    }
+
+    navigate("/dashboard/bod/events")
+  }
+
+  if (loading) {
+    return (
+      <DashboardLayout>
+        <div className="p-6 max-w-2xl mx-auto">
+          <div className="animate-pulse space-y-4">
+            <div className="h-6 bg-gray-100 rounded w-1/3" />
+            <div className="h-96 bg-gray-100 rounded-xl" />
+          </div>
+        </div>
+      </DashboardLayout>
+    )
+  }
+
+  if (notFound) {
+    return (
+      <DashboardLayout>
+        <div className="p-6 max-w-2xl mx-auto text-center py-16">
+          <p className="font-medium text-gray-700">Event not found</p>
+          <p className="text-sm text-gray-400 mt-1">This event doesn't exist or doesn't belong to your club.</p>
+          <Link to="/dashboard/bod/events" className="mt-4 inline-block text-sm text-[#0067c8] hover:underline">
+            Back to events
+          </Link>
+        </div>
+      </DashboardLayout>
+    )
+  }
+
+  return (
+    <DashboardLayout>
+      <div className="p-6 max-w-2xl mx-auto space-y-6">
+        {/* Header */}
+        <div>
+          <Link
+            to="/dashboard/bod/events"
+            className="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-[#17458f] mb-4 transition-colors"
+          >
+            <ArrowLeft size={14} />
+            Back to events
+          </Link>
+          <h1 className="text-2xl font-bold text-[#17458f]">Edit Event</h1>
+          <p className="text-sm text-gray-500 mt-0.5">Update the details for this event</p>
+        </div>
+
+        {/* Form card */}
+        <form
+          onSubmit={handleSubmit(onSubmit)}
+          className="bg-white rounded-xl border border-gray-100 shadow-sm p-6 space-y-5"
+        >
+          {/* Title */}
+          <div className="space-y-1.5">
+            <Label htmlFor="title" className="text-gray-700">Event title</Label>
+            <Input id="title" placeholder="e.g. Community Clean-Up Day" {...register("title")} />
+            {errors.title && <p className="text-xs text-red-600">{errors.title.message}</p>}
+          </div>
+
+          {/* Description */}
+          <div className="space-y-1.5">
+            <Label htmlFor="description" className="text-gray-700">
+              Description{" "}
+              <span className="text-gray-400 font-normal">(optional)</span>
+            </Label>
+            <textarea
+              id="description"
+              rows={4}
+              placeholder="What is this event about? What will volunteers be doing?"
+              className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg resize-none focus:outline-none focus:ring-2 focus:ring-[#17458f]/20 focus:border-[#17458f] placeholder:text-gray-400 transition-colors"
+              {...register("description")}
+            />
+            {errors.description && <p className="text-xs text-red-600">{errors.description.message}</p>}
+          </div>
+
+          {/* Date & Hours */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="event_date" className="text-gray-700 flex items-center gap-1.5">
+                <Calendar size={13} />
+                Date & time
+              </Label>
+              <Input id="event_date" type="datetime-local" className="text-sm" {...register("event_date")} />
+              {errors.event_date && <p className="text-xs text-red-600">{errors.event_date.message}</p>}
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="hours_allocated" className="text-gray-700 flex items-center gap-1.5">
+                <Clock size={13} />
+                Hours allocated
+              </Label>
+              <Input
+                id="hours_allocated"
+                type="number"
+                min="0"
+                max="24"
+                step="0.5"
+                placeholder="0"
+                className="text-sm"
+                {...register("hours_allocated")}
+              />
+              {errors.hours_allocated && <p className="text-xs text-red-600">{errors.hours_allocated.message}</p>}
+            </div>
+          </div>
+
+          {/* Coordinator */}
+          <div className="space-y-1.5">
+            <Label className="text-gray-700 flex items-center gap-1.5">
+              <Users size={13} />
+              Coordinator{" "}
+              <span className="text-gray-400 font-normal">(optional)</span>
+            </Label>
+            <Select
+              value={watch("coordinator_id") ?? "__none__"}
+              onValueChange={(val) =>
+                setValue("coordinator_id", val === "__none__" ? undefined : val)
+              }
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Assign a coordinator…" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="__none__">No coordinator</SelectItem>
+                {coordinators.map((c) => (
+                  <SelectItem key={c.id} value={c.id}>{c.full_name}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* Visibility */}
+          <div className="space-y-2">
+            <Label className="text-gray-700 flex items-center gap-1.5">
+              <Eye size={13} />
+              Visibility
+            </Label>
+            <div className="grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => setValue("is_public", false)}
+                className={`py-2.5 px-4 rounded-lg border text-sm font-medium transition-colors ${
+                  !isPublic
+                    ? "border-[#17458f] bg-[#17458f]/5 text-[#17458f]"
+                    : "border-gray-200 text-gray-500 hover:border-gray-300"
+                }`}
+              >
+                Club only
+              </button>
+              <button
+                type="button"
+                onClick={() => setValue("is_public", true)}
+                className={`py-2.5 px-4 rounded-lg border text-sm font-medium transition-colors ${
+                  isPublic
+                    ? "border-[#17458f] bg-[#17458f]/5 text-[#17458f]"
+                    : "border-gray-200 text-gray-500 hover:border-gray-300"
+                }`}
+              >
+                Public (all clubs)
+              </button>
+            </div>
+            <p className="text-xs text-gray-400">
+              {isPublic ? "Visible to all members across all clubs." : "Only visible to members of your club."}
+            </p>
+          </div>
+
+          {/* Registration */}
+          <div className="space-y-3 border-t border-gray-100 pt-4">
+            <Label className="text-gray-700 font-medium">Registration</Label>
+            <div className="grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => setValue("registration_open", false)}
+                className={`py-2.5 px-4 rounded-lg border text-sm font-medium transition-colors ${
+                  !registrationOpen
+                    ? "border-gray-500 bg-gray-50 text-gray-700"
+                    : "border-gray-200 text-gray-400 hover:border-gray-300"
+                }`}
+              >
+                Closed
+              </button>
+              <button
+                type="button"
+                onClick={() => setValue("registration_open", true)}
+                className={`py-2.5 px-4 rounded-lg border text-sm font-medium transition-colors ${
+                  registrationOpen
+                    ? "border-green-500 bg-green-50 text-green-700"
+                    : "border-gray-200 text-gray-400 hover:border-gray-300"
+                }`}
+              >
+                Open
+              </button>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="registration_deadline" className="text-gray-600 text-xs font-normal flex items-center gap-1.5">
+                <Clock size={12} />
+                Registration deadline{" "}
+                <span className="text-gray-400">(optional — auto-closes at this time)</span>
+              </Label>
+              <Input
+                id="registration_deadline"
+                type="datetime-local"
+                className="text-sm"
+                {...register("registration_deadline")}
+              />
+              {errors.registration_deadline && (
+                <p className="text-xs text-red-600">{errors.registration_deadline.message}</p>
+              )}
+            </div>
+          </div>
+
+          {submitError && (
+            <Alert variant="destructive">
+              <AlertDescription>{submitError}</AlertDescription>
+            </Alert>
+          )}
+
+          {/* Save / Cancel */}
+          <div className="flex gap-3 pt-2 border-t border-gray-100">
+            <Button type="submit" className="flex-1 h-10" disabled={isSubmitting}>
+              {isSubmitting ? "Saving…" : "Save changes"}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              className="h-10 px-6"
+              onClick={() => navigate("/dashboard/bod/events")}
+            >
+              Cancel
+            </Button>
+          </div>
+        </form>
+
+        {/* Danger zone */}
+        <div className="bg-white rounded-xl border border-red-100 shadow-sm p-6">
+          <p className="text-sm font-semibold text-red-700 mb-1">Danger zone</p>
+          <p className="text-sm text-gray-500 mb-4">
+            Deleting an event is permanent. All volunteer registrations for this event will also be removed.
+          </p>
+          {confirmDelete ? (
+            <div className="flex items-center gap-3">
+              <Button variant="destructive" className="h-9" onClick={handleDelete} disabled={isDeleting}>
+                <Trash2 size={14} />
+                {isDeleting ? "Deleting…" : "Yes, delete event"}
+              </Button>
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(false)}
+                className="text-sm text-gray-500 hover:text-gray-700"
+              >
+                Cancel
+              </button>
+            </div>
+          ) : (
+            <Button
+              variant="outline"
+              className="h-9 border-red-200 text-red-600 hover:bg-red-600 hover:text-white hover:border-red-600"
+              onClick={() => setConfirmDelete(true)}
+            >
+              <Trash2 size={14} />
+              Delete event
+            </Button>
+          )}
+        </div>
+      </div>
+    </DashboardLayout>
+  )
+}
