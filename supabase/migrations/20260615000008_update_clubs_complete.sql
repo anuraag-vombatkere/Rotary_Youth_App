@@ -37,5 +37,6 @@ INSERT INTO public.clubs (club_name, club_type) VALUES
   ('Rotaract Club of Singapore',               'Rotaract'),
   ('Rotaract Club of Singapore City',          'Rotaract'),
   ('Rotaract Club of Bukit Gombak',            'Rotaract'),
-  -- Rotary Clubs (1)
-  ('Rotary Club of Singapore',                 'Rotary');
+  -- Rotary Clubs (2)
+  ('Rotary Club of Singapore',                 'Rotary'),
+  ('Rotary Club of Marina City',               'Rotary');

@@ -43,6 +43,7 @@ const ROLE_NAV: Record<Role, NavItemDef[]> = {
     { label: "Dashboard", icon: LayoutDashboard, path: "/dashboard/bod" },
     { label: "Events", icon: Calendar, path: "/dashboard/bod/events" },
     { label: "Create Event", icon: Plus, path: "/dashboard/bod/create-event" },
+    { label: "Pending Members", icon: UserCheck, path: "/dashboard/bod/pending-members" },
     { label: "Club Stats", icon: BarChart2, path: "/dashboard/bod/stats", comingSoon: true },
     { label: "Profile", icon: User, path: "/dashboard/bod/profile", comingSoon: true },
   ],
@@ -56,9 +57,9 @@ const ROLE_NAV: Record<Role, NavItemDef[]> = {
   advisor: [
     { label: "Dashboard", icon: LayoutDashboard, path: "/dashboard/advisor" },
     { label: "All Events", icon: Calendar, path: "/dashboard/advisor/events" },
+    { label: "Club Members", icon: UserCheck, path: "/dashboard/advisor/club-members" },
     { label: "Analytics", icon: BarChart2, path: "/dashboard/advisor/analytics", comingSoon: true },
     { label: "Member Search", icon: Search, path: "/dashboard/advisor/search", comingSoon: true },
-    { label: "BOD Approvals", icon: UserCheck, path: "/dashboard/advisor/approvals", comingSoon: true },
     { label: "Profile", icon: User, path: "/dashboard/advisor/profile", comingSoon: true },
   ],
   rotarian: [

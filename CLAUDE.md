@@ -141,7 +141,10 @@ All four tables have RLS enabled. Policies enforce:
 - BOD can create events for their own club
 - Coordinators can manage registrations for their assigned events
 - Advisors and Rotarians have read-all access across all tables
-- Advisors approve BOD accounts; Rotarians approve Advisor accounts
+- Members (interactors) require Advisor or BOD approval before accessing the platform
+- Advisors approve/deny members + BOD from their own club; can promote approved members to BOD
+- BOD can approve/deny new interactor sign-ups from their own club
+- Rotarians approve Advisor and Rotarian accounts
 
 ---
 
@@ -171,7 +174,7 @@ Set Edge Function secrets via: `supabase secrets set RESEND_API_KEY=your_key`
 | 7b | Event edit + delete — BOD of host club only; pre-populates all fields; two-step delete confirmation; danger zone UI | ✅ Complete |
 | 8 | Volunteer registration — one-click Register button; status tracking per event (pending / approved / denied / attended / absent); BOD can open/close registration; registration respects deadline | ✅ Complete |
 | 9 | Coordinator queue — approve/deny applicants; mark attendees present or absent on event day; check-in/check-out time entry with live hours preview; auto-calculated hours saved on Log Hours; undo absent | ✅ Complete |
-| 10 | Approval workflow — Rotarian approves/denies Teacher Advisor and Rotarian account requests; expandable cards showing full name, email, club, club type | 🔄 Partial — Advisor→BOD approvals and Resend email notifications not yet built |
+| 10 | Approval workflow — full chain: Rotarian approves Advisor/Rotarian; Advisor approves/denies members + BOD + promotes members to BOD; BOD approves/denies new interactor sign-ups; Resend email on every approve/deny/promote; member sign-ups no longer auto-approved | ✅ Complete |
 | 11 | Global analytics dashboard — advisor/rotarian view across all 27 clubs | ⬜ Not started |
 | 12 | Interactor search — look up any member's full participation history | ⬜ Not started |
 | 13 | PDF generation — recommendation letters and participation certificates | ⬜ Not started |
@@ -240,7 +243,11 @@ The signup club dropdown was scoped to this curated list (Interact clubs) per pr
 | `src/pages/dashboard/events/CreateEvent.tsx` | Feature 7. BOD-only event creation form. Zod schema with cross-field deadline validation. Coordinator dropdown from club members. |
 | `src/pages/dashboard/events/EditEvent.tsx` | Feature 7b. Pre-populates all fields via `reset()`. `toDatetimeLocal()` helper for UTC→datetime-local. Danger zone with two-step delete confirmation. |
 | `src/pages/dashboard/events/CoordinatorQueue.tsx` | Feature 9. Pending tab (approve/deny applicants) + Attendees tab (mark present/absent, log check-in/check-out, auto-calculate hours). Only accessible to the event's assigned coordinator. |
-| `src/pages/dashboard/rotarian/PendingApprovals.tsx` | Feature 10 (partial). Lists unapproved `advisor` and `rotarian` profiles grouped by role. Expandable accordion cards with full profile details. Approve sets `approved = true`; Deny deletes the profile. |
+| `src/pages/dashboard/rotarian/PendingApprovals.tsx` | Feature 10. Lists unapproved `advisor` and `rotarian` profiles. Approve/deny with Resend email notification. |
+| `src/pages/dashboard/advisor/ClubDirectory.tsx` | Feature 10. Tabbed page: Pending (approve/deny members + BOD), Members (with Promote to BOD), BOD (read-only list). |
+| `src/pages/dashboard/advisor/BodApprovals.tsx` | Feature 10. Standalone advisor page for pending BOD only (kept for direct URL access). |
+| `src/pages/dashboard/bod/PendingMembers.tsx` | Feature 10. BOD approve/deny new interactor sign-ups from their club. |
+| `supabase/functions/send-approval-email/index.ts` | Edge Function. Sends Resend emails for approved / denied / promoted decisions. FROM currently `onboarding@resend.dev` (no domain yet — swap to `noreply@rotaryyouthapp.sg` once domain is verified). |
 | `supabase/migrations/20260613000001_initial_schema.sql` | Full schema: enums, tables, RLS, triggers. |
 | `supabase/migrations/20260614000002_update_clubs.sql` | Original 20-club Interact list (superseded by 000008). |
 | `supabase/migrations/20260614000003_fix_clubs_policy.sql` | Allows public reads on `clubs` (RLS policy). |
@@ -251,6 +258,9 @@ The signup club dropdown was scoped to this curated list (Interact clubs) per pr
 | `supabase/migrations/20260615000008_update_clubs_complete.sql` | Adds `Rotary` enum value; replaces all clubs with 26 Interact + 3 Rotaract + 1 Rotary (run Step 1 `ALTER TYPE` alone first, then Step 2). |
 | `supabase/migrations/20260615000009_add_absent_status.sql` | Adds `absent` to `registration_status` enum (run alone — enum values need their own commit). |
 | `supabase/migrations/20260615000010_rotarian_approve_profiles.sql` | RLS policies: Rotarians can update (approve) and delete (deny) unapproved advisor/rotarian profiles. |
+| `supabase/migrations/20260615000011_add_rotary_clubs.sql` | Adds Rotary Club of Marina City to clubs table. |
+| `supabase/migrations/20260615000012_advisor_approve_bod.sql` | RLS policies: Advisors can approve/deny unapproved BOD from their own club. |
+| `supabase/migrations/20260615000013_member_approval_flow.sql` | Updates `handle_new_user()` trigger — members no longer auto-approved. Adds RLS: Advisor can approve/deny/promote members+BOD in their club; BOD can approve/deny unapproved members in their club. |
 | `SETUP_AUTH.md` | Setup guide for Supabase auth, migrations, and testing. |
 | `public/rotary-logo.webp` | Official Rotary International logo. Used as `<img>` in auth pages. |
 
@@ -258,19 +268,22 @@ The signup club dropdown was scoped to this curated list (Interact clubs) per pr
 
 ## Current State
 
-Features 1–10 (partial) are implemented. Features 11–15 are not started.
+Features 1–10 are complete. Features 11–15 are not started.
 
 Notes / current state:
 - All migrations under `supabase/migrations/` must be applied manually via the Supabase SQL Editor — they are not auto-applied by the CLI in this project.
-- The `club_type` enum now has three values: `Interact | Rotaract | Rotary`. Migration `000008` seeds 26 Interact + 3 Rotaract + 1 Rotary club. Migration `000009` adds `absent` to `registration_status`. Both must be run.
+- The `club_type` enum has three values: `Interact | Rotaract | Rotary`. Migrations `000008`, `000009`, `000011`, `000012`, `000013` must all be run.
 - Sign-up flow is role-first: selecting a role filters the club dropdown to the matching club type. Teacher Advisors see an intermediate "Interact / Rotaract" toggle before the club list appears.
+- **Member sign-ups are no longer auto-approved** (migration `000013`). New interactors see the awaiting-approval screen until an Advisor or BOD approves them.
 - After login, users route to `/dashboard` → `DashboardRedirect` → `/dashboard/{role}`. Dashboard shells show placeholder stat cards.
 - Event feed is shared across all roles at `/dashboard/{role}/events`. RLS filters server-side — members see `is_public = true` OR same club; advisors/rotarians see all.
-- BOD members can create events (`/dashboard/bod/create-event`) and edit/delete their club's events (`/dashboard/bod/edit-event/:eventId`). Coordinator is assigned from the club's approved members (role=`member`).
-- Registration open/close is controlled by `registration_open` (boolean) + optional `registration_deadline` (timestamptz). Both columns were added in migration `000007`. The effective open state is `registration_open AND (deadline IS NULL OR now() < deadline)`.
-- Coordinator Queue lives at `/dashboard/member/coordinator-queue/:eventId` (accessible via "Manage Attendees" button on the event card). Only the assigned coordinator can access it. Attendance flow: Pending → approve/deny → Attendees tab → mark Present/Absent → log check-in/check-out → hours auto-calculated.
-- Rotarian "Advisor Approvals" page (`/dashboard/rotarian/advisor-approvals`) lists unapproved `advisor` and `rotarian` profiles. Expanding a card shows full name, email, club, and club type. Approve sets `approved = true`; Deny deletes the profile. Migration `000010` adds the required RLS policies.
-- Advisor→BOD approvals and all Resend email notifications are not yet built (Feature 10 partial).
+- BOD members can create events (`/dashboard/bod/create-event`) and edit/delete their club's events (`/dashboard/bod/edit-event/:eventId`). Coordinator is assigned from the club's approved members.
+- Registration open/close is controlled by `registration_open` (boolean) + optional `registration_deadline` (timestamptz). The effective open state is `registration_open AND (deadline IS NULL OR now() < deadline)`.
+- Coordinator Queue lives at `/dashboard/member/coordinator-queue/:eventId`. Only the assigned coordinator can access it. Flow: Pending → approve/deny → Attendees tab → mark Present/Absent → log check-in/check-out → hours auto-calculated.
+- Approval chain: interactor signs up → Advisor or BOD approves (`/dashboard/advisor/club-members`, `/dashboard/bod/pending-members`) → BOD signs up → Advisor approves (same Club Members page, Pending tab) → Advisor signs up → Rotarian approves (`/dashboard/rotarian/advisor-approvals`).
+- Resend email (via `send-approval-email` Edge Function) fires on every approve / deny / promote. Currently sending from `onboarding@resend.dev` — swap `FROM_EMAIL` and redeploy once a domain is verified.
+- Advisor dashboard shows the advisor's own club name (fetched from `clubs` table) in the welcome hero.
+- BOD Approvals page (`/dashboard/advisor/approvals`) still exists as a standalone route but is not in the advisor sidebar — the Club Members page (`/dashboard/advisor/club-members`) supersedes it.
 
 # Interact Clubs List
 Anglo-Chinese Junior College
@@ -307,3 +320,4 @@ Rotaract Club of Bukit Gombak
 
 # Rotary Clubs List
 Rotary Club of Singapore
+Rotary Club of Marina City

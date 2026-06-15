@@ -1,8 +1,23 @@
 import { useState, useEffect } from "react"
-import { ChevronDown, Check, X, Shield, Clock, Mail, Building2, Users } from "lucide-react"
+import { ChevronDown, Check, X, Shield, Mail, Building2, Users } from "lucide-react"
 import { supabase } from "@/lib/supabase"
 import { DashboardLayout } from "@/layouts/DashboardLayout"
 import type { Role, ClubType } from "@/types"
+
+async function sendApprovalEmail(
+  email: string,
+  name: string,
+  decision: "approved" | "denied",
+  role: string
+) {
+  try {
+    await supabase.functions.invoke("send-approval-email", {
+      body: { email, name, decision, role },
+    })
+  } catch {
+    // email failure is non-blocking
+  }
+}
 
 type PendingProfile = {
   id: string
@@ -71,8 +86,8 @@ export function PendingApprovals() {
       return
     }
 
+    await sendApprovalEmail(profile.email, profile.full_name, "approved", profile.role)
     setActionState((prev) => ({ ...prev, [profile.id]: "done-approved" }))
-    // Remove from list after a short delay so the user sees feedback
     setTimeout(() => {
       setProfiles((prev) => prev.filter((p) => p.id !== profile.id))
     }, 1200)
@@ -91,6 +106,7 @@ export function PendingApprovals() {
       return
     }
 
+    await sendApprovalEmail(profile.email, profile.full_name, "denied", profile.role)
     setActionState((prev) => ({ ...prev, [profile.id]: "done-denied" }))
     setTimeout(() => {
       setProfiles((prev) => prev.filter((p) => p.id !== profile.id))

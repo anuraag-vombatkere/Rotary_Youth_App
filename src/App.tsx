@@ -16,6 +16,9 @@ import { CreateEvent } from "@/pages/dashboard/events/CreateEvent"
 import { EditEvent } from "@/pages/dashboard/events/EditEvent"
 import { CoordinatorQueue } from "@/pages/dashboard/events/CoordinatorQueue"
 import { PendingApprovals } from "@/pages/dashboard/rotarian/PendingApprovals"
+import { BodApprovals } from "@/pages/dashboard/advisor/BodApprovals"
+import { ClubDirectory } from "@/pages/dashboard/advisor/ClubDirectory"
+import { PendingMembers } from "@/pages/dashboard/bod/PendingMembers"
 
 export default function App() {
   return (
@@ -147,6 +150,30 @@ export default function App() {
             element={
               <ProtectedRoute allowedRoles={["rotarian"]}>
                 <PendingApprovals />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/dashboard/advisor/approvals"
+            element={
+              <ProtectedRoute allowedRoles={["advisor"]}>
+                <BodApprovals />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/dashboard/advisor/club-members"
+            element={
+              <ProtectedRoute allowedRoles={["advisor"]}>
+                <ClubDirectory />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/dashboard/bod/pending-members"
+            element={
+              <ProtectedRoute allowedRoles={["bod"]}>
+                <PendingMembers />
               </ProtectedRoute>
             }
           />

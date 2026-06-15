@@ -209,8 +209,8 @@ export function SignUp() {
 
                 {/* Email */}
                 <div className="space-y-1.5">
-                  <Label htmlFor="email" className="text-gray-700">Email address</Label>
-                  <Input id="email" type="email" placeholder="jane@school.edu.sg" {...register("email")} />
+                  <Label htmlFor="email" className="text-gray-700">Personal Email address</Label>
+                  <Input id="email" type="email" placeholder="jane@gmail.com" {...register("email")} />
                   {errors.email && <p className="text-xs text-red-600">{errors.email.message}</p>}
                 </div>
 

@@ -49,6 +49,10 @@ export function AwaitingApproval() {
   }, [navigate])
 
   const roleMessages: Record<string, { approver: string; description: string }> = {
+    member: {
+      approver: "Teacher Advisor or BOD",
+      description: "Your Interactor account is pending approval",
+    },
     bod: {
       approver: "Teacher Advisor",
       description: "Your Board of Directors account is under review",
