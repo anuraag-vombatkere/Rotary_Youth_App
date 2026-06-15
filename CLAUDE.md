@@ -35,21 +35,34 @@ Use these exact hex values via Tailwind's arbitrary value syntax. Never use gene
 
 ## Roles & Permissions
 
-| Role | Description | Permissions |
+| DB Role | Display Name | Description |
 |---|---|---|
-| `member` | Interactor / Rotaractor | View events, register to volunteer, see personal hours dashboard |
-| `bod` | Board of Directors | All member permissions + create events, set visibility, assign coordinators |
-| `coordinator` | Project Coordinator | Manage volunteer queue for their event, mark attendance, confirm hours |
-| `advisor` | Teacher Advisor | Global analytics across all 27 clubs, search any interactor, approve/reject BOD accounts |
-| `rotarian` | Super Admin | All advisor permissions + approve/reject advisor accounts, full audit access, generate recommendation letters and PDFs |
+| `rotarian` | Super Admin (Rotary Singapore Master Administrator) | Highest authority. Global read/write/delete across all clubs. Manages chapters, audits all users, controls system settings. Not selectable on sign-up. |
+| `advisor` | Rotarian Advisor / Teacher Advisor | Adult mentor at club level. Dispute resolution, manual hour overrides, club administration, moderation. Approve/reject BOD accounts. |
+| `bod` | BOD (Board of Directors) | Youth leaders. Create/edit/cancel events, assign coordinators, promote members to BOD, transition alumni, broadcast announcements. Not selectable on sign-up — assigned internally. |
+| `coordinator` | On-Ground Project Coordinator | Project-specific role assigned by BOD. Log volunteer start/stop times, review and finalise hours for a specific event. Not selectable on sign-up — assigned internally. |
+| `member` | Interactor / Rotaractor | Standard youth member. View events, RSVP, view auto-logged hours, raise hour disputes, view announcements, edit own profile. |
+| `alumni` | Alumni | Former BOD. Advisory access — view events, directories, announcements, mentor current BOD. Cannot create events or modify active club data. *(DB enum not yet added — planned.)* |
+
+### Sign-Up Dropdown Options
+
+Only these four roles are shown on the sign-up page (no Super Admin, BOD, or Coordinator self-selection):
+
+| Dropdown Label | Maps to DB Role |
+|---|---|
+| Interactor | `member` |
+| Rotaractor | `member` |
+| Teacher Advisor | `advisor` |
+| Rotarian | `rotarian` |
 
 ### Approval Chain
 
 - `member` → auto-approved on sign-up
-- `coordinator` → auto-approved on sign-up
 - `bod` → requires Advisor approval (email sent via Resend)
 - `advisor` → requires Rotarian approval (email sent via Resend)
 - `rotarian` → manually activated by an existing Rotarian only
+- `coordinator` → assigned by BOD (not self-selected)
+- `alumni` → transitioned by BOD from outgoing BOD members
 
 ---
 
@@ -148,7 +161,7 @@ Set Edge Function secrets via: `supabase secrets set RESEND_API_KEY=your_key`
 | 2 | Supabase schema — tables, enums, FK, RLS, clubs seed data | ✅ Complete |
 | 3 | Sign-up page — name, email, password, club dropdown, role selection, approval logic | ✅ Complete |
 | 4 | Log in page + forgot password + awaiting approval screen | ✅ Complete |
-| 5 | Role-based routing — each role lands on a different dashboard shell | ⬜ Not started |
+| 5 | Role-based routing — each role lands on a different dashboard shell | ✅ Complete |
 | 6 | Event feed — members see public events + their club's internal events | ⬜ Not started |
 | 7 | Event creation form — BOD only, visibility toggle, coordinator assignment | ⬜ Not started |
 | 8 | Volunteer registration — one-click apply, creates pending registration record | ⬜ Not started |
@@ -206,9 +219,18 @@ The signup club dropdown was scoped to this curated list (Interact clubs) per pr
 | `src/types/index.ts` | `Role`, `ClubType`, `RegistrationStatus` type aliases; `Club`, `Profile`, `Event`, `Registration` interfaces matching DB schema. |
 | `src/lib/utils.ts` | `cn()` helper (clsx + tailwind-merge). |
 | `src/components/ui/` | shadcn/ui components styled with project hex tokens. `button.tsx` default=`bg-[#17458f]`, hover=`bg-[#0067c8]`; secondary=`bg-[#f7a81b]`. |
-| `src/pages/SignUp.tsx` | Feature 3. Zod schema, club fetch grouped by type, role ROLE_INFO map, split-panel layout. |
-| `src/pages/Login.tsx` | Login + forgot password page (new)
-| `src/pages/AwaitingApproval.tsx` | Awaiting approval screen for BOD/Advisor/Rotarian (new)
+| `src/pages/SignUp.tsx` | Feature 3. Zod schema, club fetch grouped by type, `SIGNUP_ROLE_OPTIONS` array (4 selectable roles), split-panel layout. |
+| `src/pages/Login.tsx` | Login + forgot password page. On success navigates to `/dashboard`. |
+| `src/pages/AwaitingApproval.tsx` | Awaiting approval screen for BOD/Advisor/Rotarian. |
+| `src/context/AuthContext.tsx` | `AuthProvider` + `useAuth`. Listens to Supabase auth state, fetches `profiles` row, exposes `session`, `profile`, `loading`, `signOut`. |
+| `src/components/ProtectedRoute.tsx` | Route guard. Redirects unauthenticated → `/login`, unapproved → `/awaiting-approval`, wrong-role → `/dashboard`. Accepts optional `allowedRoles`. |
+| `src/layouts/DashboardLayout.tsx` | Shared dashboard shell. Navy sidebar (desktop) / top bar (mobile). Role-specific nav with "Soon" badges for unbuilt items. Exports `StatCard`. |
+| `src/pages/dashboard/DashboardRedirect.tsx` | Reads `profile.role` from context, redirects to the correct role dashboard URL. |
+| `src/pages/dashboard/MemberDashboard.tsx` | Youth member dashboard shell (Feature 5). |
+| `src/pages/dashboard/BodDashboard.tsx` | BOD dashboard shell (Feature 5). |
+| `src/pages/dashboard/CoordinatorDashboard.tsx` | Coordinator dashboard shell (Feature 5). |
+| `src/pages/dashboard/AdvisorDashboard.tsx` | Teacher Advisor dashboard shell (Feature 5). |
+| `src/pages/dashboard/RotarianDashboard.tsx` | Rotarian / Super Admin dashboard shell (Feature 5). |
 | `supabase/migrations/20260613000001_initial_schema.sql` | Full schema: enums, tables, RLS, triggers. |
 | `supabase/migrations/20260614000002_update_clubs.sql` | Replaces clubs with the curated 20-club Interact list. |
 | `supabase/migrations/20260614000003_fix_clubs_policy.sql` | Allows public reads on `clubs` (RLS policy). |
@@ -221,11 +243,13 @@ The signup club dropdown was scoped to this curated list (Interact clubs) per pr
 
 ## Current State
 
-Features 1–4 (scaffold, schema, sign-up, login + awaiting-approval) are implemented in the repo.
+Features 1–5 (scaffold, schema, sign-up, login + awaiting-approval, role-based routing + dashboard shells) are implemented in the repo.
 
 Notes / current state:
 - Migration files to update clubs and fix RLS policies exist under `supabase/migrations/` but must be applied to your Supabase project (via Supabase CLI or the SQL Editor) to take effect in your remote database.
 - If you see "Could not load clubs" in the UI, ensure `.env.local` contains the correct `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`, then restart the dev server. If clubs fail to appear, run the club migration and ensure the `clubs` table has a public select policy.
 - The auth sign-up trigger `handle_new_user()` inserts into `profiles`. RLS must allow that insert — we've provided a `profiles: authenticated insert` policy migration to apply.
+- After login, users are routed to `/dashboard` → `DashboardRedirect` reads `profile.role` and sends them to `/dashboard/{role}`. All dashboard shells currently show placeholder stat cards (all zeros) with "coming soon" notices.
+- The sign-up role dropdown shows 4 options: Interactor, Rotaractor (both map to `member`), Teacher Advisor (`advisor`), Rotarian (`rotarian`). BOD and Coordinator are not self-selectable — they are assigned internally.
 
-Next: Feature 5 — Role-based routing and dashboards.
+Next: Feature 6 — Event feed (members see public events + their club's internal events).

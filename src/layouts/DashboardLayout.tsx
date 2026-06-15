@@ -1,0 +1,226 @@
+import { ReactNode } from "react"
+import { Link, useLocation, useNavigate } from "react-router-dom"
+import {
+  LayoutDashboard, Calendar, Clock, BarChart2, Search,
+  UserCheck, FileText, Shield, User, Plus, LogOut,
+  ClipboardList, Award, TrendingUp,
+} from "lucide-react"
+import { cn } from "@/lib/utils"
+import { useAuth } from "@/context/AuthContext"
+import type { Role } from "@/types"
+
+interface NavItemDef {
+  label: string
+  icon: React.ElementType
+  path: string
+  comingSoon?: boolean
+}
+
+const ROLE_LABELS: Record<Role, string> = {
+  member: "Youth Member",
+  bod: "Board of Directors",
+  coordinator: "Project Coordinator",
+  advisor: "Teacher Advisor",
+  rotarian: "Rotarian",
+}
+
+const ROLE_BADGE: Record<Role, string> = {
+  member: "bg-blue-500/20 text-blue-200",
+  bod: "bg-purple-500/20 text-purple-200",
+  coordinator: "bg-green-500/20 text-green-200",
+  advisor: "bg-orange-400/20 text-orange-200",
+  rotarian: "bg-[#f7a81b]/20 text-[#f7a81b]",
+}
+
+const ROLE_NAV: Record<Role, NavItemDef[]> = {
+  member: [
+    { label: "Dashboard", icon: LayoutDashboard, path: "/dashboard/member" },
+    { label: "Events", icon: Calendar, path: "/dashboard/member/events", comingSoon: true },
+    { label: "My Hours", icon: Clock, path: "/dashboard/member/hours", comingSoon: true },
+    { label: "Profile", icon: User, path: "/dashboard/member/profile", comingSoon: true },
+  ],
+  bod: [
+    { label: "Dashboard", icon: LayoutDashboard, path: "/dashboard/bod" },
+    { label: "Events", icon: Calendar, path: "/dashboard/bod/events", comingSoon: true },
+    { label: "Create Event", icon: Plus, path: "/dashboard/bod/create-event", comingSoon: true },
+    { label: "Club Stats", icon: BarChart2, path: "/dashboard/bod/stats", comingSoon: true },
+    { label: "Profile", icon: User, path: "/dashboard/bod/profile", comingSoon: true },
+  ],
+  coordinator: [
+    { label: "Dashboard", icon: LayoutDashboard, path: "/dashboard/coordinator" },
+    { label: "My Events", icon: Calendar, path: "/dashboard/coordinator/events", comingSoon: true },
+    { label: "Volunteer Queue", icon: ClipboardList, path: "/dashboard/coordinator/queue", comingSoon: true },
+    { label: "Hour Tracking", icon: TrendingUp, path: "/dashboard/coordinator/hours", comingSoon: true },
+    { label: "Profile", icon: User, path: "/dashboard/coordinator/profile", comingSoon: true },
+  ],
+  advisor: [
+    { label: "Dashboard", icon: LayoutDashboard, path: "/dashboard/advisor" },
+    { label: "All Events", icon: Calendar, path: "/dashboard/advisor/events", comingSoon: true },
+    { label: "Analytics", icon: BarChart2, path: "/dashboard/advisor/analytics", comingSoon: true },
+    { label: "Member Search", icon: Search, path: "/dashboard/advisor/search", comingSoon: true },
+    { label: "BOD Approvals", icon: UserCheck, path: "/dashboard/advisor/approvals", comingSoon: true },
+    { label: "Profile", icon: User, path: "/dashboard/advisor/profile", comingSoon: true },
+  ],
+  rotarian: [
+    { label: "Dashboard", icon: LayoutDashboard, path: "/dashboard/rotarian" },
+    { label: "All Events", icon: Calendar, path: "/dashboard/rotarian/events", comingSoon: true },
+    { label: "Analytics", icon: BarChart2, path: "/dashboard/rotarian/analytics", comingSoon: true },
+    { label: "Member Search", icon: Search, path: "/dashboard/rotarian/search", comingSoon: true },
+    { label: "BOD Approvals", icon: UserCheck, path: "/dashboard/rotarian/bod-approvals", comingSoon: true },
+    { label: "Advisor Approvals", icon: Shield, path: "/dashboard/rotarian/advisor-approvals", comingSoon: true },
+    { label: "Rec. Letters", icon: Award, path: "/dashboard/rotarian/letters", comingSoon: true },
+    { label: "Audit Log", icon: FileText, path: "/dashboard/rotarian/audit", comingSoon: true },
+    { label: "Profile", icon: User, path: "/dashboard/rotarian/profile", comingSoon: true },
+  ],
+}
+
+function getInitials(name: string) {
+  return name
+    .split(" ")
+    .map((n) => n[0])
+    .join("")
+    .toUpperCase()
+    .slice(0, 2)
+}
+
+export function StatCard({
+  label,
+  value,
+  sublabel,
+  icon: Icon,
+}: {
+  label: string
+  value: string | number
+  sublabel?: string
+  icon: React.ElementType
+}) {
+  return (
+    <div className="bg-white rounded-xl p-5 shadow-sm border border-gray-100">
+      <div className="flex items-start justify-between">
+        <div>
+          <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">{label}</p>
+          <p className="text-2xl font-bold text-[#17458f] mt-1">{value}</p>
+          {sublabel && <p className="text-xs text-gray-400 mt-0.5">{sublabel}</p>}
+        </div>
+        <div className="w-10 h-10 rounded-lg bg-[#17458f]/10 flex items-center justify-center flex-shrink-0">
+          <Icon size={20} className="text-[#17458f]" />
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export function DashboardLayout({ children }: { children: ReactNode }) {
+  const { profile, signOut } = useAuth()
+  const location = useLocation()
+  const navigate = useNavigate()
+
+  const role = profile?.role ?? "member"
+  const navItems = ROLE_NAV[role]
+
+  async function handleSignOut() {
+    await signOut()
+    navigate("/login")
+  }
+
+  const initials = getInitials(profile?.full_name ?? "?")
+
+  return (
+    <div className="flex h-screen overflow-hidden bg-gray-50">
+      {/* Desktop sidebar */}
+      <aside className="hidden lg:flex w-60 bg-[#17458f] flex-col flex-shrink-0">
+        {/* Logo */}
+        <div className="px-5 pt-5 pb-3">
+          <div className="flex items-center gap-3">
+            <img src="/rotary-logo.webp" alt="Rotary" className="w-9 h-9 object-contain flex-shrink-0" />
+            <div>
+              <div className="text-white font-bold text-sm leading-tight">Rotary Youth App</div>
+              <div className="text-[#f7a81b] text-[10px] font-semibold uppercase tracking-widest">ICC Singapore</div>
+            </div>
+          </div>
+          <div className="mt-4 h-px bg-white/10" />
+        </div>
+
+        {/* Nav */}
+        <nav className="flex-1 px-3 py-2 space-y-0.5 overflow-y-auto">
+          {navItems.map((item) => {
+            const isActive = location.pathname === item.path
+
+            if (item.comingSoon) {
+              return (
+                <div
+                  key={item.label}
+                  className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-white/30 cursor-not-allowed select-none"
+                >
+                  <item.icon size={16} />
+                  <span className="text-sm flex-1">{item.label}</span>
+                  <span className="text-[9px] bg-white/10 px-1.5 py-0.5 rounded font-medium">Soon</span>
+                </div>
+              )
+            }
+
+            return (
+              <Link
+                key={item.label}
+                to={item.path}
+                className={cn(
+                  "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors",
+                  isActive
+                    ? "bg-white text-[#17458f] font-semibold"
+                    : "text-white/75 hover:bg-white/10 hover:text-white"
+                )}
+              >
+                <item.icon size={16} />
+                <span className="text-sm">{item.label}</span>
+              </Link>
+            )
+          })}
+        </nav>
+
+        {/* User footer */}
+        <div className="px-3 pb-5">
+          <div className="h-px bg-white/10 mb-3" />
+          <div className="flex items-center gap-3 px-2 py-1.5">
+            <div className="w-8 h-8 rounded-full bg-[#f7a81b] flex items-center justify-center text-[#17458f] font-bold text-xs flex-shrink-0">
+              {initials}
+            </div>
+            <div className="flex-1 min-w-0">
+              <div className="text-white text-sm font-medium truncate">{profile?.full_name}</div>
+              <span className={cn("text-[10px] font-semibold px-1.5 py-0.5 rounded inline-block mt-0.5", ROLE_BADGE[role])}>
+                {ROLE_LABELS[role]}
+              </span>
+            </div>
+          </div>
+          <button
+            onClick={handleSignOut}
+            className="mt-2 w-full flex items-center gap-2 px-3 py-2 rounded-lg text-white/50 hover:bg-white/10 hover:text-white transition-colors text-sm"
+          >
+            <LogOut size={15} />
+            Sign out
+          </button>
+        </div>
+      </aside>
+
+      {/* Main area */}
+      <div className="flex-1 flex flex-col overflow-hidden">
+        {/* Mobile top bar */}
+        <header className="lg:hidden flex items-center justify-between px-4 py-3 bg-[#17458f]">
+          <div className="flex items-center gap-2.5">
+            <img src="/rotary-logo.webp" alt="Rotary" className="w-7 h-7 object-contain" />
+            <span className="text-white font-bold text-sm">Rotary Youth App</span>
+          </div>
+          <div className="flex items-center gap-3">
+            <div className="w-7 h-7 rounded-full bg-[#f7a81b] flex items-center justify-center text-[#17458f] font-bold text-xs">
+              {initials}
+            </div>
+            <button onClick={handleSignOut} className="text-white/60 hover:text-white" aria-label="Sign out">
+              <LogOut size={17} />
+            </button>
+          </div>
+        </header>
+
+        <main className="flex-1 overflow-y-auto">{children}</main>
+      </div>
+    </div>
+  )
+}

@@ -1,0 +1,46 @@
+import { Calendar, Users, BarChart2, UserCheck } from "lucide-react"
+import { DashboardLayout, StatCard } from "@/layouts/DashboardLayout"
+import { useAuth } from "@/context/AuthContext"
+
+export function BodDashboard() {
+  const { profile } = useAuth()
+
+  return (
+    <DashboardLayout>
+      <div className="p-6 max-w-5xl mx-auto space-y-6">
+        {/* Welcome hero */}
+        <div className="bg-[#17458f] rounded-2xl p-6 text-white relative overflow-hidden">
+          <div className="absolute -top-6 -right-6 w-32 h-32 rounded-full bg-white/5" />
+          <div className="absolute bottom-0 right-16 w-20 h-20 rounded-full bg-[#f7a81b]/10" />
+          <div className="relative">
+            <p className="text-white/60 text-sm">Welcome back,</p>
+            <h1 className="text-2xl font-bold mt-0.5">{profile?.full_name}</h1>
+            <div className="flex items-center gap-2 mt-2">
+              <span className="bg-white/10 text-white/80 text-xs px-2.5 py-0.5 rounded-full font-medium">
+                Board of Directors
+              </span>
+              <span className="text-white/30">•</span>
+              <span className="text-white/50 text-xs">ICC Singapore</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Stats */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <StatCard label="Events Created" value="0" sublabel="All time" icon={Calendar} />
+          <StatCard label="Active Events" value="0" sublabel="Ongoing" icon={BarChart2} />
+          <StatCard label="Club Members" value="0" sublabel="In your club" icon={Users} />
+          <StatCard label="Pending Approvals" value="0" sublabel="Awaiting your review" icon={UserCheck} />
+        </div>
+
+        {/* Coming soon */}
+        <div className="bg-[#f7a81b]/10 border border-[#f7a81b]/30 rounded-xl p-5">
+          <p className="text-sm font-semibold text-[#17458f]">Features coming soon</p>
+          <p className="text-sm text-gray-600 mt-1">
+            Event creation, coordinator assignment, club statistics, and announcements are being built. Check back soon!
+          </p>
+        </div>
+      </div>
+    </DashboardLayout>
+  )
+}

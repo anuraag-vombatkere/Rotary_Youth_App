@@ -1,22 +1,80 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom"
 import { Toaster } from "@/components/ui/toaster"
-import { PlaceholderPage } from "@/pages/placeholder"
+import { AuthProvider } from "@/context/AuthContext"
+import { ProtectedRoute } from "@/components/ProtectedRoute"
 import { SignUp } from "@/pages/SignUp"
 import { Login } from "@/pages/Login"
 import { AwaitingApproval } from "@/pages/AwaitingApproval"
+import { DashboardRedirect } from "@/pages/dashboard/DashboardRedirect"
+import { MemberDashboard } from "@/pages/dashboard/MemberDashboard"
+import { BodDashboard } from "@/pages/dashboard/BodDashboard"
+import { CoordinatorDashboard } from "@/pages/dashboard/CoordinatorDashboard"
+import { AdvisorDashboard } from "@/pages/dashboard/AdvisorDashboard"
+import { RotarianDashboard } from "@/pages/dashboard/RotarianDashboard"
 
 export default function App() {
   return (
-    <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<Navigate to="/login" replace />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/signup" element={<SignUp />} />
-        <Route path="/awaiting-approval" element={<AwaitingApproval />} />
-        <Route path="/dashboard" element={<PlaceholderPage name="Dashboard" />} />
-        <Route path="*" element={<Navigate to="/login" replace />} />
-      </Routes>
-      <Toaster />
-    </BrowserRouter>
+    <AuthProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/" element={<Navigate to="/login" replace />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/signup" element={<SignUp />} />
+          <Route path="/awaiting-approval" element={<AwaitingApproval />} />
+
+          <Route
+            path="/dashboard"
+            element={
+              <ProtectedRoute>
+                <DashboardRedirect />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/dashboard/member"
+            element={
+              <ProtectedRoute allowedRoles={["member"]}>
+                <MemberDashboard />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/dashboard/bod"
+            element={
+              <ProtectedRoute allowedRoles={["bod"]}>
+                <BodDashboard />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/dashboard/coordinator"
+            element={
+              <ProtectedRoute allowedRoles={["coordinator"]}>
+                <CoordinatorDashboard />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/dashboard/advisor"
+            element={
+              <ProtectedRoute allowedRoles={["advisor"]}>
+                <AdvisorDashboard />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/dashboard/rotarian"
+            element={
+              <ProtectedRoute allowedRoles={["rotarian"]}>
+                <RotarianDashboard />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route path="*" element={<Navigate to="/login" replace />} />
+        </Routes>
+        <Toaster />
+      </BrowserRouter>
+    </AuthProvider>
   )
 }

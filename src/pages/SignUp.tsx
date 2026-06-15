@@ -28,30 +28,24 @@ const signUpSchema = z
 
 type SignUpValues = z.infer<typeof signUpSchema>
 
-const ROLE_INFO: Record<Role, { label: string; note: string; needsApproval: boolean }> = {
+const SIGNUP_ROLE_OPTIONS: Array<{ key: string; role: Role; label: string }> = [
+  { key: "member-interact", role: "member", label: "Interactor" },
+  { key: "member-rotaract", role: "member", label: "Rotaractor" },
+  { key: "advisor", role: "advisor", label: "Teacher Advisor" },
+  { key: "rotarian", role: "rotarian", label: "Rotarian" },
+]
+
+const ROLE_NOTES: Record<string, { note: string; needsApproval: boolean }> = {
   member: {
-    label: "Member (Interactor / Rotaractor)",
-    note: "View events and register to volunteer. Auto-approved.",
-    needsApproval: false,
-  },
-  bod: {
-    label: "BOD (Board of Directors)",
-    note: "Create events and manage your club. Requires Advisor approval.",
-    needsApproval: true,
-  },
-  coordinator: {
-    label: "Project Coordinator",
-    note: "Manage volunteer queues and mark attendance. Auto-approved.",
+    note: "Youth club member. View events and register to volunteer. Auto-approved.",
     needsApproval: false,
   },
   advisor: {
-    label: "Teacher Advisor",
-    note: "Analytics across all 27 clubs. Requires Rotarian approval.",
+    note: "Club advisor with analytics access across all clubs. Requires Rotarian approval.",
     needsApproval: true,
   },
   rotarian: {
-    label: "Rotarian (Super Admin)",
-    note: "Full platform access. Must be manually activated by an existing Rotarian.",
+    note: "Adult Rotary club member with full platform access. Must be manually activated by an existing Rotarian.",
     needsApproval: true,
   },
 }
@@ -118,7 +112,7 @@ export function SignUp() {
       return
     }
 
-    const autoApproved = values.role === "member" || values.role === "coordinator"
+    const autoApproved = values.role === "member"
     navigate(autoApproved ? "/login?registered=true" : "/awaiting-approval")
   }
 
@@ -282,22 +276,25 @@ export function SignUp() {
                 <div className="space-y-1.5">
                   <Label htmlFor="role" className="text-gray-700">Role</Label>
                   <Select
-                    defaultValue="member"
-                    onValueChange={(val) => setValue("role", val as Role, { shouldValidate: true })}
+                    defaultValue="member-interact"
+                    onValueChange={(key) => {
+                      const opt = SIGNUP_ROLE_OPTIONS.find((o) => o.key === key)
+                      if (opt) setValue("role", opt.role, { shouldValidate: true })
+                    }}
                   >
                     <SelectTrigger id="role">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      {(Object.entries(ROLE_INFO) as [Role, (typeof ROLE_INFO)[Role]][]).map(([value, info]) => (
-                        <SelectItem key={value} value={value}>{info.label}</SelectItem>
+                      {SIGNUP_ROLE_OPTIONS.map((opt) => (
+                        <SelectItem key={opt.key} value={opt.key}>{opt.label}</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
-                  {selectedRole && (
-                    <div className={`flex items-start gap-1.5 text-xs mt-1 px-1 ${ROLE_INFO[selectedRole].needsApproval ? "text-amber-600" : "text-green-600"}`}>
-                      <span className="mt-0.5">{ROLE_INFO[selectedRole].needsApproval ? "⏳" : "✓"}</span>
-                      <span>{ROLE_INFO[selectedRole].note}</span>
+                  {selectedRole && ROLE_NOTES[selectedRole] && (
+                    <div className={`flex items-start gap-1.5 text-xs mt-1 px-1 ${ROLE_NOTES[selectedRole].needsApproval ? "text-amber-600" : "text-green-600"}`}>
+                      <span className="mt-0.5">{ROLE_NOTES[selectedRole].needsApproval ? "⏳" : "✓"}</span>
+                      <span>{ROLE_NOTES[selectedRole].note}</span>
                     </div>
                   )}
                   {errors.role && <p className="text-xs text-red-600">{errors.role.message}</p>}
