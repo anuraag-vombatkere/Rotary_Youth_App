@@ -1,22 +1,66 @@
 import { useState, useEffect } from "react"
-import { Users, Calendar, Shield, BarChart2 } from "lucide-react"
+import { Users, Calendar, Shield, Clock } from "lucide-react"
 import { DashboardLayout, StatCard } from "@/layouts/DashboardLayout"
 import { useAuth } from "@/context/AuthContext"
-import { supabase } from "@/lib/supabase"
+import { supabase, isSupabaseConfigured } from "@/lib/supabase"
+
+interface DashStats {
+  clubName: string
+  totalClubs: number
+  totalEvents: number
+  pendingApprovals: number
+  totalHours: number
+}
 
 export function RotarianDashboard() {
   const { profile } = useAuth()
-  const [clubName, setClubName] = useState<string | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [stats, setStats] = useState<DashStats>({
+    clubName: "",
+    totalClubs: 0,
+    totalEvents: 0,
+    pendingApprovals: 0,
+    totalHours: 0,
+  })
 
   useEffect(() => {
-    if (!profile?.club_id) return
-    supabase
-      .from("clubs")
-      .select("club_name")
-      .eq("id", profile.club_id)
-      .single()
-      .then(({ data }) => setClubName(data?.club_name ?? null))
+    if (!isSupabaseConfigured) return
+
+    async function fetchStats() {
+      setLoading(true)
+
+      const [clubRes, clubsRes, profilesRes, eventsRes, registrationsRes] = await Promise.all([
+        profile?.club_id
+          ? supabase.from("clubs").select("club_name").eq("id", profile.club_id).single()
+          : Promise.resolve({ data: null }),
+        supabase.from("clubs").select("id", { count: "exact", head: true }),
+        supabase.from("profiles").select("id, role, approved").eq("approved", false),
+        supabase.from("events").select("id", { count: "exact", head: true }),
+        supabase.from("registrations").select("status, hours_clocked").eq("status", "attended"),
+      ])
+
+      const pendingProfiles = profilesRes.data ?? []
+      const totalHours = (registrationsRes.data ?? []).reduce(
+        (sum, r) => sum + (r.hours_clocked ?? 0),
+        0
+      )
+
+      setStats({
+        clubName: (clubRes as { data: { club_name: string } | null }).data?.club_name ?? "",
+        totalClubs: clubsRes.count ?? 0,
+        totalEvents: eventsRes.count ?? 0,
+        pendingApprovals: pendingProfiles.filter(
+          (p) => p.role === "advisor" || p.role === "rotarian"
+        ).length,
+        totalHours: Math.round(totalHours * 10) / 10,
+      })
+      setLoading(false)
+    }
+
+    fetchStats()
   }, [profile?.club_id])
+
+  const fmt = (n: number) => (loading ? "—" : n % 1 === 0 ? String(n) : n.toFixed(1))
 
   return (
     <DashboardLayout>
@@ -33,26 +77,17 @@ export function RotarianDashboard() {
                 Rotarian
               </span>
               <span className="text-white/30">•</span>
-              <span className="text-white/50 text-xs">{clubName ?? "—"}</span>
+              <span className="text-white/50 text-xs">{stats.clubName || "—"}</span>
             </div>
           </div>
         </div>
 
         {/* Stats */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <StatCard label="Total Clubs" value="20" sublabel="Interact clubs" icon={Users} />
-          <StatCard label="Active Events" value="0" sublabel="Platform-wide" icon={Calendar} />
-          <StatCard label="Pending Approvals" value="0" sublabel="BOD + Advisors" icon={Shield} />
-          <StatCard label="Total Hours Logged" value="0" sublabel="All clubs" icon={BarChart2} />
-        </div>
-
-        {/* Coming soon */}
-        <div className="bg-[#f7a81b]/10 border border-[#f7a81b]/30 rounded-xl p-5">
-          <p className="text-sm font-semibold text-[#17458f]">Features coming soon</p>
-          <p className="text-sm text-gray-600 mt-1">
-            Global analytics, advisor approval workflow, recommendation letter generation, and full audit log are being
-            built. You'll have complete platform oversight here.
-          </p>
+          <StatCard label="Total Clubs" value={fmt(stats.totalClubs)} sublabel="Across Singapore" icon={Users} />
+          <StatCard label="Total Events" value={fmt(stats.totalEvents)} sublabel="Platform-wide" icon={Calendar} />
+          <StatCard label="Pending Approvals" value={fmt(stats.pendingApprovals)} sublabel="Advisors &amp; Rotarians" icon={Shield} />
+          <StatCard label="Hours Logged" value={fmt(stats.totalHours)} sublabel="All clubs" icon={Clock} />
         </div>
       </div>
     </DashboardLayout>

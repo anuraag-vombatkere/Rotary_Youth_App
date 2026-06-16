@@ -48,6 +48,8 @@ export function EditEvent() {
 
   const [loading, setLoading] = useState(true)
   const [notFound, setNotFound] = useState(false)
+  const [isBod, setIsBod] = useState(false)
+  const [hostClubId, setHostClubId] = useState<string | null>(null)
   const [coordinators, setCoordinators] = useState<Coordinator[]>([])
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -69,43 +71,66 @@ export function EditEvent() {
   const isPublic = watch("is_public")
   const registrationOpen = watch("registration_open")
 
+  // Role-aware back path
+  const backPath = profile?.role === "bod"
+    ? "/dashboard/bod/events"
+    : "/dashboard/coordinator/events"
+
   useEffect(() => {
     if (!eventId || !profile) return
 
-    Promise.all([
-      supabase
+    async function load() {
+      // Fetch event by ID — RLS ensures only BOD of host club or assigned coordinator can read/update
+      const { data: event, error } = await supabase
         .from("events")
         .select("*")
         .eq("id", eventId)
-        .eq("host_club_id", profile.club_id)
-        .single(),
-      supabase
-        .from("profiles")
-        .select("id, full_name")
-        .eq("club_id", profile.club_id)
-        .eq("role", "member")
-        .eq("approved", true)
-        .order("full_name"),
-    ]).then(([{ data: event, error }, { data: coords }]) => {
+        .single()
+
       if (error || !event) {
         setNotFound(true)
-      } else {
-        reset({
-          title: event.title,
-          description: event.description ?? "",
-          event_date: toDatetimeLocal(event.event_date),
-          hours_allocated: event.hours_allocated ?? 0,
-          is_public: event.is_public,
-          coordinator_id: event.coordinator_id ?? undefined,
-          registration_open: event.registration_open ?? false,
-          registration_deadline: event.registration_deadline
-            ? toDatetimeLocal(event.registration_deadline)
-            : undefined,
-        })
-        setCoordinators((coords ?? []) as Coordinator[])
+        setLoading(false)
+        return
       }
+
+      const bodAccess = profile.role === "bod" && profile.club_id === event.host_club_id
+      const coordAccess = profile.id === event.coordinator_id
+
+      if (!bodAccess && !coordAccess) {
+        setNotFound(true)
+        setLoading(false)
+        return
+      }
+
+      setIsBod(bodAccess)
+      setHostClubId(event.host_club_id)
+
+      // Load coordinators from the event's host club (not current user's club)
+      const { data: coords } = await supabase
+        .from("profiles")
+        .select("id, full_name")
+        .eq("club_id", event.host_club_id)
+        .eq("role", "member")
+        .eq("approved", true)
+        .order("full_name")
+
+      reset({
+        title: event.title,
+        description: event.description ?? "",
+        event_date: toDatetimeLocal(event.event_date),
+        hours_allocated: event.hours_allocated ?? 0,
+        is_public: event.is_public,
+        coordinator_id: event.coordinator_id ?? undefined,
+        registration_open: event.registration_open ?? false,
+        registration_deadline: event.registration_deadline
+          ? toDatetimeLocal(event.registration_deadline)
+          : undefined,
+      })
+      setCoordinators((coords ?? []) as Coordinator[])
       setLoading(false)
-    })
+    }
+
+    load()
   }, [eventId, profile, reset])
 
   async function onSubmit(values: FormValues) {
@@ -113,23 +138,25 @@ export function EditEvent() {
     setIsSubmitting(true)
     setSubmitError(null)
 
-    const { error } = await supabase
-      .from("events")
-      .update({
-        title: values.title,
-        description: values.description,
-        event_date: new Date(values.event_date).toISOString(),
-        coordinator_id: values.coordinator_id || null,
-        is_public: values.is_public,
-        hours_allocated: values.hours_allocated,
-        registration_open: values.registration_open,
-        registration_deadline: values.registration_deadline
-          ? new Date(values.registration_deadline).toISOString()
-          : null,
-      })
-      .eq("id", eventId)
-      .eq("host_club_id", profile.club_id)
+    const updatePayload = {
+      title: values.title,
+      description: values.description,
+      event_date: new Date(values.event_date).toISOString(),
+      coordinator_id: values.coordinator_id || null,
+      is_public: values.is_public,
+      hours_allocated: values.hours_allocated,
+      registration_open: values.registration_open,
+      registration_deadline: values.registration_deadline
+        ? new Date(values.registration_deadline).toISOString()
+        : null,
+    }
 
+    // BOD matches on host_club_id; coordinator matches on coordinator_id
+    const query = isBod
+      ? supabase.from("events").update(updatePayload).eq("id", eventId).eq("host_club_id", profile.club_id)
+      : supabase.from("events").update(updatePayload).eq("id", eventId).eq("coordinator_id", profile.id)
+
+    const { error } = await query
     setIsSubmitting(false)
 
     if (error) {
@@ -137,18 +164,18 @@ export function EditEvent() {
       return
     }
 
-    navigate("/dashboard/bod/events")
+    navigate(backPath)
   }
 
   async function handleDelete() {
     if (!eventId || !profile) return
     setIsDeleting(true)
 
-    const { error } = await supabase
-      .from("events")
-      .delete()
-      .eq("id", eventId)
-      .eq("host_club_id", profile.club_id)
+    const deleteQuery = isBod
+      ? supabase.from("events").delete().eq("id", eventId).eq("host_club_id", profile.club_id)
+      : supabase.from("events").delete().eq("id", eventId).eq("coordinator_id", profile.id)
+
+    const { error } = await deleteQuery
 
     setIsDeleting(false)
 
@@ -158,7 +185,7 @@ export function EditEvent() {
       return
     }
 
-    navigate("/dashboard/bod/events")
+    navigate(backPath)
   }
 
   if (loading) {
@@ -179,8 +206,8 @@ export function EditEvent() {
       <DashboardLayout>
         <div className="p-6 max-w-2xl mx-auto text-center py-16">
           <p className="font-medium text-gray-700">Event not found</p>
-          <p className="text-sm text-gray-400 mt-1">This event doesn't exist or doesn't belong to your club.</p>
-          <Link to="/dashboard/bod/events" className="mt-4 inline-block text-sm text-[#0067c8] hover:underline">
+          <p className="text-sm text-gray-400 mt-1">This event doesn't exist or you don't have access to edit it.</p>
+          <Link to={backPath} className="mt-4 inline-block text-sm text-[#0067c8] hover:underline">
             Back to events
           </Link>
         </div>
@@ -194,7 +221,7 @@ export function EditEvent() {
         {/* Header */}
         <div>
           <Link
-            to="/dashboard/bod/events"
+            to={backPath}
             className="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-[#17458f] mb-4 transition-colors"
           >
             <ArrowLeft size={14} />
@@ -261,30 +288,32 @@ export function EditEvent() {
             </div>
           </div>
 
-          {/* Coordinator */}
-          <div className="space-y-1.5">
-            <Label className="text-gray-700 flex items-center gap-1.5">
-              <Users size={13} />
-              Coordinator{" "}
-              <span className="text-gray-400 font-normal">(optional)</span>
-            </Label>
-            <Select
-              value={watch("coordinator_id") ?? "__none__"}
-              onValueChange={(val) =>
-                setValue("coordinator_id", val === "__none__" ? undefined : val)
-              }
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Assign a coordinator…" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="__none__">No coordinator</SelectItem>
-                {coordinators.map((c) => (
-                  <SelectItem key={c.id} value={c.id}>{c.full_name}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+          {/* Coordinator — only BOD can reassign */}
+          {isBod && (
+            <div className="space-y-1.5">
+              <Label className="text-gray-700 flex items-center gap-1.5">
+                <Users size={13} />
+                Coordinator{" "}
+                <span className="text-gray-400 font-normal">(optional)</span>
+              </Label>
+              <Select
+                value={watch("coordinator_id") ?? "__none__"}
+                onValueChange={(val) =>
+                  setValue("coordinator_id", val === "__none__" ? undefined : val)
+                }
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Assign a coordinator…" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__none__">No coordinator</SelectItem>
+                  {coordinators.map((c) => (
+                    <SelectItem key={c.id} value={c.id}>{c.full_name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
 
           {/* Visibility */}
           <div className="space-y-2">
@@ -381,7 +410,7 @@ export function EditEvent() {
               type="button"
               variant="outline"
               className="h-10 px-6"
-              onClick={() => navigate("/dashboard/bod/events")}
+              onClick={() => navigate(backPath)}
             >
               Cancel
             </Button>
@@ -389,36 +418,38 @@ export function EditEvent() {
         </form>
 
         {/* Danger zone */}
-        <div className="bg-white rounded-xl border border-red-100 shadow-sm p-6">
-          <p className="text-sm font-semibold text-red-700 mb-1">Danger zone</p>
-          <p className="text-sm text-gray-500 mb-4">
-            Deleting an event is permanent. All volunteer registrations for this event will also be removed.
-          </p>
-          {confirmDelete ? (
-            <div className="flex items-center gap-3">
-              <Button variant="destructive" className="h-9" onClick={handleDelete} disabled={isDeleting}>
-                <Trash2 size={14} />
-                {isDeleting ? "Deleting…" : "Yes, delete event"}
-              </Button>
-              <button
-                type="button"
-                onClick={() => setConfirmDelete(false)}
-                className="text-sm text-gray-500 hover:text-gray-700"
+        {(
+          <div className="bg-white rounded-xl border border-red-100 shadow-sm p-6">
+            <p className="text-sm font-semibold text-red-700 mb-1">Danger zone</p>
+            <p className="text-sm text-gray-500 mb-4">
+              Deleting an event is permanent. All volunteer registrations for this event will also be removed.
+            </p>
+            {confirmDelete ? (
+              <div className="flex items-center gap-3">
+                <Button variant="destructive" className="h-9" onClick={handleDelete} disabled={isDeleting}>
+                  <Trash2 size={14} />
+                  {isDeleting ? "Deleting…" : "Yes, delete event"}
+                </Button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmDelete(false)}
+                  className="text-sm text-gray-500 hover:text-gray-700"
+                >
+                  Cancel
+                </button>
+              </div>
+            ) : (
+              <Button
+                variant="outline"
+                className="h-9 border-red-200 text-red-600 hover:bg-red-600 hover:text-white hover:border-red-600"
+                onClick={() => setConfirmDelete(true)}
               >
-                Cancel
-              </button>
-            </div>
-          ) : (
-            <Button
-              variant="outline"
-              className="h-9 border-red-200 text-red-600 hover:bg-red-600 hover:text-white hover:border-red-600"
-              onClick={() => setConfirmDelete(true)}
-            >
-              <Trash2 size={14} />
-              Delete event
-            </Button>
-          )}
-        </div>
+                <Trash2 size={14} />
+                Delete event
+              </Button>
+            )}
+          </div>
+        )}
       </div>
     </DashboardLayout>
   )

@@ -16,8 +16,18 @@ type RegistrationRow = {
     id: string
     full_name: string
     email: string
-    clubs: { club_name: string } | null
+    role: string
+    clubs: { club_name: string; club_type: string } | null
   } | null
+}
+
+function getRoleLabel(role: string, clubType?: string): string {
+  if (role === "member") return clubType === "Rotaract" ? "Rotaractor" : "Interactor"
+  if (role === "advisor") return "Teacher Advisor"
+  if (role === "rotarian") return "Rotarian"
+  if (role === "bod") return "Board of Directors"
+  if (role === "coordinator") return "Project Coordinator"
+  return role
 }
 
 type EventInfo = {
@@ -105,7 +115,7 @@ export function CoordinatorQueue() {
           .single(),
         supabase
           .from("registrations")
-          .select("id, status, checkin_time, checkout_time, hours_clocked, profiles!volunteer_id(id, full_name, email, clubs!club_id(club_name))")
+          .select("id, status, checkin_time, checkout_time, hours_clocked, profiles!volunteer_id(id, full_name, email, role, clubs!club_id(club_name, club_type))")
           .eq("event_id", eventId)
           .order("created_at"),
       ])
@@ -304,9 +314,19 @@ export function CoordinatorQueue() {
                       {reg.profiles?.full_name ?? "Unknown"}
                     </p>
                     <p className="text-xs text-gray-400 mt-0.5">{reg.profiles?.email}</p>
-                    {reg.profiles?.clubs?.club_name && (
-                      <p className="text-xs text-[#17458f] mt-0.5">{reg.profiles.clubs.club_name}</p>
-                    )}
+                    <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
+                      {reg.profiles?.clubs?.club_name && (
+                        <span className="text-xs text-[#17458f]">{reg.profiles.clubs.club_name}</span>
+                      )}
+                      {reg.profiles?.role && (
+                        <>
+                          {reg.profiles.clubs?.club_name && <span className="text-gray-300 text-xs">·</span>}
+                          <span className="text-xs text-gray-500 font-medium">
+                            {getRoleLabel(reg.profiles.role, reg.profiles.clubs?.club_type)}
+                          </span>
+                        </>
+                      )}
+                    </div>
                   </div>
                   <div className="flex items-center gap-2 flex-shrink-0">
                     {reg.status === "attended" && reg.hours_clocked != null && (
@@ -402,9 +422,19 @@ export function CoordinatorQueue() {
                       {reg.profiles?.full_name ?? "Unknown"}
                     </p>
                     <p className="text-xs text-gray-400 mt-0.5">{reg.profiles?.email}</p>
-                    {reg.profiles?.clubs?.club_name && (
-                      <p className="text-xs text-[#17458f] mt-0.5">{reg.profiles.clubs.club_name}</p>
-                    )}
+                    <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
+                      {reg.profiles?.clubs?.club_name && (
+                        <span className="text-xs text-[#17458f]">{reg.profiles.clubs.club_name}</span>
+                      )}
+                      {reg.profiles?.role && (
+                        <>
+                          {reg.profiles.clubs?.club_name && <span className="text-gray-300 text-xs">·</span>}
+                          <span className="text-xs text-gray-500 font-medium">
+                            {getRoleLabel(reg.profiles.role, reg.profiles.clubs?.club_type)}
+                          </span>
+                        </>
+                      )}
+                    </div>
                   </div>
                   <div className="flex items-center gap-2 flex-shrink-0">
                     <button
@@ -436,9 +466,19 @@ export function CoordinatorQueue() {
                   >
                     <div className="min-w-0">
                       <p className="text-sm text-gray-600">{reg.profiles?.full_name ?? "Unknown"}</p>
-                      {reg.profiles?.clubs?.club_name && (
-                        <p className="text-xs text-gray-400 mt-0.5">{reg.profiles.clubs.club_name}</p>
-                      )}
+                      <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
+                        {reg.profiles?.clubs?.club_name && (
+                          <span className="text-xs text-gray-400">{reg.profiles.clubs.club_name}</span>
+                        )}
+                        {reg.profiles?.role && (
+                          <>
+                            {reg.profiles.clubs?.club_name && <span className="text-gray-300 text-xs">·</span>}
+                            <span className="text-xs text-gray-400">
+                              {getRoleLabel(reg.profiles.role, reg.profiles.clubs?.club_type)}
+                            </span>
+                          </>
+                        )}
+                      </div>
                     </div>
                     <span className="text-xs font-medium text-red-500 flex-shrink-0">Denied</span>
                   </div>
@@ -489,9 +529,19 @@ export function CoordinatorQueue() {
                           {reg.profiles?.full_name ?? "Unknown"}
                         </p>
                         <p className="text-xs text-gray-400">{reg.profiles?.email}</p>
-                        {reg.profiles?.clubs?.club_name && (
-                          <p className="text-xs text-[#17458f] mt-0.5">{reg.profiles.clubs.club_name}</p>
-                        )}
+                        <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
+                          {reg.profiles?.clubs?.club_name && (
+                            <span className="text-xs text-[#17458f]">{reg.profiles.clubs.club_name}</span>
+                          )}
+                          {reg.profiles?.role && (
+                            <>
+                              {reg.profiles.clubs?.club_name && <span className="text-gray-300 text-xs">·</span>}
+                              <span className="text-xs text-gray-500 font-medium">
+                                {getRoleLabel(reg.profiles.role, reg.profiles.clubs?.club_type)}
+                              </span>
+                            </>
+                          )}
+                        </div>
                       </div>
                       <div className="flex items-center gap-2 flex-wrap justify-end flex-shrink-0">
                         {isAttended && reg.hours_clocked != null && (

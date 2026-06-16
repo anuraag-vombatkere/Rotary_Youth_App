@@ -1,22 +1,64 @@
 import { useState, useEffect } from "react"
-import { Users, Calendar, UserCheck, BarChart2 } from "lucide-react"
+import { Users, Calendar, UserCheck, Clock } from "lucide-react"
 import { DashboardLayout, StatCard } from "@/layouts/DashboardLayout"
 import { useAuth } from "@/context/AuthContext"
-import { supabase } from "@/lib/supabase"
+import { supabase, isSupabaseConfigured } from "@/lib/supabase"
+
+interface DashStats {
+  clubName: string
+  memberCount: number
+  pendingBod: number
+  activeEvents: number
+  totalHours: number
+}
 
 export function AdvisorDashboard() {
   const { profile } = useAuth()
-  const [clubName, setClubName] = useState<string | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [stats, setStats] = useState<DashStats>({
+    clubName: "",
+    memberCount: 0,
+    pendingBod: 0,
+    activeEvents: 0,
+    totalHours: 0,
+  })
 
   useEffect(() => {
-    if (!profile?.club_id) return
-    supabase
-      .from("clubs")
-      .select("club_name")
-      .eq("id", profile.club_id)
-      .single()
-      .then(({ data }) => setClubName(data?.club_name ?? null))
+    if (!isSupabaseConfigured || !profile?.club_id) return
+
+    async function fetchStats() {
+      setLoading(true)
+
+      const [clubRes, profilesRes, eventsRes, registrationsRes] = await Promise.all([
+        supabase.from("clubs").select("club_name").eq("id", profile!.club_id).single(),
+        supabase.from("profiles").select("id, role, approved").eq("club_id", profile!.club_id),
+        supabase.from("events").select("id").eq("host_club_id", profile!.club_id),
+        supabase
+          .from("registrations")
+          .select("event_id, status, hours_clocked"),
+      ])
+
+      const clubProfiles = profilesRes.data ?? []
+      const clubEventIds = new Set((eventsRes.data ?? []).map((e) => e.id))
+      const clubRegs = (registrationsRes.data ?? []).filter((r) => clubEventIds.has(r.event_id))
+      const totalHours = clubRegs
+        .filter((r) => r.status === "attended")
+        .reduce((sum, r) => sum + (r.hours_clocked ?? 0), 0)
+
+      setStats({
+        clubName: clubRes.data?.club_name ?? "",
+        memberCount: clubProfiles.filter((p) => (p.role === "member" || p.role === "bod") && p.approved).length,
+        pendingBod: clubProfiles.filter((p) => p.role === "bod" && !p.approved).length,
+        activeEvents: clubEventIds.size,
+        totalHours: Math.round(totalHours * 10) / 10,
+      })
+      setLoading(false)
+    }
+
+    fetchStats()
   }, [profile?.club_id])
+
+  const fmt = (n: number) => (loading ? "—" : n % 1 === 0 ? String(n) : n.toFixed(1))
 
   return (
     <DashboardLayout>
@@ -33,25 +75,17 @@ export function AdvisorDashboard() {
                 Teacher Advisor
               </span>
               <span className="text-white/30">•</span>
-              <span className="text-white/50 text-xs">{clubName ?? "—"}</span>
+              <span className="text-white/50 text-xs">{stats.clubName || "—"}</span>
             </div>
           </div>
         </div>
 
         {/* Stats */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <StatCard label="Total Clubs" value="20" sublabel="Across Singapore" icon={Users} />
-          <StatCard label="Active Events" value="0" sublabel="Platform-wide" icon={Calendar} />
-          <StatCard label="Pending BOD Approvals" value="0" sublabel="Awaiting your review" icon={UserCheck} />
-          <StatCard label="Total Hours Logged" value="0" sublabel="All clubs" icon={BarChart2} />
-        </div>
-
-        {/* Coming soon */}
-        <div className="bg-[#f7a81b]/10 border border-[#f7a81b]/30 rounded-xl p-5">
-          <p className="text-sm font-semibold text-[#17458f]">Features coming soon</p>
-          <p className="text-sm text-gray-600 mt-1">
-            Cross-club analytics, member search, BOD approval workflow, and dispute resolution tools are being built.
-          </p>
+          <StatCard label="Club Members" value={fmt(stats.memberCount)} sublabel="Approved interactors" icon={Users} />
+          <StatCard label="Club Events" value={fmt(stats.activeEvents)} sublabel="All time" icon={Calendar} />
+          <StatCard label="Pending BOD" value={fmt(stats.pendingBod)} sublabel="Awaiting your review" icon={UserCheck} />
+          <StatCard label="Hours Logged" value={fmt(stats.totalHours)} sublabel="Your club" icon={Clock} />
         </div>
       </div>
     </DashboardLayout>

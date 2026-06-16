@@ -14,7 +14,7 @@ type EventRow = {
   event_date: string
   host_club_id: string
   coordinator_id: string | null
-  coordinator: { id: string; full_name: string } | null
+  coordinator: { id: string; full_name: string; email: string } | null
   is_public: boolean
   hours_allocated: number
   registration_open: boolean
@@ -178,8 +178,12 @@ function EventCard({
       {/* Coordinator */}
       {event.coordinator && (
         <div className="flex items-center gap-1.5 text-xs text-gray-400 mb-2">
-          <User size={12} className="flex-shrink-0" />
-          <span>Coordinator: <span className="text-gray-600 font-medium">{event.coordinator.full_name}</span></span>
+          <User size={12} className="flex-shrink-0 mt-0.5" />
+          <span>
+            Coordinator:{" "}
+            <span className="text-gray-700 font-medium">{event.coordinator.full_name}</span>
+            <span className="text-gray-400"> · {event.coordinator.email}</span>
+          </span>
         </div>
       )}
 
@@ -250,15 +254,39 @@ function EventCard({
             </div>
           </div>
         ) : isCoordinator ? (
-          /* Assigned coordinator (non-BOD member) */
-          <div className="flex justify-end">
+          /* Assigned coordinator — toggle, manage, edit (no delete) */
+          <div className="flex items-center justify-between gap-2">
             <button
-              onClick={() => navigate(`/dashboard/coordinator-queue/${event.id}`)}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-[#f7a81b] text-[#17458f] hover:bg-[#f7a81b]/90 transition-colors"
+              onClick={handleToggleReg}
+              disabled={isTogglingReg}
+              className={`text-xs font-semibold px-3 py-1.5 rounded-lg border transition-colors disabled:opacity-50 ${
+                event.registration_open
+                  ? "border-amber-200 text-amber-700 hover:bg-amber-600 hover:text-white hover:border-amber-600"
+                  : "border-green-200 text-green-700 hover:bg-green-600 hover:text-white hover:border-green-600"
+              }`}
             >
-              <ClipboardList size={12} />
-              Manage Attendees
+              {isTogglingReg
+                ? "Updating…"
+                : event.registration_open
+                ? "Close registration"
+                : "Open registration"}
             </button>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => navigate(`/dashboard/coordinator-queue/${event.id}`)}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-[#f7a81b] text-[#17458f] hover:bg-[#f7a81b]/90 transition-colors"
+              >
+                <ClipboardList size={12} />
+                Manage Attendees
+              </button>
+              <button
+                onClick={() => navigate(`/dashboard/coordinator/edit-event/${event.id}`)}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border border-[#17458f] text-[#17458f] hover:bg-[#17458f] hover:text-white transition-colors"
+              >
+                <Pencil size={12} />
+                Edit
+              </button>
+            </div>
           </div>
         ) : (
           /* Member registration row */
@@ -317,7 +345,7 @@ export function EventFeed() {
       const [eventsResult, regsResult] = await Promise.all([
         supabase
           .from("events")
-          .select("*, clubs!host_club_id(club_name, club_type), profiles!coordinator_id(id, full_name)")
+          .select("*, clubs!host_club_id(club_name, club_type), coordinator:profiles!coordinator_id(id, full_name, email)")
           .order("event_date", { ascending: true }),
         profile
           ? supabase

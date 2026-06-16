@@ -5,6 +5,7 @@ import { ProtectedRoute } from "@/components/ProtectedRoute"
 import { SignUp } from "@/pages/SignUp"
 import { Login } from "@/pages/Login"
 import { AwaitingApproval } from "@/pages/AwaitingApproval"
+import { ResetPassword } from "@/pages/ResetPassword"
 import { DashboardRedirect } from "@/pages/dashboard/DashboardRedirect"
 import { MemberDashboard } from "@/pages/dashboard/MemberDashboard"
 import { BodDashboard } from "@/pages/dashboard/BodDashboard"
@@ -20,6 +21,8 @@ import { BodApprovals } from "@/pages/dashboard/advisor/BodApprovals"
 import { ClubDirectory } from "@/pages/dashboard/advisor/ClubDirectory"
 import { PendingMembers } from "@/pages/dashboard/bod/PendingMembers"
 import { BodClubMembers } from "@/pages/dashboard/bod/ClubMembers"
+import { GlobalAnalytics } from "@/pages/dashboard/analytics/GlobalAnalytics"
+import { MemberSearch } from "@/pages/dashboard/search/MemberSearch"
 
 export default function App() {
   return (
@@ -30,6 +33,7 @@ export default function App() {
           <Route path="/login" element={<Login />} />
           <Route path="/signup" element={<SignUp />} />
           <Route path="/awaiting-approval" element={<AwaitingApproval />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
 
           <Route
             path="/dashboard"
@@ -183,6 +187,49 @@ export default function App() {
             element={
               <ProtectedRoute allowedRoles={["bod"]}>
                 <PendingMembers />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/dashboard/coordinator/edit-event/:eventId"
+            element={
+              <ProtectedRoute allowedRoles={["coordinator", "member"]}>
+                <EditEvent />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/dashboard/advisor/analytics"
+            element={
+              <ProtectedRoute allowedRoles={["advisor"]}>
+                <GlobalAnalytics />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/dashboard/rotarian/analytics"
+            element={
+              <ProtectedRoute allowedRoles={["rotarian"]}>
+                <GlobalAnalytics />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/dashboard/advisor/search"
+            element={
+              <ProtectedRoute allowedRoles={["advisor"]}>
+                <MemberSearch />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/dashboard/rotarian/search"
+            element={
+              <ProtectedRoute allowedRoles={["rotarian"]}>
+                <MemberSearch />
               </ProtectedRoute>
             }
           />

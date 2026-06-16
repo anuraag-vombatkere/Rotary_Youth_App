@@ -1,0 +1,406 @@
+import { useState, useEffect, useCallback } from "react"
+import {
+  Search, User, Calendar, Clock, ChevronRight, BarChart2, X, Building2,
+} from "lucide-react"
+import { DashboardLayout } from "@/layouts/DashboardLayout"
+import { Input } from "@/components/ui/input"
+import { supabase, isSupabaseConfigured } from "@/lib/supabase"
+import type { RegistrationStatus } from "@/types"
+
+type MemberRow = {
+  id: string
+  full_name: string
+  email: string
+  role: string
+  approved: boolean
+  clubs: { club_name: string; club_type: string } | null
+}
+
+type RegistrationDetail = {
+  id: string
+  status: RegistrationStatus
+  hours_clocked: number | null
+  checkin_time: string | null
+  checkout_time: string | null
+  events: {
+    id: string
+    title: string
+    event_date: string
+    hours_allocated: number
+    clubs: { club_name: string } | null
+  } | null
+}
+
+function getRoleLabel(role: string, clubType?: string): string {
+  if (role === "member") return clubType === "Rotaract" ? "Rotaractor" : "Interactor"
+  if (role === "advisor") return "Teacher Advisor"
+  if (role === "rotarian") return "Rotarian"
+  if (role === "bod") return "Board of Directors"
+  if (role === "coordinator") return "Project Coordinator"
+  return role
+}
+
+const ROLE_BADGE: Record<string, string> = {
+  member: "bg-blue-50 text-blue-700",
+  bod: "bg-purple-50 text-purple-700",
+  coordinator: "bg-green-50 text-green-700",
+  advisor: "bg-orange-50 text-orange-700",
+  rotarian: "bg-[#f7a81b]/10 text-[#17458f]",
+}
+
+const STATUS_STYLES: Record<RegistrationStatus, string> = {
+  pending: "bg-amber-50 text-amber-600 border-amber-200",
+  approved: "bg-green-50 text-green-700 border-green-200",
+  denied: "bg-red-50 text-red-600 border-red-200",
+  attended: "bg-blue-50 text-[#17458f] border-blue-200",
+  absent: "bg-gray-100 text-gray-500 border-gray-200",
+}
+
+const STATUS_LABELS: Record<RegistrationStatus, string> = {
+  pending: "Pending",
+  approved: "Approved",
+  denied: "Denied",
+  attended: "Attended ✓",
+  absent: "Absent",
+}
+
+function formatDate(iso: string) {
+  return new Date(iso).toLocaleDateString("en-SG", {
+    day: "numeric", month: "short", year: "numeric",
+  })
+}
+
+function MemberDetail({ member, onClose }: { member: MemberRow; onClose: () => void }) {
+  const [registrations, setRegistrations] = useState<RegistrationDetail[]>([])
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    if (!isSupabaseConfigured) return
+    setLoading(true)
+    supabase
+      .from("registrations")
+      .select(
+        "id, status, hours_clocked, checkin_time, checkout_time, events!event_id(id, title, event_date, hours_allocated, clubs!host_club_id(club_name))"
+      )
+      .eq("volunteer_id", member.id)
+      .order("created_at", { ascending: false })
+      .then(({ data }) => {
+        setRegistrations((data ?? []) as RegistrationDetail[])
+        setLoading(false)
+      })
+  }, [member.id])
+
+  const attended = registrations.filter((r) => r.status === "attended")
+  const totalHours = attended.reduce((sum, r) => sum + (r.hours_clocked ?? 0), 0)
+  const attendanceRate =
+    registrations.length > 0
+      ? Math.round(
+          (registrations.filter((r) => r.status === "attended" || r.status === "absent").length > 0
+            ? (attended.length /
+                registrations.filter(
+                  (r) => r.status === "attended" || r.status === "absent"
+                ).length) *
+              100
+            : 0)
+        )
+      : 0
+
+  return (
+    <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden flex flex-col">
+      {/* Header */}
+      <div className="bg-[#17458f] p-5 relative">
+        <button
+          onClick={onClose}
+          className="absolute top-4 right-4 text-white/50 hover:text-white transition-colors"
+        >
+          <X size={18} />
+        </button>
+        <div className="flex items-center gap-3">
+          <div className="w-12 h-12 rounded-full bg-[#f7a81b] flex items-center justify-center text-[#17458f] font-bold text-lg flex-shrink-0">
+            {member.full_name
+              .split(" ")
+              .map((n) => n[0])
+              .join("")
+              .toUpperCase()
+              .slice(0, 2)}
+          </div>
+          <div className="min-w-0">
+            <p className="text-white font-bold text-base truncate">{member.full_name}</p>
+            <p className="text-white/60 text-xs truncate">{member.email}</p>
+            <div className="flex items-center gap-1.5 mt-1 flex-wrap">
+              <span className="text-[10px] bg-white/15 text-white px-2 py-0.5 rounded-full font-medium">
+                {getRoleLabel(member.role, member.clubs?.club_type)}
+              </span>
+              {member.clubs?.club_name && (
+                <span className="text-[10px] text-white/50 truncate">{member.clubs.club_name}</span>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Summary stats */}
+      {!loading && (
+        <div className="grid grid-cols-3 divide-x divide-gray-100 border-b border-gray-100">
+          <div className="p-4 text-center">
+            <p className="text-xl font-bold text-[#17458f]">{registrations.length}</p>
+            <p className="text-[10px] text-gray-400 uppercase tracking-wide mt-0.5 font-medium">Events</p>
+          </div>
+          <div className="p-4 text-center">
+            <p className="text-xl font-bold text-[#17458f]">
+              {totalHours % 1 === 0 ? totalHours : totalHours.toFixed(1)}
+            </p>
+            <p className="text-[10px] text-gray-400 uppercase tracking-wide mt-0.5 font-medium">Hours</p>
+          </div>
+          <div className="p-4 text-center">
+            <p className="text-xl font-bold text-[#17458f]">{attendanceRate}%</p>
+            <p className="text-[10px] text-gray-400 uppercase tracking-wide mt-0.5 font-medium">Attendance</p>
+          </div>
+        </div>
+      )}
+
+      {/* Registration history */}
+      <div className="flex-1 overflow-y-auto">
+        <div className="px-4 py-3 border-b border-gray-50">
+          <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Participation History</p>
+        </div>
+
+        {loading ? (
+          <div className="p-6 space-y-3">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="animate-pulse flex items-center gap-3">
+                <div className="w-10 h-10 bg-gray-100 rounded-lg flex-shrink-0" />
+                <div className="flex-1 space-y-1.5">
+                  <div className="h-3.5 bg-gray-100 rounded w-2/3" />
+                  <div className="h-3 bg-gray-100 rounded w-1/3" />
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : registrations.length === 0 ? (
+          <div className="p-8 text-center">
+            <div className="w-10 h-10 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-3">
+              <Calendar size={18} className="text-gray-400" />
+            </div>
+            <p className="text-sm text-gray-500">No event history yet</p>
+          </div>
+        ) : (
+          <div className="divide-y divide-gray-50">
+            {registrations.map((reg) => (
+              <div key={reg.id} className="px-4 py-3 flex items-center gap-3">
+                <div className="w-10 h-10 rounded-lg bg-gray-50 flex items-center justify-center flex-shrink-0">
+                  <Calendar size={14} className="text-gray-400" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium text-gray-800 truncate">
+                    {reg.events?.title ?? "Unknown event"}
+                  </p>
+                  <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
+                    {reg.events?.event_date && (
+                      <span className="text-xs text-gray-400">{formatDate(reg.events.event_date)}</span>
+                    )}
+                    {reg.events?.clubs?.club_name && (
+                      <>
+                        <span className="text-gray-200 text-xs">·</span>
+                        <span className="text-xs text-gray-400">{reg.events.clubs.club_name}</span>
+                      </>
+                    )}
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 flex-shrink-0">
+                  {reg.status === "attended" && reg.hours_clocked != null && (
+                    <span className="text-xs font-semibold text-[#17458f]">
+                      {reg.hours_clocked % 1 === 0 ? reg.hours_clocked : reg.hours_clocked.toFixed(1)}h
+                    </span>
+                  )}
+                  <span
+                    className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${STATUS_STYLES[reg.status]}`}
+                  >
+                    {STATUS_LABELS[reg.status]}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+export function MemberSearch() {
+  const [query, setQuery] = useState("")
+  const [members, setMembers] = useState<MemberRow[]>([])
+  const [loadingMembers, setLoadingMembers] = useState(true)
+  const [selected, setSelected] = useState<MemberRow | null>(null)
+
+  useEffect(() => {
+    if (!isSupabaseConfigured) return
+    supabase
+      .from("profiles")
+      .select("id, full_name, email, role, approved, clubs!club_id(club_name, club_type)")
+      .eq("approved", true)
+      .order("full_name")
+      .then(({ data }) => {
+        setMembers((data ?? []) as MemberRow[])
+        setLoadingMembers(false)
+      })
+  }, [])
+
+  const filtered = members.filter((m) => {
+    if (!query.trim()) return true
+    const term = query.toLowerCase()
+    return (
+      m.full_name.toLowerCase().includes(term) ||
+      m.email.toLowerCase().includes(term) ||
+      (m.clubs?.club_name ?? "").toLowerCase().includes(term)
+    )
+  })
+
+  const handleSelect = useCallback((m: MemberRow) => {
+    setSelected((prev) => (prev?.id === m.id ? null : m))
+  }, [])
+
+  return (
+    <DashboardLayout>
+      <div className="p-6 max-w-6xl mx-auto space-y-6">
+        {/* Hero */}
+        <div className="bg-[#17458f] rounded-2xl p-6 text-white relative overflow-hidden">
+          <div className="absolute -top-6 -right-6 w-32 h-32 rounded-full bg-white/5" />
+          <div className="absolute bottom-0 right-16 w-20 h-20 rounded-full bg-[#f7a81b]/10" />
+          <div className="relative">
+            <p className="text-white/60 text-sm">Member Search</p>
+            <h1 className="text-2xl font-bold mt-0.5">Find a Member</h1>
+            <p className="text-white/50 text-sm mt-1">
+              Search across all clubs — view participation history and hours
+            </p>
+          </div>
+        </div>
+
+        <div className={`grid gap-5 ${selected ? "lg:grid-cols-[1fr_420px]" : "grid-cols-1"}`}>
+          {/* Left: search + list */}
+          <div className="space-y-4">
+            {/* Search input */}
+            <div className="relative">
+              <Search
+                size={15}
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
+              />
+              <Input
+                placeholder="Search by name, email, or club…"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                className="pl-9 h-10 text-sm"
+                autoFocus
+              />
+              {query && (
+                <button
+                  onClick={() => setQuery("")}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                >
+                  <X size={14} />
+                </button>
+              )}
+            </div>
+
+            {/* Results */}
+            <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
+              <div className="px-4 py-3 border-b border-gray-50 flex items-center justify-between">
+                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                  {loadingMembers ? "Loading…" : `${filtered.length} member${filtered.length !== 1 ? "s" : ""}`}
+                </p>
+                {!loadingMembers && (
+                  <div className="flex items-center gap-1.5 text-xs text-gray-400">
+                    <BarChart2 size={12} />
+                    <span>{members.length} total approved</span>
+                  </div>
+                )}
+              </div>
+
+              {loadingMembers ? (
+                <div className="p-4 space-y-3">
+                  {[1, 2, 3, 4, 5].map((i) => (
+                    <div key={i} className="animate-pulse flex items-center gap-3 p-2">
+                      <div className="w-9 h-9 bg-gray-100 rounded-full flex-shrink-0" />
+                      <div className="flex-1 space-y-1.5">
+                        <div className="h-3.5 bg-gray-100 rounded w-1/2" />
+                        <div className="h-3 bg-gray-100 rounded w-1/3" />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : filtered.length === 0 ? (
+                <div className="p-10 text-center">
+                  <div className="w-10 h-10 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                    <User size={18} className="text-gray-400" />
+                  </div>
+                  <p className="text-sm text-gray-500">No members match "{query}"</p>
+                </div>
+              ) : (
+                <div className="divide-y divide-gray-50 max-h-[calc(100vh-320px)] overflow-y-auto">
+                  {filtered.map((m) => {
+                    const isSelected = selected?.id === m.id
+                    return (
+                      <button
+                        key={m.id}
+                        onClick={() => handleSelect(m)}
+                        className={`w-full flex items-center gap-3 px-4 py-3 text-left transition-colors ${
+                          isSelected
+                            ? "bg-[#17458f]/5 border-l-2 border-[#17458f]"
+                            : "hover:bg-gray-50 border-l-2 border-transparent"
+                        }`}
+                      >
+                        <div className="w-9 h-9 rounded-full bg-[#17458f]/10 flex items-center justify-center text-[#17458f] font-bold text-xs flex-shrink-0">
+                          {m.full_name
+                            .split(" ")
+                            .map((n) => n[0])
+                            .join("")
+                            .toUpperCase()
+                            .slice(0, 2)}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-semibold text-gray-800 truncate">{m.full_name}</p>
+                          <div className="flex items-center gap-1.5 mt-0.5">
+                            <Building2 size={10} className="text-gray-400 flex-shrink-0" />
+                            <span className="text-xs text-gray-400 truncate">
+                              {m.clubs?.club_name ?? "No club"}
+                            </span>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2 flex-shrink-0">
+                          <span
+                            className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${ROLE_BADGE[m.role] ?? "bg-gray-100 text-gray-600"}`}
+                          >
+                            {getRoleLabel(m.role, m.clubs?.club_type)}
+                          </span>
+                          <ChevronRight
+                            size={14}
+                            className={`transition-colors ${isSelected ? "text-[#17458f]" : "text-gray-300"}`}
+                          />
+                        </div>
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Right: member detail */}
+          {selected && (
+            <div className="lg:sticky lg:top-6 lg:self-start">
+              <MemberDetail member={selected} onClose={() => setSelected(null)} />
+            </div>
+          )}
+        </div>
+
+        {/* Empty state when nothing selected */}
+        {!selected && !loadingMembers && filtered.length > 0 && (
+          <div className="text-center py-4">
+            <p className="text-xs text-gray-400">Select a member to view their participation history</p>
+          </div>
+        )}
+      </div>
+    </DashboardLayout>
+  )
+}
