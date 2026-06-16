@@ -175,8 +175,8 @@ Set Edge Function secrets via: `supabase secrets set RESEND_API_KEY=your_key`
 | 8 | Volunteer registration — one-click Register button; status tracking per event (pending / approved / denied / attended / absent); BOD can open/close registration; registration respects deadline | ✅ Complete |
 | 9 | Coordinator queue — approve/deny applicants; mark attendees present or absent on event day; check-in/check-out time entry with live hours preview; auto-calculated hours saved on Log Hours; undo absent | ✅ Complete |
 | 10 | Approval workflow — full chain: Rotarian approves Advisor/Rotarian; Advisor approves/denies members + BOD + promotes members to BOD; BOD approves/denies new interactor sign-ups; Resend email on every approve/deny/promote; member sign-ups no longer auto-approved | ✅ Complete |
-| 11 | Global analytics dashboard — advisor/rotarian view across all 27 clubs | ⬜ Not started |
-| 12 | Interactor search — look up any member's full participation history | ⬜ Not started |
+| 11 | Global analytics dashboard — advisor/rotarian view across all 27 clubs; advisor "My Club Members" tab with per-member hours, attendance rate, sortable table | ✅ Complete |
+| 12 | Interactor search — look up any member's full participation history; split-panel list + detail view; search by name/email/club; available to advisor + rotarian | ✅ Complete |
 | 13 | PDF generation — recommendation letters and participation certificates | ⬜ Not started |
 | 14 | QR code sign-in — generate QR per event, scan to auto-log attendance | ⬜ Not started |
 | 15 | Final polish + Vercel deployment | ⬜ Not started |
@@ -243,6 +243,9 @@ The signup club dropdown was scoped to this curated list (Interact clubs) per pr
 | `src/pages/dashboard/events/CreateEvent.tsx` | Feature 7. BOD-only event creation form. Zod schema with cross-field deadline validation. Coordinator dropdown from club members. |
 | `src/pages/dashboard/events/EditEvent.tsx` | Feature 7b. Pre-populates all fields via `reset()`. `toDatetimeLocal()` helper for UTC→datetime-local. Danger zone with two-step delete confirmation. |
 | `src/pages/dashboard/events/CoordinatorQueue.tsx` | Feature 9. Pending tab (approve/deny applicants) + Attendees tab (mark present/absent, log check-in/check-out, auto-calculate hours). Only accessible to the event's assigned coordinator. |
+| `src/pages/ResetPassword.tsx` | Password reset landing page. Listens for `PASSWORD_RECOVERY` auth event, verifies link within 3 s, shows new-password form, redirects to `/login` on success. |
+| `src/pages/dashboard/analytics/GlobalAnalytics.tsx` | Feature 11. Global stats (clubs/members/events/hours), top-5 clubs bar chart, full club breakdown table. Advisor gets a second "My Club Members" tab with per-member hours + attendance rate. |
+| `src/pages/dashboard/search/MemberSearch.tsx` | Feature 12. Search all approved members by name/email/club. Click to open a sticky detail panel showing participation history, total hours, attendance rate. Available to advisor + rotarian. |
 | `src/pages/dashboard/rotarian/PendingApprovals.tsx` | Feature 10. Lists unapproved `advisor` and `rotarian` profiles. Approve/deny with Resend email notification. |
 | `src/pages/dashboard/advisor/ClubDirectory.tsx` | Feature 10. Tabbed page: Pending (approve/deny members + BOD), Members (with Promote to BOD), BOD (read-only list). |
 | `src/pages/dashboard/advisor/BodApprovals.tsx` | Feature 10. Standalone advisor page for pending BOD only (kept for direct URL access). |
@@ -261,6 +264,10 @@ The signup club dropdown was scoped to this curated list (Interact clubs) per pr
 | `supabase/migrations/20260615000011_add_rotary_clubs.sql` | Adds Rotary Club of Marina City to clubs table. |
 | `supabase/migrations/20260615000012_advisor_approve_bod.sql` | RLS policies: Advisors can approve/deny unapproved BOD from their own club. |
 | `supabase/migrations/20260615000013_member_approval_flow.sql` | Updates `handle_new_user()` trigger — members no longer auto-approved. Adds RLS: Advisor can approve/deny/promote members+BOD in their club; BOD can approve/deny unapproved members in their club. |
+| `supabase/migrations/20260615000014_bod_view_registrations.sql` | RLS policy: BOD can view registrations for events hosted by their own club. |
+| `supabase/migrations/20260616000015_public_profile_read.sql` | RLS policy: All authenticated users can read basic info (`id`, `full_name`, etc.) for approved profiles — required for event cards and coordinator queue to display member details. |
+| `supabase/migrations/20260616000016_coordinator_edit_event.sql` | RLS policy: Coordinator can UPDATE events they are assigned to (cannot change `coordinator_id`). |
+| `supabase/migrations/20260616000017_coordinator_delete_event.sql` | RLS policy: Coordinator can DELETE events they are assigned to. |
 | `SETUP_AUTH.md` | Setup guide for Supabase auth, migrations, and testing. |
 | `public/rotary-logo.webp` | Official Rotary International logo. Used as `<img>` in auth pages. |
 
@@ -268,7 +275,7 @@ The signup club dropdown was scoped to this curated list (Interact clubs) per pr
 
 ## Current State
 
-Features 1–10 are complete. Features 11–15 are not started.
+Features 1–12 are complete. Features 13–15 are not started.
 
 Notes / current state:
 - All migrations under `supabase/migrations/` must be applied manually via the Supabase SQL Editor — they are not auto-applied by the CLI in this project.
@@ -284,6 +291,10 @@ Notes / current state:
 - Resend email (via `send-approval-email` Edge Function) fires on every approve / deny / promote. Currently sending from `onboarding@resend.dev` — swap `FROM_EMAIL` and redeploy once a domain is verified.
 - Advisor dashboard shows the advisor's own club name (fetched from `clubs` table) in the welcome hero.
 - BOD Approvals page (`/dashboard/advisor/approvals`) still exists as a standalone route but is not in the advisor sidebar — the Club Members page (`/dashboard/advisor/club-members`) supersedes it.
+- Forgot-password / reset flow: `supabase.auth.resetPasswordForEmail()` on Login page sends Supabase's own system email (not Resend). The link opens `/reset-password` which listens for the `PASSWORD_RECOVERY` auth event and calls `supabase.auth.updateUser()`. To route reset emails through Resend, configure a custom SMTP relay in Supabase Dashboard → Auth → SMTP Settings.
+- Global Analytics (`/dashboard/advisor/analytics`, `/dashboard/rotarian/analytics`) shows cross-club stat cards, top-5 hours bar chart, and a full club breakdown table. Advisors also see a "My Club Members" tab with per-member hours, events registered/attended, and attendance rate.
+- Member Search (`/dashboard/advisor/search`, `/dashboard/rotarian/search`) lists all approved users across all clubs; selecting one opens a sticky detail panel with full participation history and summary stats.
+- Coordinator RLS (migrations 000016, 000017) now lets the assigned coordinator edit and delete their own event. The approved-profile read policy (migration 000015) lets any authenticated user see basic info on approved profiles — needed for event card coordinator names and coordinator queue member details.
 
 # Interact Clubs List
 Anglo-Chinese Junior College
