@@ -22,10 +22,9 @@ type RegistrationRow = {
 }
 
 function getRoleLabel(role: string, clubType?: string): string {
-  if (role === "member") return clubType === "Rotaract" ? "Rotaractor" : "Interactor"
+  if (role === "member" || role === "bod") return clubType === "Rotaract" ? "Rotaractor" : "Interactor"
   if (role === "advisor") return "Teacher Advisor"
   if (role === "rotarian") return "Rotarian"
-  if (role === "bod") return "Board of Directors"
   if (role === "coordinator") return "Project Coordinator"
   return role
 }
@@ -324,6 +323,9 @@ export function CoordinatorQueue() {
                           <span className="text-xs text-gray-500 font-medium">
                             {getRoleLabel(reg.profiles.role, reg.profiles.clubs?.club_type)}
                           </span>
+                          {reg.profiles.role === "bod" && (
+                            <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-purple-50 text-purple-700">BOD</span>
+                          )}
                         </>
                       )}
                     </div>
@@ -432,6 +434,9 @@ export function CoordinatorQueue() {
                           <span className="text-xs text-gray-500 font-medium">
                             {getRoleLabel(reg.profiles.role, reg.profiles.clubs?.club_type)}
                           </span>
+                          {reg.profiles.role === "bod" && (
+                            <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-purple-50 text-purple-700">BOD</span>
+                          )}
                         </>
                       )}
                     </div>
@@ -476,6 +481,9 @@ export function CoordinatorQueue() {
                             <span className="text-xs text-gray-400">
                               {getRoleLabel(reg.profiles.role, reg.profiles.clubs?.club_type)}
                             </span>
+                            {reg.profiles.role === "bod" && (
+                              <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-purple-50 text-purple-700">BOD</span>
+                            )}
                           </>
                         )}
                       </div>
@@ -539,6 +547,9 @@ export function CoordinatorQueue() {
                               <span className="text-xs text-gray-500 font-medium">
                                 {getRoleLabel(reg.profiles.role, reg.profiles.clubs?.club_type)}
                               </span>
+                              {reg.profiles.role === "bod" && (
+                                <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-purple-50 text-purple-700">BOD</span>
+                              )}
                             </>
                           )}
                         </div>

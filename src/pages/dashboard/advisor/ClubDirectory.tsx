@@ -124,7 +124,7 @@ export function ClubDirectory() {
     const roleBadge = p.role === "bod"
       ? "bg-purple-50 text-purple-700 border-purple-200"
       : "bg-blue-50 text-blue-700 border-blue-200"
-    const roleLabel = p.role === "bod" ? "BOD" : "Interactor"
+    const memberTypeLabel = p.clubs?.club_type === "Rotaract" ? "Rotaractor" : "Interactor"
 
     return (
       <div
@@ -148,7 +148,12 @@ export function ClubDirectory() {
             {isDoneApproved && <span className="text-xs font-semibold text-green-600 bg-green-50 border border-green-200 px-2.5 py-1 rounded-full">Approved ✓</span>}
             {isDoneDenied && <span className="text-xs font-semibold text-red-600 bg-red-50 border border-red-200 px-2.5 py-1 rounded-full">Denied</span>}
             {!isDoneApproved && !isDoneDenied && (
-              <span className={`text-xs font-semibold px-2.5 py-1 rounded-full border ${roleBadge}`}>{roleLabel}</span>
+              <div className="flex items-center gap-1.5">
+                <span className={`text-xs font-semibold px-2.5 py-1 rounded-full border ${roleBadge}`}>{memberTypeLabel}</span>
+                {p.role === "bod" && (
+                  <span className="text-xs font-semibold px-2 py-0.5 rounded-full border bg-purple-50 text-purple-700 border-purple-200">BOD</span>
+                )}
+              </div>
             )}
             <ChevronDown size={15} className={`text-gray-400 transition-transform ${isOpen ? "rotate-180" : ""}`} />
           </div>
@@ -168,7 +173,12 @@ export function ClubDirectory() {
                 <Shield size={14} className="text-gray-400 mt-0.5 flex-shrink-0" />
                 <div>
                   <p className="text-[10px] text-gray-400 uppercase tracking-wide font-medium mb-0.5">Requested role</p>
-                  <span className={`text-xs font-semibold px-2 py-0.5 rounded border ${roleBadge}`}>{roleLabel}</span>
+                  <div className="flex items-center gap-1.5">
+                    <span className={`text-xs font-semibold px-2 py-0.5 rounded border ${roleBadge}`}>{memberTypeLabel}</span>
+                    {p.role === "bod" && (
+                      <span className="text-xs font-semibold px-1.5 py-0.5 rounded border bg-purple-50 text-purple-700 border-purple-200">BOD</span>
+                    )}
+                  </div>
                 </div>
               </div>
               <div className="flex items-start gap-2.5">

@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react"
 import {
-  Search, User, Calendar, Clock, ChevronRight, BarChart2, X, Building2,
+  Search, User, Calendar, Clock, ChevronRight, BarChart2, X, Building2, ChevronDown,
 } from "lucide-react"
 import { DashboardLayout } from "@/layouts/DashboardLayout"
 import { Input } from "@/components/ui/input"
@@ -32,19 +32,18 @@ type RegistrationDetail = {
 }
 
 function getRoleLabel(role: string, clubType?: string): string {
-  if (role === "member") return clubType === "Rotaract" ? "Rotaractor" : "Interactor"
+  if (role === "member" || role === "bod") return clubType === "Rotaract" ? "Rotaractor" : "Interactor"
   if (role === "advisor") return "Teacher Advisor"
   if (role === "rotarian") return "Rotarian"
-  if (role === "bod") return "Board of Directors"
   if (role === "coordinator") return "Project Coordinator"
   return role
 }
 
 const ROLE_BADGE: Record<string, string> = {
   member: "bg-blue-50 text-blue-700",
-  bod: "bg-purple-50 text-purple-700",
+  bod: "bg-blue-50 text-blue-700",
   coordinator: "bg-green-50 text-green-700",
-  advisor: "bg-orange-50 text-orange-700",
+  advisor: "bg-[#17458f]/8 text-[#17458f]",
   rotarian: "bg-[#f7a81b]/10 text-[#17458f]",
 }
 
@@ -131,6 +130,9 @@ function MemberDetail({ member, onClose }: { member: MemberRow; onClose: () => v
               <span className="text-[10px] bg-white/15 text-white px-2 py-0.5 rounded-full font-medium">
                 {getRoleLabel(member.role, member.clubs?.club_type)}
               </span>
+              {member.role === "bod" && (
+                <span className="text-[10px] bg-purple-500/20 text-purple-200 px-2 py-0.5 rounded-full font-medium">BOD</span>
+              )}
               {member.clubs?.club_name && (
                 <span className="text-[10px] text-white/50 truncate">{member.clubs.club_name}</span>
               )}
@@ -233,6 +235,9 @@ export function MemberSearch() {
   const [members, setMembers] = useState<MemberRow[]>([])
   const [loadingMembers, setLoadingMembers] = useState(true)
   const [selected, setSelected] = useState<MemberRow | null>(null)
+  const [roleFilter, setRoleFilter] = useState<string>("all")
+  const [clubTypeFilter, setClubTypeFilter] = useState<string>("all")
+  const [clubFilter, setClubFilter] = useState<string>("all")
 
   useEffect(() => {
     if (!isSupabaseConfigured) return
@@ -247,14 +252,26 @@ export function MemberSearch() {
       })
   }, [])
 
+  const clubsForType = Array.from(
+    new Map(
+      members
+        .filter((m) => clubTypeFilter === "all" || m.clubs?.club_type === clubTypeFilter)
+        .filter((m) => m.clubs?.club_name)
+        .map((m) => [m.clubs!.club_name, m.clubs!.club_name])
+    ).values()
+  ).sort()
+
   const filtered = members.filter((m) => {
-    if (!query.trim()) return true
-    const term = query.toLowerCase()
-    return (
+    const term = query.toLowerCase().trim()
+    const matchSearch =
+      !term ||
       m.full_name.toLowerCase().includes(term) ||
       m.email.toLowerCase().includes(term) ||
       (m.clubs?.club_name ?? "").toLowerCase().includes(term)
-    )
+    const matchRole = roleFilter === "all" || m.role === roleFilter
+    const matchClubType = clubTypeFilter === "all" || m.clubs?.club_type === clubTypeFilter
+    const matchClub = clubFilter === "all" || m.clubs?.club_name === clubFilter
+    return matchSearch && matchRole && matchClubType && matchClub
   })
 
   const handleSelect = useCallback((m: MemberRow) => {
@@ -280,27 +297,79 @@ export function MemberSearch() {
         <div className={`grid gap-5 ${selected ? "lg:grid-cols-[1fr_420px]" : "grid-cols-1"}`}>
           {/* Left: search + list */}
           <div className="space-y-4">
-            {/* Search input */}
-            <div className="relative">
-              <Search
-                size={15}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
-              />
-              <Input
-                placeholder="Search by name, email, or club…"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                className="pl-9 h-10 text-sm"
-                autoFocus
-              />
-              {query && (
-                <button
-                  onClick={() => setQuery("")}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                >
-                  <X size={14} />
-                </button>
-              )}
+            {/* Search + filters */}
+            <div className="bg-white border border-gray-100 rounded-xl shadow-sm p-3 space-y-2">
+              <div className="relative">
+                <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+                <Input
+                  placeholder="Search by name, email, or club…"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  className="pl-9 h-10 text-sm bg-gray-50 border-gray-200"
+                  autoFocus
+                />
+                {query && (
+                  <button
+                    onClick={() => setQuery("")}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                  >
+                    <X size={14} />
+                  </button>
+                )}
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                {(
+                  [
+                    {
+                      value: roleFilter,
+                      onChange: (v: string) => setRoleFilter(v),
+                      options: [
+                        { value: "all", label: "All Roles" },
+                        { value: "member", label: "Interactor / Rotaractor" },
+                        { value: "bod", label: "BOD" },
+                        { value: "coordinator", label: "Coordinator" },
+                        { value: "advisor", label: "Teacher Advisor" },
+                        { value: "rotarian", label: "Rotarian" },
+                      ],
+                    },
+                    {
+                      value: clubTypeFilter,
+                      onChange: (v: string) => { setClubTypeFilter(v); setClubFilter("all") },
+                      options: [
+                        { value: "all", label: "All Types" },
+                        { value: "Interact", label: "Interact" },
+                        { value: "Rotaract", label: "Rotaract" },
+                        { value: "Rotary", label: "Rotary" },
+                      ],
+                    },
+                    {
+                      value: clubFilter,
+                      onChange: (v: string) => setClubFilter(v),
+                      options: [
+                        { value: "all", label: "All Clubs" },
+                        ...clubsForType.map((name) => ({ value: name, label: name })),
+                      ],
+                    },
+                  ] as { value: string; onChange: (v: string) => void; options: { value: string; label: string }[] }[]
+                ).map((filter, i) => (
+                  <div key={i} className="relative">
+                    <select
+                      value={filter.value}
+                      onChange={(e) => filter.onChange(e.target.value)}
+                      className={`w-full appearance-none h-8 pl-3 pr-7 text-xs rounded-lg border cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#17458f]/20 focus:border-[#17458f] transition-colors ${
+                        filter.value !== "all"
+                          ? "border-[#17458f] bg-[#17458f]/5 text-[#17458f] font-medium"
+                          : "border-gray-200 bg-white text-gray-500"
+                      }`}
+                    >
+                      {filter.options.map((o) => (
+                        <option key={o.value} value={o.value}>{o.label}</option>
+                      ))}
+                    </select>
+                    <ChevronDown size={11} className={`absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none ${filter.value !== "all" ? "text-[#17458f]" : "text-gray-400"}`} />
+                  </div>
+                ))}
+              </div>
             </div>
 
             {/* Results */}
@@ -367,12 +436,15 @@ export function MemberSearch() {
                             </span>
                           </div>
                         </div>
-                        <div className="flex items-center gap-2 flex-shrink-0">
+                        <div className="flex items-center gap-1.5 flex-shrink-0">
                           <span
                             className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${ROLE_BADGE[m.role] ?? "bg-gray-100 text-gray-600"}`}
                           >
                             {getRoleLabel(m.role, m.clubs?.club_type)}
                           </span>
+                          {m.role === "bod" && (
+                            <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-purple-50 text-purple-700">BOD</span>
+                          )}
                           <ChevronRight
                             size={14}
                             className={`transition-colors ${isSelected ? "text-[#17458f]" : "text-gray-300"}`}

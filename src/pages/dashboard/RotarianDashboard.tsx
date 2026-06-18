@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react"
-import { Users, Calendar, Shield, Clock } from "lucide-react"
+import { Users, Calendar, Shield, Clock, BarChart2, Search, ClipboardList, ArrowRight } from "lucide-react"
+import { Link } from "react-router-dom"
 import { DashboardLayout, StatCard } from "@/layouts/DashboardLayout"
 import { useAuth } from "@/context/AuthContext"
 import { supabase, isSupabaseConfigured } from "@/lib/supabase"
@@ -88,6 +89,33 @@ export function RotarianDashboard() {
           <StatCard label="Total Events" value={fmt(stats.totalEvents)} sublabel="Platform-wide" icon={Calendar} />
           <StatCard label="Pending Approvals" value={fmt(stats.pendingApprovals)} sublabel="Advisors &amp; Rotarians" icon={Shield} />
           <StatCard label="Hours Logged" value={fmt(stats.totalHours)} sublabel="All clubs" icon={Clock} />
+        </div>
+
+        {/* Quick links */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {[
+            { label: "Pending Approvals", description: "Approve or deny advisor and rotarian accounts", to: "/dashboard/rotarian/advisor-approvals", icon: Shield },
+            { label: "Global Analytics", description: "Platform-wide stats, hours, and club breakdown", to: "/dashboard/rotarian/analytics", icon: BarChart2 },
+            { label: "Member Search", description: "Look up any member's full participation history", to: "/dashboard/rotarian/search", icon: Search },
+            { label: "Audit Log", description: "View all users across every club and role", to: "/dashboard/rotarian/audit", icon: ClipboardList },
+          ].map(({ label, description, to, icon: Icon }) => (
+            <Link
+              key={to}
+              to={to}
+              className="group flex flex-col gap-3 bg-white border border-gray-200 rounded-xl p-5 hover:border-[#17458f]/40 hover:shadow-sm transition-all"
+            >
+              <div className="flex items-center justify-between">
+                <div className="w-9 h-9 rounded-lg bg-[#17458f]/8 flex items-center justify-center">
+                  <Icon className="w-4 h-4 text-[#17458f]" />
+                </div>
+                <ArrowRight className="w-4 h-4 text-gray-300 group-hover:text-[#17458f] transition-colors" />
+              </div>
+              <div>
+                <p className="font-semibold text-[#17458f] text-sm">{label}</p>
+                <p className="text-xs text-gray-500 mt-0.5">{description}</p>
+              </div>
+            </Link>
+          ))}
         </div>
       </div>
     </DashboardLayout>

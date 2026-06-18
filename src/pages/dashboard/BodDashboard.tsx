@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react"
-import { Calendar, Users, BarChart2, UserCheck } from "lucide-react"
+import { Calendar, Users, BarChart2, UserCheck, ArrowRight, PlusCircle } from "lucide-react"
+import { Link } from "react-router-dom"
 import { DashboardLayout, StatCard } from "@/layouts/DashboardLayout"
 import { useAuth } from "@/context/AuthContext"
 import { supabase } from "@/lib/supabase"
@@ -46,12 +47,31 @@ export function BodDashboard() {
           <StatCard label="Pending Approvals" value="0" sublabel="Awaiting your review" icon={UserCheck} />
         </div>
 
-        {/* Coming soon */}
-        <div className="bg-[#f7a81b]/10 border border-[#f7a81b]/30 rounded-xl p-5">
-          <p className="text-sm font-semibold text-[#17458f]">Features coming soon</p>
-          <p className="text-sm text-gray-600 mt-1">
-            Event creation, coordinator assignment, club statistics, and announcements are being built. Check back soon!
-          </p>
+        {/* Quick links */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {[
+            { label: "Create Event", description: "Schedule a new event for your club", to: "/dashboard/bod/create-event", icon: PlusCircle },
+            { label: "Manage Events", description: "View, edit, or cancel club events", to: "/dashboard/bod/events", icon: Calendar },
+            { label: "Pending Members", description: "Approve or deny new interactor sign-ups", to: "/dashboard/bod/pending-members", icon: UserCheck },
+            { label: "Club Stats", description: "Hours, attendance, and member breakdown", to: "/dashboard/bod/stats", icon: BarChart2 },
+          ].map(({ label, description, to, icon: Icon }) => (
+            <Link
+              key={to}
+              to={to}
+              className="group flex flex-col gap-3 bg-white border border-gray-200 rounded-xl p-5 hover:border-[#17458f]/40 hover:shadow-sm transition-all"
+            >
+              <div className="flex items-center justify-between">
+                <div className="w-9 h-9 rounded-lg bg-[#17458f]/8 flex items-center justify-center">
+                  <Icon className="w-4 h-4 text-[#17458f]" />
+                </div>
+                <ArrowRight className="w-4 h-4 text-gray-300 group-hover:text-[#17458f] transition-colors" />
+              </div>
+              <div>
+                <p className="font-semibold text-[#17458f] text-sm">{label}</p>
+                <p className="text-xs text-gray-500 mt-0.5">{description}</p>
+              </div>
+            </Link>
+          ))}
         </div>
       </div>
     </DashboardLayout>

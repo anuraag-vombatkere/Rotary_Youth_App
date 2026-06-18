@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom"
 import {
   LayoutDashboard, Calendar, Clock, BarChart2, Search,
   UserCheck, FileText, Shield, User, Users, Plus, LogOut,
-  ClipboardList, Award, TrendingUp,
+  ClipboardList, TrendingUp,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { useAuth } from "@/context/AuthContext"
@@ -16,19 +16,26 @@ interface NavItemDef {
   comingSoon?: boolean
 }
 
+export function getMemberLabel(role: Role, clubType?: string | null): string {
+  if (role === "member" || role === "bod") return clubType === "Rotaract" ? "Rotaractor" : "Interactor"
+  if (role === "advisor") return "Teacher Advisor"
+  if (role === "coordinator") return "Coordinator"
+  return "Rotarian"
+}
+
 const ROLE_LABELS: Record<Role, string> = {
-  member: "Youth Member",
-  bod: "Board of Directors",
-  coordinator: "Project Coordinator",
+  member: "Interactor",
+  bod: "BOD",
+  coordinator: "Coordinator",
   advisor: "Teacher Advisor",
   rotarian: "Rotarian",
 }
 
 const ROLE_BADGE: Record<Role, string> = {
-  member: "bg-blue-500/20 text-blue-200",
+  member: "bg-[#f7a81b]/20 text-[#f7a81b]",
   bod: "bg-purple-500/20 text-purple-200",
   coordinator: "bg-green-500/20 text-green-200",
-  advisor: "bg-orange-400/20 text-orange-200",
+  advisor: "bg-white/15 text-white/80",
   rotarian: "bg-[#f7a81b]/20 text-[#f7a81b]",
 }
 
@@ -36,8 +43,8 @@ const ROLE_NAV: Record<Role, NavItemDef[]> = {
   member: [
     { label: "Dashboard", icon: LayoutDashboard, path: "/dashboard/member" },
     { label: "Events", icon: Calendar, path: "/dashboard/member/events" },
-    { label: "My Hours", icon: Clock, path: "/dashboard/member/hours", comingSoon: true },
-    { label: "Profile", icon: User, path: "/dashboard/member/profile", comingSoon: true },
+    { label: "My Hours", icon: Clock, path: "/dashboard/member/hours" },
+    { label: "Profile", icon: User, path: "/dashboard/member/profile" },
   ],
   bod: [
     { label: "Dashboard", icon: LayoutDashboard, path: "/dashboard/bod" },
@@ -45,34 +52,34 @@ const ROLE_NAV: Record<Role, NavItemDef[]> = {
     { label: "Create Event", icon: Plus, path: "/dashboard/bod/create-event" },
     { label: "Club Members", icon: Users, path: "/dashboard/bod/club-members" },
     { label: "Pending Members", icon: UserCheck, path: "/dashboard/bod/pending-members" },
-    { label: "Club Stats", icon: BarChart2, path: "/dashboard/bod/stats", comingSoon: true },
-    { label: "Profile", icon: User, path: "/dashboard/bod/profile", comingSoon: true },
+    { label: "My Hours", icon: Clock, path: "/dashboard/bod/hours" },
+    { label: "Club Stats", icon: BarChart2, path: "/dashboard/bod/stats" },
+    { label: "Profile", icon: User, path: "/dashboard/bod/profile" },
   ],
   coordinator: [
     { label: "Dashboard", icon: LayoutDashboard, path: "/dashboard/coordinator" },
     { label: "My Events", icon: Calendar, path: "/dashboard/coordinator/events" },
-    { label: "Volunteer Queue", icon: ClipboardList, path: "/dashboard/coordinator/queue", comingSoon: true },
-    { label: "Hour Tracking", icon: TrendingUp, path: "/dashboard/coordinator/hours", comingSoon: true },
-    { label: "Profile", icon: User, path: "/dashboard/coordinator/profile", comingSoon: true },
+    { label: "Volunteer Queue", icon: ClipboardList, path: "/dashboard/coordinator/queue" },
+    { label: "Hour Tracking", icon: TrendingUp, path: "/dashboard/coordinator/hours" },
+    { label: "Profile", icon: User, path: "/dashboard/coordinator/profile" },
   ],
   advisor: [
     { label: "Dashboard", icon: LayoutDashboard, path: "/dashboard/advisor" },
     { label: "All Events", icon: Calendar, path: "/dashboard/advisor/events" },
     { label: "Club Members", icon: UserCheck, path: "/dashboard/advisor/club-members" },
+    { label: "Club Stats", icon: BarChart2, path: "/dashboard/advisor/stats" },
     { label: "Analytics", icon: BarChart2, path: "/dashboard/advisor/analytics" },
     { label: "Member Search", icon: Search, path: "/dashboard/advisor/search" },
-    { label: "Profile", icon: User, path: "/dashboard/advisor/profile", comingSoon: true },
+    { label: "Profile", icon: User, path: "/dashboard/advisor/profile" },
   ],
   rotarian: [
     { label: "Dashboard", icon: LayoutDashboard, path: "/dashboard/rotarian" },
     { label: "All Events", icon: Calendar, path: "/dashboard/rotarian/events" },
     { label: "Analytics", icon: BarChart2, path: "/dashboard/rotarian/analytics" },
     { label: "Member Search", icon: Search, path: "/dashboard/rotarian/search" },
-    { label: "BOD Approvals", icon: UserCheck, path: "/dashboard/rotarian/bod-approvals", comingSoon: true },
-    { label: "Advisor Approvals", icon: Shield, path: "/dashboard/rotarian/advisor-approvals" },
-    { label: "Rec. Letters", icon: Award, path: "/dashboard/rotarian/letters", comingSoon: true },
-    { label: "Audit Log", icon: FileText, path: "/dashboard/rotarian/audit", comingSoon: true },
-    { label: "Profile", icon: User, path: "/dashboard/rotarian/profile", comingSoon: true },
+    { label: "Approvals", icon: Shield, path: "/dashboard/rotarian/advisor-approvals" },
+    { label: "Audit Log", icon: FileText, path: "/dashboard/rotarian/audit" },
+    { label: "Profile", icon: User, path: "/dashboard/rotarian/profile" },
   ],
 }
 
@@ -188,9 +195,14 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
             </div>
             <div className="flex-1 min-w-0">
               <div className="text-white text-sm font-medium truncate">{profile?.full_name}</div>
-              <span className={cn("text-[10px] font-semibold px-1.5 py-0.5 rounded inline-block mt-0.5", ROLE_BADGE[role])}>
-                {ROLE_LABELS[role]}
-              </span>
+              <div className="flex items-center gap-1 mt-0.5 flex-wrap">
+                <span className={cn("text-[10px] font-semibold px-2 py-0.5 rounded-full border border-white/10", ROLE_BADGE[role])}>
+                  {getMemberLabel(role, profile?.club_type)}
+                </span>
+                {role === "bod" && (
+                  <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-200">BOD</span>
+                )}
+              </div>
             </div>
           </div>
           <button

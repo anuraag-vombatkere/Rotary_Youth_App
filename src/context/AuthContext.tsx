@@ -8,6 +8,7 @@ interface AuthContextType {
   profile: Profile | null
   loading: boolean
   signOut: () => Promise<void>
+  refreshProfile: () => Promise<void>
 }
 
 const AuthContext = createContext<AuthContextType | null>(null)
@@ -18,8 +19,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true)
 
   async function fetchProfile(userId: string) {
-    const { data } = await supabase.from("profiles").select("*").eq("id", userId).single()
-    setProfile(data as Profile | null)
+    const { data } = await supabase
+      .from("profiles")
+      .select("*, clubs!club_id(club_type)")
+      .eq("id", userId)
+      .single()
+    if (data) {
+      const { clubs, ...rest } = data as typeof data & { clubs: { club_type: string } | null }
+      setProfile({ ...rest, club_type: clubs?.club_type ?? null } as Profile)
+    } else {
+      setProfile(null)
+    }
   }
 
   useEffect(() => {
@@ -55,8 +65,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await supabase.auth.signOut()
   }
 
+  async function refreshProfile() {
+    const { data: { session: current } } = await supabase.auth.getSession()
+    if (current?.user) await fetchProfile(current.user.id)
+  }
+
   return (
-    <AuthContext.Provider value={{ session, profile, loading, signOut }}>
+    <AuthContext.Provider value={{ session, profile, loading, signOut, refreshProfile }}>
       {children}
     </AuthContext.Provider>
   )

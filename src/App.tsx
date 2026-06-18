@@ -23,6 +23,16 @@ import { PendingMembers } from "@/pages/dashboard/bod/PendingMembers"
 import { BodClubMembers } from "@/pages/dashboard/bod/ClubMembers"
 import { GlobalAnalytics } from "@/pages/dashboard/analytics/GlobalAnalytics"
 import { MemberSearch } from "@/pages/dashboard/search/MemberSearch"
+import { MemberProfile } from "@/pages/dashboard/profile/MemberProfile"
+import { BodProfile } from "@/pages/dashboard/profile/BodProfile"
+import { CoordinatorProfile } from "@/pages/dashboard/profile/CoordinatorProfile"
+import { AdvisorProfile } from "@/pages/dashboard/profile/AdvisorProfile"
+import { RotarianProfile } from "@/pages/dashboard/profile/RotarianProfile"
+import { MyHours } from "@/pages/dashboard/member/MyHours"
+import { ClubStats } from "@/pages/dashboard/bod/ClubStats"
+import { VolunteerQueue } from "@/pages/dashboard/coordinator/VolunteerQueue"
+import { HourTracking } from "@/pages/dashboard/coordinator/HourTracking"
+import { AuditLog } from "@/pages/dashboard/rotarian/AuditLog"
 
 export default function App() {
   return (
@@ -230,6 +240,112 @@ export default function App() {
             element={
               <ProtectedRoute allowedRoles={["rotarian"]}>
                 <MemberSearch />
+              </ProtectedRoute>
+            }
+          />
+
+          {/* Profile pages */}
+          <Route
+            path="/dashboard/member/profile"
+            element={
+              <ProtectedRoute allowedRoles={["member"]}>
+                <MemberProfile />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/dashboard/bod/profile"
+            element={
+              <ProtectedRoute allowedRoles={["bod"]}>
+                <BodProfile />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/dashboard/coordinator/profile"
+            element={
+              <ProtectedRoute allowedRoles={["coordinator"]}>
+                <CoordinatorProfile />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/dashboard/advisor/profile"
+            element={
+              <ProtectedRoute allowedRoles={["advisor"]}>
+                <AdvisorProfile />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/dashboard/rotarian/profile"
+            element={
+              <ProtectedRoute allowedRoles={["rotarian"]}>
+                <RotarianProfile />
+              </ProtectedRoute>
+            }
+          />
+
+          {/* Hours pages */}
+          <Route
+            path="/dashboard/member/hours"
+            element={
+              <ProtectedRoute allowedRoles={["member"]}>
+                <MyHours />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/dashboard/bod/hours"
+            element={
+              <ProtectedRoute allowedRoles={["bod"]}>
+                <MyHours />
+              </ProtectedRoute>
+            }
+          />
+
+          {/* Club stats */}
+          <Route
+            path="/dashboard/bod/stats"
+            element={
+              <ProtectedRoute allowedRoles={["bod"]}>
+                <ClubStats />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/dashboard/advisor/stats"
+            element={
+              <ProtectedRoute allowedRoles={["advisor"]}>
+                <ClubStats />
+              </ProtectedRoute>
+            }
+          />
+
+          {/* Coordinator pages */}
+          <Route
+            path="/dashboard/coordinator/queue"
+            element={
+              <ProtectedRoute allowedRoles={["coordinator"]}>
+                <VolunteerQueue />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/dashboard/coordinator/hours"
+            element={
+              <ProtectedRoute allowedRoles={["coordinator"]}>
+                <HourTracking />
+              </ProtectedRoute>
+            }
+          />
+
+          {/* Rotarian pages */}
+          <Route
+            path="/dashboard/rotarian/audit"
+            element={
+              <ProtectedRoute allowedRoles={["rotarian"]}>
+                <AuditLog />
               </ProtectedRoute>
             }
           />

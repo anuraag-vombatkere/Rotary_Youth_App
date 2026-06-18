@@ -102,7 +102,7 @@ export function PendingMembers() {
           <div className="space-y-2">
             <div className="flex items-center gap-2 mb-3">
               <Users size={15} className="text-[#17458f]" />
-              <h2 className="text-sm font-semibold text-[#17458f] uppercase tracking-wide">Interactor Requests</h2>
+              <h2 className="text-sm font-semibold text-[#17458f] uppercase tracking-wide">{profile?.club_type === "Rotaract" ? "Rotaractor" : "Interactor"} Requests</h2>
               <span className="ml-1 text-xs font-bold bg-[#f7a81b] text-[#17458f] px-2 py-0.5 rounded-full">
                 {members.length}
               </span>
@@ -140,7 +140,7 @@ export function PendingMembers() {
                       {isDoneDenied && <span className="text-xs font-semibold text-red-600 bg-red-50 border border-red-200 px-2.5 py-1 rounded-full">Denied</span>}
                       {!isDoneApproved && !isDoneDenied && (
                         <span className="text-xs font-semibold px-2.5 py-1 rounded-full border bg-blue-50 text-blue-700 border-blue-200">
-                          Interactor
+                          {profile?.club_type === "Rotaract" ? "Rotaractor" : "Interactor"}
                         </span>
                       )}
                       <ChevronDown size={15} className={`text-gray-400 transition-transform ${isOpen ? "rotate-180" : ""}`} />

@@ -65,15 +65,14 @@ export function BodClubMembers() {
           <p className="text-sm font-semibold text-gray-800 truncate">{p.full_name}</p>
           <p className="text-xs text-gray-400 truncate">{p.email}</p>
         </div>
-        <span
-          className={`text-xs font-semibold px-2.5 py-1 rounded-full border flex-shrink-0 ${
-            isBod
-              ? "bg-purple-50 text-purple-700 border-purple-200"
-              : "bg-blue-50 text-blue-700 border-blue-200"
-          }`}
-        >
-          {isBod ? "BOD" : "Interactor"}
-        </span>
+        <div className="flex items-center gap-1.5 flex-shrink-0">
+          <span className="text-xs font-semibold px-2.5 py-1 rounded-full border bg-blue-50 text-blue-700 border-blue-200">
+            {profile?.club_type === "Rotaract" ? "Rotaractor" : "Interactor"}
+          </span>
+          {isBod && (
+            <span className="text-xs font-semibold px-2 py-0.5 rounded-full border bg-purple-50 text-purple-700 border-purple-200">BOD</span>
+          )}
+        </div>
       </div>
     )
   }

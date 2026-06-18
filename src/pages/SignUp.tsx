@@ -38,10 +38,10 @@ const SIGNUP_ROLE_OPTIONS: RoleOption[] = [
 ]
 
 const ROLE_NOTES: Record<string, { note: string; needsApproval: boolean }> = {
-  "member-interact":  { note: "Interact club member. View events and register to volunteer. Auto-approved.", needsApproval: false },
-  "member-rotaract":  { note: "Rotaract club member. View events and register to volunteer. Auto-approved.", needsApproval: false },
-  "advisor":          { note: "Club advisor with analytics access. Requires Rotarian approval.",             needsApproval: true  },
-  "rotarian":         { note: "Adult Rotary member with full platform access. Must be activated by an existing Rotarian.", needsApproval: true },
+  "member-interact":  { note: "Interact club member. View events and register to volunteer. Requires Teacheer Advisor approval", needsApproval: true},
+  "member-rotaract":  { note: "Rotaract club member. View events and register to volunteer. Requires Teacher Advisor approval", needsApproval: true},
+  "advisor":          { note: "Club advisor with analytics access. Requires Rotarian approval.", needsApproval: true},
+  "rotarian":         { note: "Adult Rotary member with full platform access. Must be activated by an existing Rotarian.", needsApproval: true},
 }
 
 export function SignUp() {

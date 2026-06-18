@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react"
-import { Users, Calendar, UserCheck, Clock } from "lucide-react"
+import { Users, Calendar, UserCheck, Clock, BarChart2, Search, ArrowRight } from "lucide-react"
+import { Link } from "react-router-dom"
 import { DashboardLayout, StatCard } from "@/layouts/DashboardLayout"
 import { useAuth } from "@/context/AuthContext"
 import { supabase, isSupabaseConfigured } from "@/lib/supabase"
@@ -86,6 +87,33 @@ export function AdvisorDashboard() {
           <StatCard label="Club Events" value={fmt(stats.activeEvents)} sublabel="All time" icon={Calendar} />
           <StatCard label="Pending BOD" value={fmt(stats.pendingBod)} sublabel="Awaiting your review" icon={UserCheck} />
           <StatCard label="Hours Logged" value={fmt(stats.totalHours)} sublabel="Your club" icon={Clock} />
+        </div>
+
+        {/* Quick links */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {[
+            { label: "Club Members", description: "Approve, deny, and promote members in your club", to: "/dashboard/advisor/club-members", icon: Users },
+            { label: "Events Feed", description: "View all upcoming and past events", to: "/dashboard/advisor/events", icon: Calendar },
+            { label: "Analytics", description: "Club hours, attendance, and member breakdown", to: "/dashboard/advisor/analytics", icon: BarChart2 },
+            { label: "Member Search", description: "Look up any member's participation history", to: "/dashboard/advisor/search", icon: Search },
+          ].map(({ label, description, to, icon: Icon }) => (
+            <Link
+              key={to}
+              to={to}
+              className="group flex flex-col gap-3 bg-white border border-gray-200 rounded-xl p-5 hover:border-[#17458f]/40 hover:shadow-sm transition-all"
+            >
+              <div className="flex items-center justify-between">
+                <div className="w-9 h-9 rounded-lg bg-[#17458f]/8 flex items-center justify-center">
+                  <Icon className="w-4 h-4 text-[#17458f]" />
+                </div>
+                <ArrowRight className="w-4 h-4 text-gray-300 group-hover:text-[#17458f] transition-colors" />
+              </div>
+              <div>
+                <p className="font-semibold text-[#17458f] text-sm">{label}</p>
+                <p className="text-xs text-gray-500 mt-0.5">{description}</p>
+              </div>
+            </Link>
+          ))}
         </div>
       </div>
     </DashboardLayout>

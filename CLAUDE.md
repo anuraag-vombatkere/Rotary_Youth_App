@@ -177,9 +177,7 @@ Set Edge Function secrets via: `supabase secrets set RESEND_API_KEY=your_key`
 | 10 | Approval workflow — full chain: Rotarian approves Advisor/Rotarian; Advisor approves/denies members + BOD + promotes members to BOD; BOD approves/denies new interactor sign-ups; Resend email on every approve/deny/promote; member sign-ups no longer auto-approved | ✅ Complete |
 | 11 | Global analytics dashboard — advisor/rotarian view across all 27 clubs; advisor "My Club Members" tab with per-member hours, attendance rate, sortable table | ✅ Complete |
 | 12 | Interactor search — look up any member's full participation history; split-panel list + detail view; search by name/email/club; available to advisor + rotarian | ✅ Complete |
-| 13 | PDF generation — recommendation letters and participation certificates | ⬜ Not started |
-| 14 | QR code sign-in — generate QR per event, scan to auto-log attendance | ⬜ Not started |
-| 15 | Final polish + Vercel deployment | ⬜ Not started |
+| 13 | Final polish + Vercel deployment | ⬜ Not started |
 
 ---
 
@@ -230,9 +228,9 @@ The signup club dropdown was scoped to this curated list (Interact clubs) per pr
 | `src/pages/SignUp.tsx` | Feature 3. Zod schema, club fetch grouped by type, `SIGNUP_ROLE_OPTIONS` array (4 selectable roles), split-panel layout. |
 | `src/pages/Login.tsx` | Login + forgot password page. On success navigates to `/dashboard`. |
 | `src/pages/AwaitingApproval.tsx` | Awaiting approval screen for BOD/Advisor/Rotarian. |
-| `src/context/AuthContext.tsx` | `AuthProvider` + `useAuth`. Listens to Supabase auth state, fetches `profiles` row, exposes `session`, `profile`, `loading`, `signOut`. |
+| `src/context/AuthContext.tsx` | `AuthProvider` + `useAuth`. Listens to Supabase auth state, fetches `profiles` row, exposes `session`, `profile`, `loading`, `signOut`, `refreshProfile`. |
 | `src/components/ProtectedRoute.tsx` | Route guard. Redirects unauthenticated → `/login`, unapproved → `/awaiting-approval`, wrong-role → `/dashboard`. Accepts optional `allowedRoles`. |
-| `src/layouts/DashboardLayout.tsx` | Shared dashboard shell. Navy sidebar (desktop) / top bar (mobile). Role-specific nav with "Soon" badges for unbuilt items. Exports `StatCard`. |
+| `src/layouts/DashboardLayout.tsx` | Shared dashboard shell. Navy sidebar (desktop) / top bar (mobile). Role-specific nav (no more "Soon" badges — all items are built). Exports `StatCard`. |
 | `src/pages/dashboard/DashboardRedirect.tsx` | Reads `profile.role` from context, redirects to the correct role dashboard URL. |
 | `src/pages/dashboard/MemberDashboard.tsx` | Youth member dashboard shell (Feature 5). |
 | `src/pages/dashboard/BodDashboard.tsx` | BOD dashboard shell (Feature 5). |
@@ -247,6 +245,17 @@ The signup club dropdown was scoped to this curated list (Interact clubs) per pr
 | `src/pages/dashboard/analytics/GlobalAnalytics.tsx` | Feature 11. Global stats (clubs/members/events/hours), top-5 clubs bar chart, full club breakdown table. Advisor gets a second "My Club Members" tab with per-member hours + attendance rate. |
 | `src/pages/dashboard/search/MemberSearch.tsx` | Feature 12. Search all approved members by name/email/club. Click to open a sticky detail panel showing participation history, total hours, attendance rate. Available to advisor + rotarian. |
 | `src/pages/dashboard/rotarian/PendingApprovals.tsx` | Feature 10. Lists unapproved `advisor` and `rotarian` profiles. Approve/deny with Resend email notification. |
+| `src/pages/dashboard/rotarian/AuditLog.tsx` | Audit Log page for Rotarian. Read-only table of all users in the system — searchable and filterable by role/club/approval status. |
+| `src/pages/dashboard/profile/ProfileCard.tsx` | Shared profile form component. Editable full_name, read-only email/role/club, inline password change (verifies current password via `signInWithPassword` before `updateUser`). |
+| `src/pages/dashboard/profile/MemberProfile.tsx` | Member profile page. Shows total hours + events attended stat cards + ProfileCard. |
+| `src/pages/dashboard/profile/BodProfile.tsx` | BOD profile page. Shows club events + club member count + ProfileCard. |
+| `src/pages/dashboard/profile/CoordinatorProfile.tsx` | Coordinator profile page. Shows events assigned + volunteers managed + ProfileCard. |
+| `src/pages/dashboard/profile/AdvisorProfile.tsx` | Advisor profile page. Shows club members + pending approvals + ProfileCard. |
+| `src/pages/dashboard/profile/RotarianProfile.tsx` | Rotarian profile page. Shows total clubs + total members + ProfileCard. |
+| `src/pages/dashboard/member/MyHours.tsx` | Member hours history. Table of attended events with hours clocked, plus total/monthly summary stat cards. |
+| `src/pages/dashboard/bod/ClubStats.tsx` | BOD club statistics. Member count, event count, total hours, top 5 members by hours, recent events list. |
+| `src/pages/dashboard/coordinator/VolunteerQueue.tsx` | Coordinator's assigned events list. Shows pending/approved/attended counts per event with "Manage" link to CoordinatorQueue. |
+| `src/pages/dashboard/coordinator/HourTracking.tsx` | Coordinator hour tracking. Per-event breakdown of volunteers, attendance, and confirmed hours with summary stats. |
 | `src/pages/dashboard/advisor/ClubDirectory.tsx` | Feature 10. Tabbed page: Pending (approve/deny members + BOD), Members (with Promote to BOD), BOD (read-only list). |
 | `src/pages/dashboard/advisor/BodApprovals.tsx` | Feature 10. Standalone advisor page for pending BOD only (kept for direct URL access). |
 | `src/pages/dashboard/bod/PendingMembers.tsx` | Feature 10. BOD approve/deny new interactor sign-ups from their club. |
@@ -275,7 +284,7 @@ The signup club dropdown was scoped to this curated list (Interact clubs) per pr
 
 ## Current State
 
-Features 1–12 are complete. Features 13–15 are not started.
+Features 1–12 are complete, plus all dashboard sub-pages (profile, My Hours, Club Stats, Volunteer Queue, Hour Tracking, Audit Log). Feature 13 (Final polish + Vercel deployment) is not started.
 
 Notes / current state:
 - All migrations under `supabase/migrations/` must be applied manually via the Supabase SQL Editor — they are not auto-applied by the CLI in this project.

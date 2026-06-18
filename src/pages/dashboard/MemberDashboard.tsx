@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react"
-import { Calendar, Clock, CheckCircle2, TrendingUp } from "lucide-react"
+import { Calendar, Clock, CheckCircle2, TrendingUp, ArrowRight } from "lucide-react"
+import { Link } from "react-router-dom"
 import { DashboardLayout, StatCard } from "@/layouts/DashboardLayout"
 import { useAuth } from "@/context/AuthContext"
 import { supabase } from "@/lib/supabase"
@@ -30,7 +31,7 @@ export function MemberDashboard() {
             <h1 className="text-2xl font-bold mt-0.5">{profile?.full_name}</h1>
             <div className="flex items-center gap-2 mt-2">
               <span className="bg-white/10 text-white/80 text-xs px-2.5 py-0.5 rounded-full font-medium">
-                Youth Member
+                {profile?.club_type === "Rotaract" ? "Rotaractor" : "Interactor"}
               </span>
               <span className="text-white/30">•</span>
               <span className="text-white/50 text-xs">{clubName ?? "—"}</span>
@@ -46,12 +47,30 @@ export function MemberDashboard() {
           <StatCard label="Hours This Month" value="0" sublabel="Current month" icon={TrendingUp} />
         </div>
 
-        {/* Coming soon */}
-        <div className="bg-[#f7a81b]/10 border border-[#f7a81b]/30 rounded-xl p-5">
-          <p className="text-sm font-semibold text-[#17458f]">Features coming soon</p>
-          <p className="text-sm text-gray-600 mt-1">
-            The events feed, volunteer registration, and your hours dashboard are actively being built. Check back soon!
-          </p>
+        {/* Quick links */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          {[
+            { label: "Browse Events", description: "View upcoming events and register to volunteer", to: "/dashboard/member/events", icon: Calendar },
+            { label: "My Hours", description: "Track your volunteer hours and attendance history", to: "/dashboard/member/hours", icon: Clock },
+            { label: "My Profile", description: "Update your name and change your password", to: "/dashboard/member/profile", icon: CheckCircle2 },
+          ].map(({ label, description, to, icon: Icon }) => (
+            <Link
+              key={to}
+              to={to}
+              className="group flex flex-col gap-3 bg-white border border-gray-200 rounded-xl p-5 hover:border-[#17458f]/40 hover:shadow-sm transition-all"
+            >
+              <div className="flex items-center justify-between">
+                <div className="w-9 h-9 rounded-lg bg-[#17458f]/8 flex items-center justify-center">
+                  <Icon className="w-4 h-4 text-[#17458f]" />
+                </div>
+                <ArrowRight className="w-4 h-4 text-gray-300 group-hover:text-[#17458f] transition-colors" />
+              </div>
+              <div>
+                <p className="font-semibold text-[#17458f] text-sm">{label}</p>
+                <p className="text-xs text-gray-500 mt-0.5">{description}</p>
+              </div>
+            </Link>
+          ))}
         </div>
       </div>
     </DashboardLayout>

@@ -15,6 +15,7 @@ export interface Profile {
   club_id: string
   role: Role
   approved: boolean
+  club_type?: ClubType | null
 }
 
 export interface Event {
