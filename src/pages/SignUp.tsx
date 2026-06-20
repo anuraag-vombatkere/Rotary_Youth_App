@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react"
-import { Link, useNavigate } from "react-router-dom"
+import { Link } from "react-router-dom"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
@@ -45,17 +45,11 @@ const ROLE_NOTES: Record<string, { note: string; needsApproval: boolean }> = {
 }
 
 export function SignUp() {
-  const navigate = useNavigate()
   const [clubs, setClubs] = useState<Club[]>([])
   const [clubsError, setClubsError] = useState<string | null>(null)
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const [pending, setPending] = useState<{ email: string; role: Role } | null>(null)
-  const [otp, setOtp] = useState("")
-  const [otpError, setOtpError] = useState<string | null>(null)
-  const [otpSubmitting, setOtpSubmitting] = useState(false)
-  const [verified, setVerified] = useState(false)
-  const [resendCooldown, setResendCooldown] = useState(0)
+  const [successEmail, setSuccessEmail] = useState<string | null>(null)
 
   // Role-first flow state
   const [selectedOptionKey, setSelectedOptionKey] = useState<string>("member-interact")
@@ -121,62 +115,36 @@ export function SignUp() {
       },
     })
 
-    setIsSubmitting(false)
-
     if (error) {
+      setIsSubmitting(false)
       const msg = error.message.toLowerCase()
       if (msg.includes("already registered") || msg.includes("already exists") || msg.includes("user already")) {
-        await supabase.auth.resend({ type: "signup", email: values.email })
-        setPending({ email: values.email, role: values.role })
-        startResendCooldown()
+        setSubmitError("An account with this email already exists. Please sign in instead.")
       } else {
         setSubmitError(error.message)
       }
       return
     }
 
-    setPending({ email: values.email, role: values.role })
-  }
+    // Fire welcome email via Resend — don't await, let it send in the background
+    const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string
+    fetch(`${supabaseUrl}/functions/v1/send-approval-email`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        apikey: import.meta.env.VITE_SUPABASE_ANON_KEY as string,
+        Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY as string}`,
+      },
+      body: JSON.stringify({
+        email: values.email,
+        name: values.full_name,
+        decision: "welcome",
+        role: values.role,
+      }),
+    }).catch(() => {/* swallow — non-critical */})
 
-  function startResendCooldown() {
-    setResendCooldown(60)
-    const interval = setInterval(() => {
-      setResendCooldown((v) => {
-        if (v <= 1) { clearInterval(interval); return 0 }
-        return v - 1
-      })
-    }, 1000)
-  }
-
-  async function handleResend() {
-    if (!pending || resendCooldown > 0) return
-    await supabase.auth.resend({ type: "signup", email: pending.email })
-    setOtpError(null)
-    setOtp("")
-    startResendCooldown()
-  }
-
-  async function handleVerifyOtp(e: React.FormEvent) {
-    e.preventDefault()
-    if (!pending) return
-    setOtpSubmitting(true)
-    setOtpError(null)
-
-    const { error } = await supabase.auth.verifyOtp({
-      email: pending.email,
-      token: otp.trim(),
-      type: "signup",
-    })
-
-    setOtpSubmitting(false)
-
-    if (error) { setOtpError(error.message); return }
-
-    if (pending.role === "member") {
-      setVerified(true)
-    } else {
-      navigate("/awaiting-approval")
-    }
+    setIsSubmitting(false)
+    setSuccessEmail(values.email)
   }
 
   const leftPanel = (
@@ -199,7 +167,7 @@ export function SignUp() {
     </div>
   )
 
-  if (verified) {
+  if (successEmail) {
     return (
       <div className="min-h-screen flex">
         {leftPanel}
@@ -210,74 +178,17 @@ export function SignUp() {
               <div className="w-14 h-14 rounded-full bg-green-50 flex items-center justify-center mx-auto">
                 <span className="text-2xl">✅</span>
               </div>
-              <h2 className="text-xl font-bold text-[#17458f]">Email verified!</h2>
+              <h2 className="text-xl font-bold text-[#17458f]">Account created!</h2>
               <p className="text-sm text-gray-600">
-                Your account is pending approval from your club's advisor or BOD. You'll be able to sign in once approved.
+                A confirmation email has been sent to{" "}
+                <span className="font-semibold text-gray-800">{successEmail}</span>.
+                Your account is pending approval — you'll receive another email once approved.
               </p>
               <div className="pt-2">
                 <Link to="/login" className="inline-block text-sm font-semibold text-[#0067c8] hover:underline">
                   Back to sign in
                 </Link>
               </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    )
-  }
-
-  if (pending) {
-    return (
-      <div className="min-h-screen flex">
-        {leftPanel}
-        <div className="flex-1 flex flex-col items-center justify-center py-10 px-4 bg-gray-50">
-          {mobileHeader}
-          <div className="w-full max-w-md">
-            <div className="mb-6 text-center">
-              <div className="w-14 h-14 rounded-full bg-amber-50 flex items-center justify-center mx-auto mb-4">
-                <span className="text-2xl">📧</span>
-              </div>
-              <h2 className="text-2xl font-bold text-[#17458f]">Check your email</h2>
-              <p className="text-sm text-gray-500 mt-1">
-                We sent a 6-digit code to <span className="font-semibold text-gray-700">{pending.email}</span>
-              </p>
-            </div>
-            <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-6">
-              <form onSubmit={handleVerifyOtp} className="space-y-4">
-                <div className="space-y-1.5">
-                  <label className="text-sm font-medium text-gray-700">Verification code</label>
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    maxLength={6}
-                    value={otp}
-                    onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
-                    placeholder="000000"
-                    className="w-full px-4 py-3 text-center text-2xl font-mono tracking-[0.5em] border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#17458f]/30 focus:border-[#17458f]"
-                    autoFocus
-                  />
-                </div>
-                {otpError && (
-                  <p className="text-xs text-red-600 font-medium">{otpError}</p>
-                )}
-                <button
-                  type="submit"
-                  disabled={otp.length !== 6 || otpSubmitting}
-                  className="w-full h-10 text-sm font-semibold rounded-lg bg-[#17458f] text-white hover:bg-[#0067c8] disabled:opacity-50 transition-colors"
-                >
-                  {otpSubmitting ? "Verifying…" : "Verify email"}
-                </button>
-              </form>
-              <p className="text-xs text-gray-400 text-center mt-4">
-                Didn't receive a code?{" "}
-                <button
-                  onClick={handleResend}
-                  disabled={resendCooldown > 0}
-                  className="text-[#0067c8] hover:underline font-medium disabled:text-gray-400 disabled:no-underline"
-                >
-                  {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : "Resend code"}
-                </button>
-              </p>
             </div>
           </div>
         </div>

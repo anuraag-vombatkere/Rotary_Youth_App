@@ -5,6 +5,7 @@ const FROM_EMAIL = "noreply@ryapp.org"
 const FROM_NAME = "Rotary Youth App"
 
 const ROLE_LABELS: Record<string, string> = {
+  member: "Interactor / Rotaractor",
   bod: "Board of Directors (BOD)",
   advisor: "Teacher Advisor",
   rotarian: "Rotarian",
@@ -14,6 +15,33 @@ const APPROVER_LABELS: Record<string, string> = {
   bod: "your club's Teacher Advisor",
   advisor: "a Rotarian administrator",
   rotarian: "a Rotarian administrator",
+}
+
+function buildWelcomeEmail(name: string, role: string) {
+  const roleLabel = ROLE_LABELS[role] ?? role
+  const approverLabel = APPROVER_LABELS[role] ?? "an administrator"
+  return {
+    subject: `Welcome to Rotary Youth App — account pending approval`,
+    html: `
+      <div style="font-family:sans-serif;max-width:520px;margin:0 auto;padding:32px 24px">
+        <img src="https://ryapp.org/rotary-logo.webp" alt="Rotary" width="48" style="margin-bottom:16px"/>
+        <h2 style="color:#17458f;margin:0 0 8px">Welcome, ${name}!</h2>
+        <p style="color:#374151;margin:0 0 16px">
+          Your <strong>${roleLabel}</strong> account has been created on the Rotary Youth App.
+        </p>
+        <p style="color:#374151;margin:0 0 16px">
+          Your account is now pending approval from ${approverLabel}. You'll receive another
+          email as soon as your account is approved and you can sign in.
+        </p>
+        <p style="color:#374151;margin:0 0 24px">
+          This typically takes 24–48 hours. If you have any questions, contact your club administrator directly.
+        </p>
+        <p style="color:#9ca3af;font-size:13px;margin:0">
+          Rotary Youth App — ICC Singapore
+        </p>
+      </div>
+    `,
+  }
 }
 
 function buildApprovedEmail(name: string, role: string) {
@@ -112,7 +140,7 @@ serve(async (req) => {
     })
   }
 
-  let body: { email: string; name: string; decision: "approved" | "denied" | "promoted"; role: string }
+  let body: { email: string; name: string; decision: "approved" | "denied" | "promoted" | "welcome"; role: string }
   try {
     body = await req.json()
   } catch {
@@ -131,7 +159,9 @@ serve(async (req) => {
   }
 
   const { subject, html } =
-    decision === "promoted"
+    decision === "welcome"
+      ? buildWelcomeEmail(name, role)
+      : decision === "promoted"
       ? buildPromotedEmail(name)
       : decision === "approved"
       ? buildApprovedEmail(name, role)
