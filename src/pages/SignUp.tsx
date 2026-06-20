@@ -38,18 +38,43 @@ const SIGNUP_ROLE_OPTIONS: RoleOption[] = [
 ]
 
 const ROLE_NOTES: Record<string, { note: string; needsApproval: boolean }> = {
-  "member-interact":  { note: "Interact club member. View events and register to volunteer. Requires Teacheer Advisor approval", needsApproval: true},
-  "member-rotaract":  { note: "Rotaract club member. View events and register to volunteer. Requires Teacher Advisor approval", needsApproval: true},
-  "advisor":          { note: "Club advisor with analytics access. Requires Rotarian approval.", needsApproval: true},
-  "rotarian":         { note: "Adult Rotary member with full platform access. Must be activated by an existing Rotarian.", needsApproval: true},
+  "member-interact":  { note: "Interact club member. View events and register to volunteer. Requires Teacher Advisor approval.", needsApproval: true },
+  "member-rotaract":  { note: "Rotaract club member. View events and register to volunteer. Requires Teacher Advisor approval.", needsApproval: true },
+  "advisor":          { note: "Club advisor with analytics access. Requires Rotarian approval.", needsApproval: true },
+  "rotarian":         { note: "Adult Rotary member with full platform access. Must be activated by an existing Rotarian.", needsApproval: true },
 }
+
+const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string
+const ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string
+
+function edgeFetch(fn: string, body: unknown) {
+  return fetch(`${SUPABASE_URL}/functions/v1/${fn}`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      apikey: ANON_KEY,
+      Authorization: `Bearer ${ANON_KEY}`,
+    },
+    body: JSON.stringify(body),
+  })
+}
+
+type Step = "form" | "otp" | "success"
 
 export function SignUp() {
   const [clubs, setClubs] = useState<Club[]>([])
   const [clubsError, setClubsError] = useState<string | null>(null)
-  const [submitError, setSubmitError] = useState<string | null>(null)
-  const [isSubmitting, setIsSubmitting] = useState(false)
-  const [successEmail, setSuccessEmail] = useState<string | null>(null)
+
+  const [step, setStep] = useState<Step>("form")
+  const [pendingValues, setPendingValues] = useState<SignUpValues | null>(null)
+
+  const [formError, setFormError] = useState<string | null>(null)
+  const [formSubmitting, setFormSubmitting] = useState(false)
+
+  const [otp, setOtp] = useState("")
+  const [otpError, setOtpError] = useState<string | null>(null)
+  const [otpSubmitting, setOtpSubmitting] = useState(false)
+  const [resendCooldown, setResendCooldown] = useState(0)
 
   // Role-first flow state
   const [selectedOptionKey, setSelectedOptionKey] = useState<string>("member-interact")
@@ -78,7 +103,6 @@ export function SignUp() {
       })
   }, [])
 
-  // Clubs to show in the dropdown based on selected role
   const selectedOption = SIGNUP_ROLE_OPTIONS.find((o) => o.key === selectedOptionKey)
 
   const visibleClubs = clubs.filter((c) => {
@@ -103,48 +127,100 @@ export function SignUp() {
     setValue("club_id", "", { shouldValidate: false })
   }
 
-  async function onSubmit(values: SignUpValues) {
-    setIsSubmitting(true)
-    setSubmitError(null)
+  function startResendCooldown() {
+    setResendCooldown(60)
+    const interval = setInterval(() => {
+      setResendCooldown((v) => {
+        if (v <= 1) { clearInterval(interval); return 0 }
+        return v - 1
+      })
+    }, 1000)
+  }
 
-    const { error } = await supabase.auth.signUp({
-      email: values.email,
-      password: values.password,
+  // Step 1: validate form, send OTP via Resend, move to OTP step
+  async function onFormSubmit(values: SignUpValues) {
+    setFormSubmitting(true)
+    setFormError(null)
+
+    const res = await edgeFetch("send-signup-otp", { email: values.email, name: values.full_name })
+    const data = await res.json()
+
+    setFormSubmitting(false)
+
+    if (!res.ok) {
+      setFormError(data.error ?? "Failed to send verification code. Please try again.")
+      return
+    }
+
+    setPendingValues(values)
+    setOtp("")
+    setOtpError(null)
+    startResendCooldown()
+    setStep("otp")
+  }
+
+  // Step 2: verify OTP, then create the Supabase account
+  async function onOtpSubmit(e: React.FormEvent) {
+    e.preventDefault()
+    if (!pendingValues) return
+
+    setOtpSubmitting(true)
+    setOtpError(null)
+
+    // Verify OTP via Edge Function
+    const verifyRes = await edgeFetch("verify-signup-otp", { email: pendingValues.email, otp })
+    const verifyData = await verifyRes.json()
+
+    if (!verifyRes.ok) {
+      setOtpSubmitting(false)
+      setOtpError(verifyData.error ?? "Verification failed. Please try again.")
+      return
+    }
+
+    // OTP verified — create Supabase auth user (email confirmation must be OFF in Supabase dashboard)
+    const { error: signUpError } = await supabase.auth.signUp({
+      email: pendingValues.email,
+      password: pendingValues.password,
       options: {
-        data: { full_name: values.full_name, club_id: values.club_id, role: values.role },
+        data: {
+          full_name: pendingValues.full_name,
+          club_id: pendingValues.club_id,
+          role: pendingValues.role,
+        },
       },
     })
 
-    if (error) {
-      setIsSubmitting(false)
-      const msg = error.message.toLowerCase()
+    if (signUpError) {
+      setOtpSubmitting(false)
+      const msg = signUpError.message.toLowerCase()
       if (msg.includes("already registered") || msg.includes("already exists") || msg.includes("user already")) {
-        setSubmitError("An account with this email already exists. Please sign in instead.")
+        setOtpError("An account with this email already exists. Please sign in instead.")
       } else {
-        setSubmitError(error.message)
+        setOtpError(signUpError.message)
       }
       return
     }
 
-    // Fire welcome email via Resend — don't await, let it send in the background
-    const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string
-    fetch(`${supabaseUrl}/functions/v1/send-approval-email`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        apikey: import.meta.env.VITE_SUPABASE_ANON_KEY as string,
-        Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY as string}`,
-      },
-      body: JSON.stringify({
-        email: values.email,
-        name: values.full_name,
-        decision: "welcome",
-        role: values.role,
-      }),
-    }).catch(() => {/* swallow — non-critical */})
+    // Send "pending approval" welcome email (fire and forget)
+    edgeFetch("send-approval-email", {
+      email: pendingValues.email,
+      name: pendingValues.full_name,
+      decision: "welcome",
+      role: pendingValues.role,
+    }).catch(() => {/* non-critical */})
 
-    setIsSubmitting(false)
-    setSuccessEmail(values.email)
+    setOtpSubmitting(false)
+    setStep("success")
+  }
+
+  async function handleResend() {
+    if (!pendingValues || resendCooldown > 0) return
+    const res = await edgeFetch("send-signup-otp", { email: pendingValues.email, name: pendingValues.full_name })
+    const data = await res.json()
+    if (!res.ok) { setOtpError(data.error ?? "Failed to resend code."); return }
+    setOtp("")
+    setOtpError(null)
+    startResendCooldown()
   }
 
   const leftPanel = (
@@ -167,7 +243,8 @@ export function SignUp() {
     </div>
   )
 
-  if (successEmail) {
+  // ── Step 3: Success ──
+  if (step === "success") {
     return (
       <div className="min-h-screen flex">
         {leftPanel}
@@ -180,9 +257,9 @@ export function SignUp() {
               </div>
               <h2 className="text-xl font-bold text-[#17458f]">Account created!</h2>
               <p className="text-sm text-gray-600">
-                A confirmation email has been sent to{" "}
-                <span className="font-semibold text-gray-800">{successEmail}</span>.
-                Your account is pending approval — you'll receive another email once approved.
+                Your email has been verified. A confirmation email has been sent to{" "}
+                <span className="font-semibold text-gray-800">{pendingValues?.email}</span>.
+                Your account is now pending approval — you'll receive an email once approved.
               </p>
               <div className="pt-2">
                 <Link to="/login" className="inline-block text-sm font-semibold text-[#0067c8] hover:underline">
@@ -196,6 +273,76 @@ export function SignUp() {
     )
   }
 
+  // ── Step 2: OTP verification ──
+  if (step === "otp" && pendingValues) {
+    return (
+      <div className="min-h-screen flex">
+        {leftPanel}
+        <div className="flex-1 flex flex-col items-center justify-center py-10 px-4 bg-gray-50">
+          {mobileHeader}
+          <div className="w-full max-w-md">
+            <div className="mb-6 text-center">
+              <div className="w-14 h-14 rounded-full bg-amber-50 flex items-center justify-center mx-auto mb-4">
+                <span className="text-2xl">📧</span>
+              </div>
+              <h2 className="text-2xl font-bold text-[#17458f]">Check your email</h2>
+              <p className="text-sm text-gray-500 mt-1">
+                We sent a 6-digit code to{" "}
+                <span className="font-semibold text-gray-700">{pendingValues.email}</span>
+              </p>
+            </div>
+            <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-6">
+              <form onSubmit={onOtpSubmit} className="space-y-4">
+                <div className="space-y-1.5">
+                  <label className="text-sm font-medium text-gray-700">Verification code</label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={6}
+                    value={otp}
+                    onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
+                    placeholder="000000"
+                    className="w-full px-4 py-3 text-center text-2xl font-mono tracking-[0.5em] border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#17458f]/30 focus:border-[#17458f]"
+                    autoFocus
+                  />
+                </div>
+                {otpError && (
+                  <p className="text-xs text-red-600 font-medium">{otpError}</p>
+                )}
+                <button
+                  type="submit"
+                  disabled={otp.length !== 6 || otpSubmitting}
+                  className="w-full h-10 text-sm font-semibold rounded-lg bg-[#17458f] text-white hover:bg-[#0067c8] disabled:opacity-50 transition-colors"
+                >
+                  {otpSubmitting ? "Verifying…" : "Verify email"}
+                </button>
+              </form>
+              <p className="text-xs text-gray-400 text-center mt-4">
+                Didn't receive a code?{" "}
+                <button
+                  onClick={handleResend}
+                  disabled={resendCooldown > 0}
+                  className="text-[#0067c8] hover:underline font-medium disabled:text-gray-400 disabled:no-underline"
+                >
+                  {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : "Resend code"}
+                </button>
+              </p>
+              <p className="text-xs text-gray-400 text-center mt-2">
+                <button
+                  onClick={() => { setStep("form"); setOtp(""); setOtpError(null) }}
+                  className="text-[#0067c8] hover:underline font-medium"
+                >
+                  Back to form
+                </button>
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  // ── Step 1: Signup form ──
   if (!isSupabaseConfigured) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4">
@@ -221,7 +368,6 @@ export function SignUp() {
     <div className="min-h-screen flex">
       {leftPanel}
 
-      {/* ── Right panel — form ── */}
       <div className="flex-1 flex flex-col items-center justify-center py-10 px-4 bg-gray-50 overflow-y-auto">
         {mobileHeader}
 
@@ -241,23 +387,20 @@ export function SignUp() {
             </CardHeader>
 
             <CardContent className="px-6 pb-4">
-              <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+              <form onSubmit={handleSubmit(onFormSubmit)} className="space-y-4">
 
-                {/* Full name */}
                 <div className="space-y-1.5">
                   <Label htmlFor="full_name" className="text-gray-700">Full name</Label>
                   <Input id="full_name" placeholder="Jane Tan" {...register("full_name")} />
                   {errors.full_name && <p className="text-xs text-red-600">{errors.full_name.message}</p>}
                 </div>
 
-                {/* Email */}
                 <div className="space-y-1.5">
                   <Label htmlFor="email" className="text-gray-700">Personal Email address</Label>
                   <Input id="email" type="email" placeholder="jane@gmail.com" {...register("email")} />
                   {errors.email && <p className="text-xs text-red-600">{errors.email.message}</p>}
                 </div>
 
-                {/* Password row */}
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-1.5">
                     <Label htmlFor="password" className="text-gray-700">Password</Label>
@@ -271,13 +414,9 @@ export function SignUp() {
                   </div>
                 </div>
 
-                {/* ── Role (shown FIRST, drives club list) ── */}
                 <div className="space-y-1.5">
                   <Label htmlFor="role" className="text-gray-700">I am a…</Label>
-                  <Select
-                    defaultValue="member-interact"
-                    onValueChange={handleRoleChange}
-                  >
+                  <Select defaultValue="member-interact" onValueChange={handleRoleChange}>
                     <SelectTrigger id="role">
                       <SelectValue />
                     </SelectTrigger>
@@ -288,7 +427,6 @@ export function SignUp() {
                     </SelectContent>
                   </Select>
 
-                  {/* Role note */}
                   {roleNote && (
                     <div className={`flex items-start gap-1.5 text-xs mt-1 px-1 ${roleNote.needsApproval ? "text-amber-600" : "text-green-600"}`}>
                       <span className="mt-0.5">{roleNote.needsApproval ? "⏳" : "✓"}</span>
@@ -297,7 +435,6 @@ export function SignUp() {
                   )}
                 </div>
 
-                {/* ── Teacher Advisor: club type selector ── */}
                 {isAdvisor && (
                   <div className="space-y-2">
                     <Label className="text-gray-700">I oversee a(n)…</Label>
@@ -328,7 +465,6 @@ export function SignUp() {
                   </div>
                 )}
 
-                {/* ── Club dropdown (filtered by role) ── */}
                 <div className="space-y-1.5">
                   <Label htmlFor="club_id" className="text-gray-700">Club</Label>
                   <Select
@@ -373,19 +509,18 @@ export function SignUp() {
                   {errors.club_id && <p className="text-xs text-red-600">{errors.club_id.message}</p>}
                 </div>
 
-                {/* Submit error */}
-                {submitError && (
+                {formError && (
                   <Alert variant="destructive">
-                    <AlertDescription>{submitError}</AlertDescription>
+                    <AlertDescription>{formError}</AlertDescription>
                   </Alert>
                 )}
 
                 <Button
                   type="submit"
                   className="w-full h-10 text-sm font-semibold"
-                  disabled={isSubmitting || !!clubsError}
+                  disabled={formSubmitting || !!clubsError}
                 >
-                  {isSubmitting ? "Creating account…" : "Create account"}
+                  {formSubmitting ? "Sending verification code…" : "Create account"}
                 </Button>
               </form>
             </CardContent>
@@ -401,7 +536,6 @@ export function SignUp() {
           </Card>
         </div>
       </div>
-
     </div>
   )
 }
