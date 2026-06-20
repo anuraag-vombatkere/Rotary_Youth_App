@@ -199,12 +199,12 @@ export function Login() {
                   {/* Email */}
                   <div className="space-y-1.5">
                     <Label htmlFor="email" className="text-gray-700">
-                      Email address
+                      Personal Email address
                     </Label>
                     <Input
                       id="email"
                       type="email"
-                      placeholder="you@school.edu.sg"
+                      placeholder="you@gmail.com"
                       {...registerLogin("email")}
                     />
                     {loginErrors.email && (
