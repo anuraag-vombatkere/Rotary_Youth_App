@@ -1,7 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
 
 const RESEND_API_URL = "https://api.resend.com/emails"
-const FROM_EMAIL = "onboarding@resend.dev"
+const FROM_EMAIL = "noreply@ryapp.org"
 const FROM_NAME = "Rotary Youth App"
 
 const ROLE_LABELS: Record<string, string> = {
@@ -23,7 +23,7 @@ function buildApprovedEmail(name: string, role: string) {
     subject: `Your account has been approved — Rotary Youth App`,
     html: `
       <div style="font-family:sans-serif;max-width:520px;margin:0 auto;padding:32px 24px">
-        <img src="https://rotaryyouthapp.sg/rotary-logo.webp" alt="Rotary" width="48" style="margin-bottom:16px"/>
+        <img src="https://ryapp.org/rotary-logo.webp" alt="Rotary" width="48" style="margin-bottom:16px"/>
         <h2 style="color:#17458f;margin:0 0 8px">Account Approved</h2>
         <p style="color:#374151;margin:0 0 16px">Hi ${name},</p>
         <p style="color:#374151;margin:0 0 16px">
@@ -31,7 +31,7 @@ function buildApprovedEmail(name: string, role: string) {
           approved by ${approverLabel}. You can now sign in and access all features
           available to your role.
         </p>
-        <a href="https://rotaryyouthapp.sg/login"
+        <a href="https://ryapp.org/login"
            style="display:inline-block;background:#17458f;color:#fff;font-weight:600;
                   padding:12px 24px;border-radius:8px;text-decoration:none;margin-bottom:24px">
           Sign in now
@@ -49,7 +49,7 @@ function buildPromotedEmail(name: string) {
     subject: `You've been promoted to BOD — Rotary Youth App`,
     html: `
       <div style="font-family:sans-serif;max-width:520px;margin:0 auto;padding:32px 24px">
-        <img src="https://rotaryyouthapp.sg/rotary-logo.webp" alt="Rotary" width="48" style="margin-bottom:16px"/>
+        <img src="https://ryapp.org/rotary-logo.webp" alt="Rotary" width="48" style="margin-bottom:16px"/>
         <h2 style="color:#17458f;margin:0 0 8px">Congratulations!</h2>
         <p style="color:#374151;margin:0 0 16px">Hi ${name},</p>
         <p style="color:#374151;margin:0 0 16px">
@@ -57,7 +57,7 @@ function buildPromotedEmail(name: string) {
           on the Rotary Youth App. You now have access to BOD features including event
           creation and club management.
         </p>
-        <a href="https://rotaryyouthapp.sg/login"
+        <a href="https://ryapp.org/login"
            style="display:inline-block;background:#17458f;color:#fff;font-weight:600;
                   padding:12px 24px;border-radius:8px;text-decoration:none;margin-bottom:24px">
           Sign in now
@@ -76,7 +76,7 @@ function buildDeniedEmail(name: string, role: string) {
     subject: `Account request update — Rotary Youth App`,
     html: `
       <div style="font-family:sans-serif;max-width:520px;margin:0 auto;padding:32px 24px">
-        <img src="https://rotaryyouthapp.sg/rotary-logo.webp" alt="Rotary" width="48" style="margin-bottom:16px"/>
+        <img src="https://ryapp.org/rotary-logo.webp" alt="Rotary" width="48" style="margin-bottom:16px"/>
         <h2 style="color:#17458f;margin:0 0 8px">Account Request Update</h2>
         <p style="color:#374151;margin:0 0 16px">Hi ${name},</p>
         <p style="color:#374151;margin:0 0 16px">
