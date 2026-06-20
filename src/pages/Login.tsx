@@ -76,14 +76,27 @@ export function Login() {
     setSubmitError(null)
     setSuccessMessage(null)
 
-    const { error } = await supabase.auth.resetPasswordForEmail(values.email, {
-      redirectTo: `${window.location.origin}/reset-password`,
+    const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string
+    const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string
+
+    const res = await fetch(`${supabaseUrl}/functions/v1/send-reset-email`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        apikey: anonKey,
+        Authorization: `Bearer ${anonKey}`,
+      },
+      body: JSON.stringify({
+        email: values.email,
+        redirectTo: `${window.location.origin}/reset-password`,
+      }),
     })
 
     setIsSubmitting(false)
 
-    if (error) {
-      setSubmitError(error.message)
+    if (!res.ok) {
+      const data = await res.json()
+      setSubmitError(data.error ?? "Failed to send reset email. Please try again.")
       return
     }
 
