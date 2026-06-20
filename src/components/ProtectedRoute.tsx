@@ -1,4 +1,5 @@
-import { Navigate } from "react-router-dom"
+import { useEffect } from "react"
+import { Navigate, useNavigate } from "react-router-dom"
 import { useAuth } from "@/context/AuthContext"
 import type { Role } from "@/types"
 
@@ -19,7 +20,14 @@ interface ProtectedRouteProps {
 }
 
 export function ProtectedRoute({ children, allowedRoles }: ProtectedRouteProps) {
-  const { session, profile, loading } = useAuth()
+  const { session, profile, loading, signOut } = useAuth()
+  const navigate = useNavigate()
+
+  useEffect(() => {
+    if (!loading && session && !profile) {
+      signOut().then(() => navigate("/login?error=deleted", { replace: true }))
+    }
+  }, [loading, session, profile, signOut, navigate])
 
   if (loading) return <LoadingScreen />
   if (!session) return <Navigate to="/login" replace />

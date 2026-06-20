@@ -32,6 +32,7 @@ export function Login() {
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   const isRegistered = searchParams.get("registered") === "true"
+  const isDeleted = searchParams.get("error") === "deleted"
 
   // Login form
   const {
@@ -168,6 +169,14 @@ export function Login() {
             <Alert className="mb-6 border-green-200 bg-green-50">
               <AlertDescription className="text-green-800 text-sm">
                 Account created successfully! Please log in with your credentials.
+              </AlertDescription>
+            </Alert>
+          )}
+
+          {isDeleted && mode === "login" && (
+            <Alert className="mb-6 border-red-200 bg-red-50">
+              <AlertDescription className="text-red-800 text-sm">
+                This account no longer exists. It may have been deleted.
               </AlertDescription>
             </Alert>
           )}

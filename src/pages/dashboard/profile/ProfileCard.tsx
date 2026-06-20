@@ -1,11 +1,11 @@
 import { useState, useEffect } from "react"
-import { Eye, EyeOff, Save, Key, User, Mail, Shield, Building2 } from "lucide-react"
+import { Eye, EyeOff, Save, Key, User, Mail, Shield, Building2, Trash2 } from "lucide-react"
 import { supabase } from "@/lib/supabase"
 import { useAuth } from "@/context/AuthContext"
 import { getMemberLabel } from "@/layouts/DashboardLayout"
 
 export function ProfileCard() {
-  const { profile, refreshProfile } = useAuth()
+  const { profile, refreshProfile, signOut } = useAuth()
   const [clubName, setClubName] = useState<string | null>(null)
 
   const [fullName, setFullName] = useState(profile?.full_name ?? "")
@@ -19,6 +19,11 @@ export function ProfileCard() {
   const [showNewPw, setShowNewPw] = useState(false)
   const [pwSaving, setPwSaving] = useState(false)
   const [pwMsg, setPwMsg] = useState<{ type: "success" | "error"; text: string } | null>(null)
+
+  const [deleteConfirm, setDeleteConfirm] = useState(false)
+  const [deleteInput, setDeleteInput] = useState("")
+  const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
 
   useEffect(() => {
     if (!profile?.club_id) return
@@ -77,6 +82,15 @@ export function ProfileCard() {
       setNewPw("")
       setConfirmPw("")
     }
+  }
+
+  async function handleDeleteAccount() {
+    if (!profile) return
+    setDeleting(true)
+    setDeleteError(null)
+    const { error } = await supabase.functions.invoke("delete-account")
+    if (error) { setDeleteError(error.message); setDeleting(false); return }
+    await signOut()
   }
 
   return (
@@ -217,6 +231,57 @@ export function ProfileCard() {
             {pwSaving ? "Updating…" : "Update Password"}
           </button>
         </form>
+      </div>
+
+      {/* Danger Zone */}
+      <div className="bg-white rounded-xl border border-red-100 shadow-sm p-5">
+        <h2 className="text-xs font-semibold text-red-500 uppercase tracking-wide mb-1">Danger Zone</h2>
+        <p className="text-xs text-gray-400 mb-4">
+          Permanently deletes your account, profile, and all your registrations. This cannot be undone.
+        </p>
+
+        {!deleteConfirm ? (
+          <button
+            onClick={() => setDeleteConfirm(true)}
+            className="inline-flex items-center gap-1.5 text-sm font-semibold px-4 py-2 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 transition-colors"
+          >
+            <Trash2 size={14} />
+            Delete account
+          </button>
+        ) : (
+          <div className="space-y-3">
+            <p className="text-xs text-gray-600">
+              Type <span className="font-mono font-semibold text-gray-800">DELETE</span> to confirm.
+            </p>
+            <input
+              type="text"
+              value={deleteInput}
+              onChange={(e) => setDeleteInput(e.target.value)}
+              placeholder="DELETE"
+              className="w-full px-3 py-2 text-sm border border-red-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-300 focus:border-red-400"
+            />
+            {deleteError && (
+              <p className="text-xs font-medium text-red-600">{deleteError}</p>
+            )}
+            <div className="flex gap-2">
+              <button
+                onClick={handleDeleteAccount}
+                disabled={deleteInput !== "DELETE" || deleting}
+                className="inline-flex items-center gap-1.5 text-sm font-semibold px-4 py-2 rounded-lg bg-red-600 text-white hover:bg-red-700 disabled:opacity-40 transition-colors"
+              >
+                <Trash2 size={14} />
+                {deleting ? "Deleting…" : "Confirm delete"}
+              </button>
+              <button
+                onClick={() => { setDeleteConfirm(false); setDeleteInput(""); setDeleteError(null) }}
+                disabled={deleting}
+                className="text-sm px-4 py-2 rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 transition-colors"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   )

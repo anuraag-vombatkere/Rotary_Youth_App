@@ -50,6 +50,12 @@ export function SignUp() {
   const [clubsError, setClubsError] = useState<string | null>(null)
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [pending, setPending] = useState<{ email: string; role: Role } | null>(null)
+  const [otp, setOtp] = useState("")
+  const [otpError, setOtpError] = useState<string | null>(null)
+  const [otpSubmitting, setOtpSubmitting] = useState(false)
+  const [verified, setVerified] = useState(false)
+  const [resendCooldown, setResendCooldown] = useState(0)
 
   // Role-first flow state
   const [selectedOptionKey, setSelectedOptionKey] = useState<string>("member-interact")
@@ -117,9 +123,166 @@ export function SignUp() {
 
     setIsSubmitting(false)
 
-    if (error) { setSubmitError(error.message); return }
+    if (error) {
+      const msg = error.message.toLowerCase()
+      if (msg.includes("already registered") || msg.includes("already exists") || msg.includes("user already")) {
+        await supabase.auth.resend({ type: "signup", email: values.email })
+        setPending({ email: values.email, role: values.role })
+        startResendCooldown()
+      } else {
+        setSubmitError(error.message)
+      }
+      return
+    }
 
-    navigate(values.role === "member" ? "/login?registered=true" : "/awaiting-approval")
+    setPending({ email: values.email, role: values.role })
+  }
+
+  function startResendCooldown() {
+    setResendCooldown(60)
+    const interval = setInterval(() => {
+      setResendCooldown((v) => {
+        if (v <= 1) { clearInterval(interval); return 0 }
+        return v - 1
+      })
+    }, 1000)
+  }
+
+  async function handleResend() {
+    if (!pending || resendCooldown > 0) return
+    await supabase.auth.resend({ type: "signup", email: pending.email })
+    setOtpError(null)
+    setOtp("")
+    startResendCooldown()
+  }
+
+  async function handleVerifyOtp(e: React.FormEvent) {
+    e.preventDefault()
+    if (!pending) return
+    setOtpSubmitting(true)
+    setOtpError(null)
+
+    const { error } = await supabase.auth.verifyOtp({
+      email: pending.email,
+      token: otp.trim(),
+      type: "signup",
+    })
+
+    setOtpSubmitting(false)
+
+    if (error) { setOtpError(error.message); return }
+
+    if (pending.role === "member") {
+      setVerified(true)
+    } else {
+      navigate("/awaiting-approval")
+    }
+  }
+
+  const leftPanel = (
+    <div className="hidden lg:flex lg:w-[42%] bg-[#17458f] flex-col items-center justify-center p-12 relative overflow-hidden">
+      <div className="absolute -top-24 -right-24 w-80 h-80 rounded-full bg-white/5" />
+      <div className="absolute -bottom-32 -left-20 w-96 h-96 rounded-full bg-white/5" />
+      <div className="absolute top-1/2 right-0 w-48 h-48 rounded-full bg-[#f7a81b]/10 translate-x-1/2 -translate-y-1/2" />
+      <div className="relative z-10 text-center max-w-xs">
+        <img src="/rotary-logo.webp" alt="Rotary International" className="w-24 h-24 mx-auto mb-6 object-contain" />
+        <h1 className="text-3xl font-bold text-white mb-1 tracking-tight">Rotary Youth App</h1>
+        <p className="text-[#f7a81b] font-semibold text-sm uppercase tracking-widest mb-6">ICC Singapore</p>
+      </div>
+    </div>
+  )
+
+  const mobileHeader = (
+    <div className="flex lg:hidden flex-col items-center mb-8">
+      <img src="/rotary-logo.webp" alt="Rotary International" className="w-14 h-14 mb-3 object-contain" />
+      <h1 className="text-xl font-bold text-[#17458f]">Rotary Youth App</h1>
+    </div>
+  )
+
+  if (verified) {
+    return (
+      <div className="min-h-screen flex">
+        {leftPanel}
+        <div className="flex-1 flex flex-col items-center justify-center py-10 px-4 bg-gray-50">
+          {mobileHeader}
+          <div className="w-full max-w-md text-center">
+            <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-8 space-y-4">
+              <div className="w-14 h-14 rounded-full bg-green-50 flex items-center justify-center mx-auto">
+                <span className="text-2xl">✅</span>
+              </div>
+              <h2 className="text-xl font-bold text-[#17458f]">Email verified!</h2>
+              <p className="text-sm text-gray-600">
+                Your account is pending approval from your club's advisor or BOD. You'll be able to sign in once approved.
+              </p>
+              <div className="pt-2">
+                <Link to="/login" className="inline-block text-sm font-semibold text-[#0067c8] hover:underline">
+                  Back to sign in
+                </Link>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  if (pending) {
+    return (
+      <div className="min-h-screen flex">
+        {leftPanel}
+        <div className="flex-1 flex flex-col items-center justify-center py-10 px-4 bg-gray-50">
+          {mobileHeader}
+          <div className="w-full max-w-md">
+            <div className="mb-6 text-center">
+              <div className="w-14 h-14 rounded-full bg-amber-50 flex items-center justify-center mx-auto mb-4">
+                <span className="text-2xl">📧</span>
+              </div>
+              <h2 className="text-2xl font-bold text-[#17458f]">Check your email</h2>
+              <p className="text-sm text-gray-500 mt-1">
+                We sent a 6-digit code to <span className="font-semibold text-gray-700">{pending.email}</span>
+              </p>
+            </div>
+            <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-6">
+              <form onSubmit={handleVerifyOtp} className="space-y-4">
+                <div className="space-y-1.5">
+                  <label className="text-sm font-medium text-gray-700">Verification code</label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={6}
+                    value={otp}
+                    onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
+                    placeholder="000000"
+                    className="w-full px-4 py-3 text-center text-2xl font-mono tracking-[0.5em] border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#17458f]/30 focus:border-[#17458f]"
+                    autoFocus
+                  />
+                </div>
+                {otpError && (
+                  <p className="text-xs text-red-600 font-medium">{otpError}</p>
+                )}
+                <button
+                  type="submit"
+                  disabled={otp.length !== 6 || otpSubmitting}
+                  className="w-full h-10 text-sm font-semibold rounded-lg bg-[#17458f] text-white hover:bg-[#0067c8] disabled:opacity-50 transition-colors"
+                >
+                  {otpSubmitting ? "Verifying…" : "Verify email"}
+                </button>
+              </form>
+              <p className="text-xs text-gray-400 text-center mt-4">
+                Didn't receive a code?{" "}
+                <button
+                  onClick={handleResend}
+                  disabled={resendCooldown > 0}
+                  className="text-[#0067c8] hover:underline font-medium disabled:text-gray-400 disabled:no-underline"
+                >
+                  {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : "Resend code"}
+                </button>
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    )
   }
 
   if (!isSupabaseConfigured) {
@@ -145,42 +308,11 @@ export function SignUp() {
 
   return (
     <div className="min-h-screen flex">
-
-      {/* ── Left panel (desktop only) ── */}
-      <div className="hidden lg:flex lg:w-[42%] bg-[#17458f] flex-col items-center justify-center p-12 relative overflow-hidden">
-        <div className="absolute -top-24 -right-24 w-80 h-80 rounded-full bg-white/5" />
-        <div className="absolute -bottom-32 -left-20 w-96 h-96 rounded-full bg-white/5" />
-        <div className="absolute top-1/2 right-0 w-48 h-48 rounded-full bg-[#f7a81b]/10 translate-x-1/2 -translate-y-1/2" />
-
-        <div className="relative z-10 text-center max-w-xs">
-          <img src="/rotary-logo.webp" alt="Rotary International" className="w-24 h-24 mx-auto mb-6 object-contain" />
-          <h1 className="text-3xl font-bold text-white mb-1 tracking-tight">Rotary Youth App</h1>
-          <p className="text-[#f7a81b] font-semibold text-sm uppercase tracking-widest mb-6">ICC Singapore</p>
-          <div className="w-12 h-0.5 bg-[#f7a81b] mx-auto mb-6" />
-          <p className="text-white/70 text-sm leading-relaxed">
-            Connecting 27 Interact and Rotaract clubs across Singapore through meaningful volunteer service.
-          </p>
-          <div className="mt-10 grid grid-cols-3 gap-4">
-            {[{ value: "27", label: "Clubs" }, { value: "5", label: "Roles" }, { value: "SG", label: "Nation-wide" }].map(({ value, label }) => (
-              <div key={label} className="bg-white/10 rounded-xl p-3">
-                <div className="text-xl font-bold text-[#f7a81b]">{value}</div>
-                <div className="text-white/60 text-xs mt-0.5">{label}</div>
-              </div>
-            ))}
-          </div>
-        </div>
-        <div className="absolute bottom-6 text-white/30 text-xs">Rotary International District 3310</div>
-      </div>
+      {leftPanel}
 
       {/* ── Right panel — form ── */}
       <div className="flex-1 flex flex-col items-center justify-center py-10 px-4 bg-gray-50 overflow-y-auto">
-
-        {/* Mobile header */}
-        <div className="flex lg:hidden flex-col items-center mb-8">
-          <img src="/rotary-logo.webp" alt="Rotary International" className="w-14 h-14 mb-3 object-contain" />
-          <h1 className="text-xl font-bold text-[#17458f]">Rotary Youth App</h1>
-          <p className="text-[#f7a81b] text-xs font-semibold uppercase tracking-widest">ICC Singapore</p>
-        </div>
+        {mobileHeader}
 
         <div className="w-full max-w-md">
           <div className="mb-6">

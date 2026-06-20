@@ -1,6 +1,6 @@
 # Rotary Youth App — CLAUDE.md
 
-Centralized volunteer management platform for the Interact Coordinating Committee (ICC) Singapore and Rotary Advisory Board. Connects all 27 Interact/Rotaract clubs across Singapore.
+Centralized volunteer management platform for the Interact Coordinating Committee (ICC) Singapore and Rotary Advisory Board. Connects 26 Interact + 3 Rotaract + 2 Rotary clubs across Singapore (31 total).
 
 ---
 
@@ -57,7 +57,7 @@ Only these four roles are shown on the sign-up page (no Super Admin, BOD, or Coo
 
 ### Approval Chain
 
-- `member` → auto-approved on sign-up
+- `member` → requires Advisor or BOD approval (migration `000013` removed auto-approve)
 - `bod` → requires Advisor approval (email sent via Resend)
 - `advisor` → requires Rotarian approval (email sent via Resend)
 - `rotarian` → manually activated by an existing Rotarian only
@@ -181,30 +181,46 @@ Set Edge Function secrets via: `supabase secrets set RESEND_API_KEY=your_key`
 
 ---
 
-## Clubs (current dropdown set — 20 Interact clubs)
+## Clubs (full list — migration 000008 + 000011)
 
-The signup club dropdown was scoped to this curated list (Interact clubs) per product request. These are seeded via a migration file in `supabase/migrations/20260614000002_update_clubs.sql` — run it (or paste the SQL) in Supabase SQL Editor to apply.
+Seeded via `supabase/migrations/20260615000008_update_clubs_complete.sql` (26 Interact + 3 Rotaract) and `000011` (2 Rotary). Apply in the Supabase SQL Editor.
 
+**Interact (26)**
 - Anglo-Chinese Junior College
 - Anglo-Chinese School (Independent)
-- Bukit Gombak EAGLES Interact Club
+- Anglo-Chinese School (International)
+- Bukit Gombak EAGLES
 - Catholic Junior College
-- Duman Secondary
-- Evergreen Secondary
-- Global Indian International School
+- Dunman Secondary School
+- Evergreen Secondary School
+- GIIS TOP TALK
+- Global Indian International School-Smart Campus
 - Hwa Chong Institution
-- Interact Club of Sembawang
 - Jurong Pioneer Junior College
+- Lotus Bridge International School
 - Nanyang Junior College
-- National Junior College
+- National Jr College
 - NPS International School
+- One World International School
+- Overseas Family School
 - Punggol Secondary School
 - Raffles Institution
+- Sembawang
+- Stamford American Interact Club
+- St. Joseph's Institution International
 - Tampines Meridian Junior College
 - Tanjong Katong Girls' School
-- Lotus Bridge International School
-- Stamford American Interact Club
 - Victoria Junior College
+- Yishun Junior College
+
+**Rotaract (3)**
+- Rotaract Club of Singapore
+- Rotaract Club of Singapore City
+- Rotaract Club of Bukit Gombak
+
+**Rotary (2)**
+- Rotary Club of Singapore
+- Rotary Club of Marina City
 
 ---
 
@@ -246,7 +262,7 @@ The signup club dropdown was scoped to this curated list (Interact clubs) per pr
 | `src/pages/dashboard/search/MemberSearch.tsx` | Feature 12. Search all approved members by name/email/club. Click to open a sticky detail panel showing participation history, total hours, attendance rate. Available to advisor + rotarian. |
 | `src/pages/dashboard/rotarian/PendingApprovals.tsx` | Feature 10. Lists unapproved `advisor` and `rotarian` profiles. Approve/deny with Resend email notification. |
 | `src/pages/dashboard/rotarian/AuditLog.tsx` | Audit Log page for Rotarian. Read-only table of all users in the system — searchable and filterable by role/club/approval status. |
-| `src/pages/dashboard/profile/ProfileCard.tsx` | Shared profile form component. Editable full_name, read-only email/role/club, inline password change (verifies current password via `signInWithPassword` before `updateUser`). |
+| `src/pages/dashboard/profile/ProfileCard.tsx` | Shared profile form component. Editable full_name, read-only email/role/club, inline password change (verifies current password via `signInWithPassword` before `updateUser`). Danger Zone: two-step delete account (type "DELETE" to confirm) — deletes own registrations + profile then signs out. |
 | `src/pages/dashboard/profile/MemberProfile.tsx` | Member profile page. Shows total hours + events attended stat cards + ProfileCard. |
 | `src/pages/dashboard/profile/BodProfile.tsx` | BOD profile page. Shows club events + club member count + ProfileCard. |
 | `src/pages/dashboard/profile/CoordinatorProfile.tsx` | Coordinator profile page. Shows events assigned + volunteers managed + ProfileCard. |
@@ -260,6 +276,7 @@ The signup club dropdown was scoped to this curated list (Interact clubs) per pr
 | `src/pages/dashboard/advisor/BodApprovals.tsx` | Feature 10. Standalone advisor page for pending BOD only (kept for direct URL access). |
 | `src/pages/dashboard/bod/PendingMembers.tsx` | Feature 10. BOD approve/deny new interactor sign-ups from their club. |
 | `supabase/functions/send-approval-email/index.ts` | Edge Function. Sends Resend emails for approved / denied / promoted decisions. FROM currently `onboarding@resend.dev` (no domain yet — swap to `noreply@rotaryyouthapp.sg` once domain is verified). |
+| `supabase/functions/delete-account/index.ts` | Edge Function. Verifies the caller's JWT then uses `SUPABASE_SERVICE_ROLE_KEY` (auto-injected) to call `auth.admin.deleteUser()`, which hard-deletes the auth user and cascades to the profile row. Called by ProfileCard's delete account flow. Deploy with: `supabase functions deploy delete-account`. |
 | `supabase/migrations/20260613000001_initial_schema.sql` | Full schema: enums, tables, RLS, triggers. |
 | `supabase/migrations/20260614000002_update_clubs.sql` | Original 20-club Interact list (superseded by 000008). |
 | `supabase/migrations/20260614000003_fix_clubs_policy.sql` | Allows public reads on `clubs` (RLS policy). |
@@ -277,6 +294,7 @@ The signup club dropdown was scoped to this curated list (Interact clubs) per pr
 | `supabase/migrations/20260616000015_public_profile_read.sql` | RLS policy: All authenticated users can read basic info (`id`, `full_name`, etc.) for approved profiles — required for event cards and coordinator queue to display member details. |
 | `supabase/migrations/20260616000016_coordinator_edit_event.sql` | RLS policy: Coordinator can UPDATE events they are assigned to (cannot change `coordinator_id`). |
 | `supabase/migrations/20260616000017_coordinator_delete_event.sql` | RLS policy: Coordinator can DELETE events they are assigned to. |
+| `supabase/migrations/20260618000018_user_delete_own_account.sql` | RLS policies: Users can DELETE their own registrations and profile (required for account deletion flow). |
 | `SETUP_AUTH.md` | Setup guide for Supabase auth, migrations, and testing. |
 | `public/rotary-logo.webp` | Official Rotary International logo. Used as `<img>` in auth pages. |
 
@@ -304,40 +322,3 @@ Notes / current state:
 - Global Analytics (`/dashboard/advisor/analytics`, `/dashboard/rotarian/analytics`) shows cross-club stat cards, top-5 hours bar chart, and a full club breakdown table. Advisors also see a "My Club Members" tab with per-member hours, events registered/attended, and attendance rate.
 - Member Search (`/dashboard/advisor/search`, `/dashboard/rotarian/search`) lists all approved users across all clubs; selecting one opens a sticky detail panel with full participation history and summary stats.
 - Coordinator RLS (migrations 000016, 000017) now lets the assigned coordinator edit and delete their own event. The approved-profile read policy (migration 000015) lets any authenticated user see basic info on approved profiles — needed for event card coordinator names and coordinator queue member details.
-
-# Interact Clubs List
-Anglo-Chinese Junior College
-Anglo-Chinese School (Independent)
-Anglo-Chinese School (International)
-Bukit Gombak EAGLES
-Catholic Junior College
-Dunman Secondary School
-Evergreen Secondary School
-GIIS TOP TALK
-Global Indian International School-Smart Campus
-Hwa Chong Institution
-Jurong Pioneer Junior College 
-Lotus Bridge International School
-Nanyang Junior College
-National Jr College
-NPS International School
-One World International School
-Overseas Family School
-Punggol Secondary School
-Raffles Institution
-Sembawang 
-Stamford American Interact Club
-St. Joseph's Institution International
-Tampines Meridian Junior College
-Tanjong Katong Girls' School
-Victoria Junior College
-Yishun Junior College
-
-# Rotaract Clubs List
-Rotaract Club of Singapore
-Rotaract Club of Singapore City
-Rotaract Club of Bukit Gombak
-
-# Rotary Clubs List
-Rotary Club of Singapore
-Rotary Club of Marina City
