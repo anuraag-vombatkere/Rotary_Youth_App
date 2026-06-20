@@ -125,6 +125,11 @@ export function CoordinatorQueue() {
         return
       }
 
+      if (!profile) {
+        setLoading(false)
+        return
+      }
+
       const ev = eventResult.data as EventInfo
       const isCoordinator = ev.coordinator_id === profile.id
       const isBod = profile.role === "bod" && profile.club_id === ev.host_club_id

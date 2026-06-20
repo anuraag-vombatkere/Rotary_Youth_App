@@ -93,6 +93,11 @@ export function EditEvent() {
         return
       }
 
+      if (!profile) {
+        setLoading(false)
+        return
+      }
+
       const bodAccess = profile.role === "bod" && profile.club_id === event.host_club_id
       const coordAccess = profile.id === event.coordinator_id
 
