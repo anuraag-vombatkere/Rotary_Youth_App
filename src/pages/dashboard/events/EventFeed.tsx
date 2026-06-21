@@ -235,7 +235,7 @@ function EventCard({
                 className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-[#f7a81b] text-[#17458f] hover:bg-[#f7a81b]/90 transition-colors"
               >
                 <ClipboardList size={12} />
-                {isCoordinator ? "Manage Attendees" : "View Registrations"}
+                Manage Attendees
               </button>
               <button
                 onClick={() => navigate(`/dashboard/bod/edit-event/${event.id}`)}

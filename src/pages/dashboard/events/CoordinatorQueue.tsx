@@ -262,97 +262,13 @@ export function CoordinatorQueue() {
     )
   }
 
-  const isCoordinator = event.coordinator_id === profile?.id
   const pending = registrations.filter((r) => r.status === "pending")
   const attendees = registrations.filter((r) =>
     r.status === "approved" || r.status === "attended" || r.status === "absent"
   )
   const denied = registrations.filter((r) => r.status === "denied")
 
-  // BOD-only read-only view
-  if (!isCoordinator) {
-    const sorted = [...registrations].sort(
-      (a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status]
-    )
-    return (
-      <DashboardLayout>
-        <div className="p-6 max-w-3xl mx-auto space-y-5">
-          <div>
-            <Link
-              to={eventsPath}
-              className="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-[#17458f] mb-4 transition-colors"
-            >
-              <ArrowLeft size={14} />
-              Back to events
-            </Link>
-            <h1 className="text-2xl font-bold text-[#17458f]">{event.title}</h1>
-            <div className="flex items-center gap-1.5 text-sm text-gray-500 mt-1">
-              <Calendar size={13} />
-              <span>{formatDate(event.event_date)}</span>
-              <span className="text-gray-300">•</span>
-              <Clock size={13} />
-              <span>{formatTime(event.event_date)}</span>
-            </div>
-          </div>
-
-          <div className="flex items-center justify-between">
-            <p className="text-sm font-semibold text-gray-700">
-              Registrations
-              <span className="ml-2 text-gray-400 font-normal">({registrations.length})</span>
-            </p>
-          </div>
-
-          {sorted.length === 0 ? (
-            <div className="text-center py-12 bg-white rounded-xl border border-gray-100">
-              <p className="text-gray-500 text-sm">No registrations yet</p>
-            </div>
-          ) : (
-            <div className="space-y-2">
-              {sorted.map((reg) => (
-                <div
-                  key={reg.id}
-                  className="bg-white rounded-xl border border-gray-100 shadow-sm px-5 py-4 flex items-center justify-between gap-4"
-                >
-                  <div className="min-w-0">
-                    <p className="text-sm font-semibold text-gray-800 truncate">
-                      {reg.profiles?.full_name ?? "Unknown"}
-                    </p>
-                    <p className="text-xs text-gray-400 mt-0.5">{reg.profiles?.email}</p>
-                    <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
-                      {reg.profiles?.clubs?.club_name && (
-                        <span className="text-xs text-[#17458f]">{reg.profiles.clubs.club_name}</span>
-                      )}
-                      {reg.profiles?.role && (
-                        <>
-                          {reg.profiles.clubs?.club_name && <span className="text-gray-300 text-xs">·</span>}
-                          <span className="text-xs text-gray-500 font-medium">
-                            {getRoleLabel(reg.profiles.role, reg.profiles.clubs?.club_type)}
-                          </span>
-                          {reg.profiles.role === "bod" && (
-                            <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-purple-50 text-purple-700">BOD</span>
-                          )}
-                        </>
-                      )}
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2 flex-shrink-0">
-                    {reg.status === "attended" && reg.hours_clocked != null && (
-                      <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-[#f7a81b]/15 text-[#17458f]">
-                        {reg.hours_clocked} hrs
-                      </span>
-                    )}
-                    <StatusBadge status={reg.status} />
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      </DashboardLayout>
-    )
-  }
-
-  // Coordinator view — full management
+  // Full management view for coordinator and BOD of host club
   return (
     <DashboardLayout>
       <div className="p-6 max-w-3xl mx-auto space-y-5">
