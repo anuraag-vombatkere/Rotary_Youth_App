@@ -266,7 +266,7 @@ export function Login() {
                     <Input
                       id="forgot-email"
                       type="email"
-                      placeholder="you@school.edu.sg"
+                      placeholder="you@gmail.com"
                       {...registerForgot("email")}
                     />
                     {forgotErrors.email && (
