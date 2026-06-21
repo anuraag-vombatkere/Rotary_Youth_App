@@ -124,6 +124,16 @@ registration_status:  pending | approved | denied | attended | absent
 
 Unique constraint on `(event_id, volunteer_id)`.
 
+**otp_verifications**
+| Column | Type | Notes |
+|---|---|---|
+| email | Text PK | |
+| otp | Text | |
+| expires_at | Timestamptz | |
+| created_at | Timestamptz | default `now()` |
+
+RLS enabled, no public policies — only accessible via service role in Edge Functions (sign-up email OTP verification).
+
 ### Key Triggers & Functions
 
 - `handle_new_user()` — fires `after insert on auth.users`, creates the profile row from auth metadata, auto-approves `member` and `coordinator` roles
@@ -143,7 +153,8 @@ All four tables have RLS enabled. Policies enforce:
 - Advisors and Rotarians have read-all access across all tables
 - Members (interactors) require Advisor or BOD approval before accessing the platform
 - Advisors approve/deny members + BOD from their own club; can promote approved members to BOD
-- BOD can approve/deny new interactor sign-ups from their own club
+- BOD can approve/deny new interactor sign-ups from their own club; can also UPDATE registrations (approve/deny applicants, mark attendance, log hours) for events hosted by their club
+- BOD can read registrations where the volunteer belongs to their club, even for events hosted by other clubs (needed for cross-club hour attribution in ClubStats)
 - Rotarians approve Advisor and Rotarian accounts
 
 ---
@@ -253,10 +264,10 @@ Seeded via `supabase/migrations/20260615000008_update_clubs_complete.sql` (26 In
 | `src/pages/dashboard/CoordinatorDashboard.tsx` | Coordinator dashboard shell (Feature 5). |
 | `src/pages/dashboard/AdvisorDashboard.tsx` | Teacher Advisor dashboard shell (Feature 5). |
 | `src/pages/dashboard/RotarianDashboard.tsx` | Rotarian / Super Admin dashboard shell (Feature 5). |
-| `src/pages/dashboard/events/EventFeed.tsx` | Features 6 + 8. Shared across all roles. Fetches events + user registrations in parallel. Filter tabs, search, skeleton loaders, event cards. BOD sees Open/Close reg toggle + Edit + Delete. Coordinator sees "Manage Attendees" button. Members see Register / status badge. |
+| `src/pages/dashboard/events/EventFeed.tsx` | Features 6 + 8. Shared across all roles. Fetches events + user registrations in parallel. Filter tabs, search, skeleton loaders, event cards. BOD sees Open/Close reg toggle + Edit + Delete + Register/status badge. Coordinator sees "Manage Attendees" button. Members see Register / status badge. Advisors/Rotarians see no registration UI. |
 | `src/pages/dashboard/events/CreateEvent.tsx` | Feature 7. BOD-only event creation form. Zod schema with cross-field deadline validation. Coordinator dropdown from club members. |
 | `src/pages/dashboard/events/EditEvent.tsx` | Feature 7b. Pre-populates all fields via `reset()`. `toDatetimeLocal()` helper for UTC→datetime-local. Danger zone with two-step delete confirmation. |
-| `src/pages/dashboard/events/CoordinatorQueue.tsx` | Feature 9. Pending tab (approve/deny applicants) + Attendees tab (mark present/absent, log check-in/check-out, auto-calculate hours). Only accessible to the event's assigned coordinator. |
+| `src/pages/dashboard/events/CoordinatorQueue.tsx` | Feature 9. Pending tab (approve/deny applicants) + Attendees tab (mark present/absent, log check-in/check-out, auto-calculate hours). Route `/dashboard/coordinator-queue/:eventId` is protected for `["bod", "coordinator"]` but the component itself enforces coordinator-only access — BOD previously had a read-only view which has been removed. |
 | `src/pages/ResetPassword.tsx` | Password reset landing page. Listens for `PASSWORD_RECOVERY` auth event, verifies link within 3 s, shows new-password form, redirects to `/login` on success. |
 | `src/pages/dashboard/analytics/GlobalAnalytics.tsx` | Feature 11. Global stats (clubs/members/events/hours), top-5 clubs bar chart, full club breakdown table. Advisor gets a second "My Club Members" tab with per-member hours + attendance rate. |
 | `src/pages/dashboard/search/MemberSearch.tsx` | Feature 12. Search all approved members by name/email/club. Click to open a sticky detail panel showing participation history, total hours, attendance rate. Available to advisor + rotarian. |
@@ -268,13 +279,14 @@ Seeded via `supabase/migrations/20260615000008_update_clubs_complete.sql` (26 In
 | `src/pages/dashboard/profile/CoordinatorProfile.tsx` | Coordinator profile page. Shows events assigned + volunteers managed + ProfileCard. |
 | `src/pages/dashboard/profile/AdvisorProfile.tsx` | Advisor profile page. Shows club members + pending approvals + ProfileCard. |
 | `src/pages/dashboard/profile/RotarianProfile.tsx` | Rotarian profile page. Shows total clubs + total members + ProfileCard. |
-| `src/pages/dashboard/member/MyHours.tsx` | Member hours history. Table of attended events with hours clocked, plus total/monthly summary stat cards. |
-| `src/pages/dashboard/bod/ClubStats.tsx` | BOD club statistics. Member count, event count, total hours, top 5 members by hours, recent events list. |
+| `src/pages/dashboard/member/MyHours.tsx` | Member + BOD hours history. Table of attended events with hours clocked, plus total/monthly summary stat cards. Available at `/dashboard/member/hours` and `/dashboard/bod/hours`. |
+| `src/pages/dashboard/bod/ClubStats.tsx` | BOD + Advisor club statistics. Member count, event count, total hours (reads cross-club via migration 000021 — attributes hours to member's club not the host club), top 5 members by hours, recent events list. Available at `/dashboard/bod/stats` and `/dashboard/advisor/stats`. |
 | `src/pages/dashboard/coordinator/VolunteerQueue.tsx` | Coordinator's assigned events list. Shows pending/approved/attended counts per event with "Manage" link to CoordinatorQueue. |
 | `src/pages/dashboard/coordinator/HourTracking.tsx` | Coordinator hour tracking. Per-event breakdown of volunteers, attendance, and confirmed hours with summary stats. |
-| `src/pages/dashboard/advisor/ClubDirectory.tsx` | Feature 10. Tabbed page: Pending (approve/deny members + BOD), Members (with Promote to BOD), BOD (read-only list). |
-| `src/pages/dashboard/advisor/BodApprovals.tsx` | Feature 10. Standalone advisor page for pending BOD only (kept for direct URL access). |
-| `src/pages/dashboard/bod/PendingMembers.tsx` | Feature 10. BOD approve/deny new interactor sign-ups from their club. |
+| `src/pages/dashboard/advisor/ClubDirectory.tsx` | Feature 10. Tabbed page: Pending (approve/deny members + BOD), Members (with Promote to BOD), BOD (with Demote to Member). |
+| `src/pages/dashboard/advisor/BodApprovals.tsx` | Feature 10. Standalone advisor page for pending BOD only (kept for direct URL `/dashboard/advisor/approvals` but not in sidebar — ClubDirectory supersedes it). |
+| `src/pages/dashboard/bod/ClubMembers.tsx` | `BodClubMembers`. Tabbed page: Pending (approve/deny unapproved member sign-ups with Resend email), Members (read-only list of approved members), BOD (read-only list of approved BOD). Route: `/dashboard/bod/club-members`. Supersedes `PendingMembers.tsx`. |
+| `src/pages/dashboard/bod/PendingMembers.tsx` | Legacy — file still exists but not routed in App.tsx. Superseded by `ClubMembers.tsx` (which has Pending/Members/BOD tabs). |
 | `supabase/functions/send-approval-email/index.ts` | Edge Function. Sends Resend emails for approved / denied / promoted decisions. FROM currently `onboarding@resend.dev` (no domain yet — swap to `noreply@rotaryyouthapp.sg` once domain is verified). |
 | `supabase/functions/delete-account/index.ts` | Edge Function. Verifies the caller's JWT then uses `SUPABASE_SERVICE_ROLE_KEY` (auto-injected) to call `auth.admin.deleteUser()`, which hard-deletes the auth user and cascades to the profile row. Called by ProfileCard's delete account flow. Deploy with: `supabase functions deploy delete-account`. |
 | `supabase/migrations/20260613000001_initial_schema.sql` | Full schema: enums, tables, RLS, triggers. |
@@ -295,6 +307,9 @@ Seeded via `supabase/migrations/20260615000008_update_clubs_complete.sql` (26 In
 | `supabase/migrations/20260616000016_coordinator_edit_event.sql` | RLS policy: Coordinator can UPDATE events they are assigned to (cannot change `coordinator_id`). |
 | `supabase/migrations/20260616000017_coordinator_delete_event.sql` | RLS policy: Coordinator can DELETE events they are assigned to. |
 | `supabase/migrations/20260618000018_user_delete_own_account.sql` | RLS policies: Users can DELETE their own registrations and profile (required for account deletion flow). |
+| `supabase/migrations/20260620000019_otp_verifications.sql` | Creates `otp_verifications` table for sign-up email OTP. No public RLS — service role only via Edge Functions. |
+| `supabase/migrations/20260621000019_bod_manage_registrations.sql` | RLS policy: BOD can UPDATE registrations for events hosted by their own club (approve/deny applicants, mark attendance, log hours). Note: file timestamp is `20260621` despite same `000019` sequence number as `otp_verifications` — both must be applied. |
+| `supabase/migrations/20260621000021_bod_read_member_registrations.sql` | RLS policy: BOD can read registrations where the volunteer belongs to their club, even for events hosted by other clubs — required for ClubStats to correctly attribute hours. |
 | `SETUP_AUTH.md` | Setup guide for Supabase auth, migrations, and testing. |
 | `public/rotary-logo.webp` | Official Rotary International logo. Used as `<img>` in auth pages. |
 
@@ -313,8 +328,10 @@ Notes / current state:
 - Event feed is shared across all roles at `/dashboard/{role}/events`. RLS filters server-side — members see `is_public = true` OR same club; advisors/rotarians see all.
 - BOD members can create events (`/dashboard/bod/create-event`) and edit/delete their club's events (`/dashboard/bod/edit-event/:eventId`). Coordinator is assigned from the club's approved members.
 - Registration open/close is controlled by `registration_open` (boolean) + optional `registration_deadline` (timestamptz). The effective open state is `registration_open AND (deadline IS NULL OR now() < deadline)`.
-- Coordinator Queue lives at `/dashboard/member/coordinator-queue/:eventId`. Only the assigned coordinator can access it. Flow: Pending → approve/deny → Attendees tab → mark Present/Absent → log check-in/check-out → hours auto-calculated.
-- Approval chain: interactor signs up → Advisor or BOD approves (`/dashboard/advisor/club-members`, `/dashboard/bod/pending-members`) → BOD signs up → Advisor approves (same Club Members page, Pending tab) → Advisor signs up → Rotarian approves (`/dashboard/rotarian/advisor-approvals`).
+- Coordinator Queue lives at `/dashboard/coordinator-queue/:eventId` (route allows `bod` and `coordinator` roles, but the component enforces coordinator-only — the earlier BOD read-only view has been removed). Flow: Pending → approve/deny → Attendees tab → mark Present/Absent → log check-in/check-out → hours auto-calculated.
+- Approval chain: interactor signs up → Advisor or BOD approves (`/dashboard/advisor/club-members`, `/dashboard/bod/club-members`) → BOD signs up → Advisor approves (same Club Members page, Pending tab) → Advisor signs up → Rotarian approves (`/dashboard/rotarian/advisor-approvals`).
+- BOD can demote a BOD member back to `member` via the ClubDirectory BOD tab (`/dashboard/advisor/club-members`). Advisor can also demote.
+- ClubStats (`/dashboard/bod/stats`, `/dashboard/advisor/stats`) reads volunteer hours via the cross-club RLS policy (migration `000021`) — hours are attributed to the volunteer's home club, not the event's host club.
 - Resend email (via `send-approval-email` Edge Function) fires on every approve / deny / promote. Currently sending from `onboarding@resend.dev` — swap `FROM_EMAIL` and redeploy once a domain is verified.
 - Advisor dashboard shows the advisor's own club name (fetched from `clubs` table) in the welcome hero.
 - BOD Approvals page (`/dashboard/advisor/approvals`) still exists as a standalone route but is not in the advisor sidebar — the Club Members page (`/dashboard/advisor/club-members`) supersedes it.
