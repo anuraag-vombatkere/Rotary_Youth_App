@@ -19,7 +19,6 @@ import { CoordinatorQueue } from "@/pages/dashboard/events/CoordinatorQueue"
 import { PendingApprovals } from "@/pages/dashboard/rotarian/PendingApprovals"
 import { BodApprovals } from "@/pages/dashboard/advisor/BodApprovals"
 import { ClubDirectory } from "@/pages/dashboard/advisor/ClubDirectory"
-import { PendingMembers } from "@/pages/dashboard/bod/PendingMembers"
 import { BodClubMembers } from "@/pages/dashboard/bod/ClubMembers"
 import { GlobalAnalytics } from "@/pages/dashboard/analytics/GlobalAnalytics"
 import { MemberSearch } from "@/pages/dashboard/search/MemberSearch"
@@ -189,14 +188,6 @@ export default function App() {
             element={
               <ProtectedRoute allowedRoles={["bod"]}>
                 <BodClubMembers />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/dashboard/bod/pending-members"
-            element={
-              <ProtectedRoute allowedRoles={["bod"]}>
-                <PendingMembers />
               </ProtectedRoute>
             }
           />

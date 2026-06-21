@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react"
-import { ChevronDown, Check, X, Users, Mail, Building2, Shield, ArrowUpCircle } from "lucide-react"
+import { ChevronDown, Check, X, Users, Mail, Building2, Shield, ArrowUpCircle, ArrowDownCircle } from "lucide-react"
 import { supabase } from "@/lib/supabase"
 import { DashboardLayout } from "@/layouts/DashboardLayout"
 import { useAuth } from "@/context/AuthContext"
@@ -14,7 +14,7 @@ type MemberProfile = {
 }
 
 type Tab = "pending" | "members" | "bod"
-type ActionState = "idle" | "approving" | "denying" | "promoting" | "done-approved" | "done-denied" | "done-promoted"
+type ActionState = "idle" | "approving" | "denying" | "promoting" | "demoting" | "done-approved" | "done-denied" | "done-promoted" | "done-demoted"
 
 async function sendEmail(
   email: string,
@@ -105,6 +105,17 @@ export function ClubDirectory() {
     setActionState((prev) => ({ ...prev, [p.id]: "done-promoted" }))
     setTimeout(() => {
       setProfiles((prev) => prev.map((x) => x.id === p.id ? { ...x, role: "bod" } : x))
+      setActionState((prev) => ({ ...prev, [p.id]: "idle" }))
+    }, 1200)
+  }
+
+  async function handleDemote(p: MemberProfile) {
+    setActionState((prev) => ({ ...prev, [p.id]: "demoting" }))
+    const { error } = await supabase.from("profiles").update({ role: "member" }).eq("id", p.id)
+    if (error) { setError(error.message); setActionState((prev) => ({ ...prev, [p.id]: "idle" })); return }
+    setActionState((prev) => ({ ...prev, [p.id]: "done-demoted" }))
+    setTimeout(() => {
+      setProfiles((prev) => prev.map((x) => x.id === p.id ? { ...x, role: "member" } : x))
       setActionState((prev) => ({ ...prev, [p.id]: "idle" }))
     }, 1200)
   }
@@ -249,16 +260,37 @@ export function ClubDirectory() {
   }
 
   function renderBodRow(p: MemberProfile) {
+    const state = actionState[p.id] ?? "idle"
+    const isDemoted = state === "done-demoted"
+
     return (
-      <div key={p.id} className="bg-white rounded-xl border border-gray-100 shadow-sm px-5 py-4 flex items-center gap-3">
-        <Avatar name={p.full_name} />
-        <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold text-gray-800 truncate">{p.full_name}</p>
-          <p className="text-xs text-gray-400 truncate">{p.email}</p>
+      <div key={p.id} className={`bg-white rounded-xl border shadow-sm px-5 py-4 flex items-center justify-between gap-4 transition-all ${isDemoted ? "border-orange-200" : "border-gray-100"}`}>
+        <div className="flex items-center gap-3 min-w-0">
+          <Avatar name={p.full_name} />
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-gray-800 truncate">{p.full_name}</p>
+            <p className="text-xs text-gray-400 truncate">{p.email}</p>
+          </div>
         </div>
-        <span className="text-xs font-semibold px-2.5 py-1 rounded-full border bg-purple-50 text-purple-700 border-purple-200 flex-shrink-0">
-          BOD
-        </span>
+        {isDemoted ? (
+          <span className="text-xs font-semibold text-orange-600 bg-orange-50 border border-orange-200 px-2.5 py-1 rounded-full flex-shrink-0">
+            Demoted to Member ✓
+          </span>
+        ) : (
+          <div className="flex items-center gap-2 flex-shrink-0">
+            <span className="text-xs font-semibold px-2.5 py-1 rounded-full border bg-purple-50 text-purple-700 border-purple-200">
+              BOD
+            </span>
+            <button
+              onClick={() => handleDemote(p)}
+              disabled={state === "demoting"}
+              className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border border-orange-200 text-orange-700 hover:bg-orange-600 hover:text-white hover:border-orange-600 disabled:opacity-50 transition-colors"
+            >
+              <ArrowDownCircle size={13} />
+              {state === "demoting" ? "Demoting…" : "Demote to Member"}
+            </button>
+          </div>
+        )}
       </div>
     )
   }

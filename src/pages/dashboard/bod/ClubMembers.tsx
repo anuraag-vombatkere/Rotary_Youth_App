@@ -1,5 +1,5 @@
-import { useState, useEffect } from "react"
-import { Shield, Users } from "lucide-react"
+import { useState, useEffect, useCallback } from "react"
+import { ChevronDown, Check, X, Users, Mail, Building2, Shield } from "lucide-react"
 import { supabase } from "@/lib/supabase"
 import { DashboardLayout } from "@/layouts/DashboardLayout"
 import { useAuth } from "@/context/AuthContext"
@@ -9,9 +9,22 @@ type MemberProfile = {
   full_name: string
   email: string
   role: "member" | "bod"
+  approved: boolean
+  clubs: { club_name: string; club_type: string } | null
 }
 
-type Tab = "members" | "bod"
+type Tab = "pending" | "members" | "bod"
+type ActionState = "idle" | "approving" | "denying" | "done-approved" | "done-denied"
+
+async function sendEmail(email: string, name: string, decision: "approved" | "denied") {
+  try {
+    await supabase.functions.invoke("send-approval-email", {
+      body: { email, name, decision, role: "member" },
+    })
+  } catch {
+    // non-blocking
+  }
+}
 
 function Avatar({ name }: { name: string }) {
   const initials = name.split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2)
@@ -27,43 +40,159 @@ export function BodClubMembers() {
   const [profiles, setProfiles] = useState<MemberProfile[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [activeTab, setActiveTab] = useState<Tab>("members")
+  const [activeTab, setActiveTab] = useState<Tab>("pending")
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({})
+  const [actionState, setActionState] = useState<Record<string, ActionState>>({})
 
-  useEffect(() => {
+  const load = useCallback(async () => {
     if (!profile?.club_id) return
-    supabase
+    const { data, error } = await supabase
       .from("profiles")
-      .select("id, full_name, email, role")
+      .select("id, full_name, email, role, approved, clubs!club_id(club_name, club_type)")
       .eq("club_id", profile.club_id)
-      .eq("approved", true)
       .in("role", ["member", "bod"])
       .order("full_name")
-      .then(({ data, error: err }) => {
-        if (err) setError(err.message)
-        else setProfiles((data ?? []) as MemberProfile[])
-        setLoading(false)
-      })
+
+    if (error) { setError(error.message); setLoading(false); return }
+    setProfiles((data ?? []) as MemberProfile[])
+    setLoading(false)
   }, [profile?.club_id])
 
-  const members = profiles.filter((p) => p.role === "member")
-  const bod = profiles.filter((p) => p.role === "bod")
+  useEffect(() => { load() }, [load])
 
-  const tabs: { id: Tab; label: string; count: number }[] = [
+  const pending = profiles.filter((p) => !p.approved && p.role === "member")
+  const members = profiles.filter((p) => p.approved && p.role === "member")
+  const bod = profiles.filter((p) => p.approved && p.role === "bod")
+
+  function toggleExpand(id: string) {
+    setExpanded((prev) => ({ ...prev, [id]: !prev[id] }))
+  }
+
+  async function handleApprove(m: MemberProfile) {
+    setActionState((prev) => ({ ...prev, [m.id]: "approving" }))
+    const { error } = await supabase.from("profiles").update({ approved: true }).eq("id", m.id)
+    if (error) { setError(error.message); setActionState((prev) => ({ ...prev, [m.id]: "idle" })); return }
+    await sendEmail(m.email, m.full_name, "approved")
+    setActionState((prev) => ({ ...prev, [m.id]: "done-approved" }))
+    setTimeout(() => {
+      setProfiles((prev) => prev.map((x) => x.id === m.id ? { ...x, approved: true } : x))
+      setActionState((prev) => ({ ...prev, [m.id]: "idle" }))
+    }, 1200)
+  }
+
+  async function handleDeny(m: MemberProfile) {
+    setActionState((prev) => ({ ...prev, [m.id]: "denying" }))
+    const { error } = await supabase.from("profiles").delete().eq("id", m.id)
+    if (error) { setError(error.message); setActionState((prev) => ({ ...prev, [m.id]: "idle" })); return }
+    await sendEmail(m.email, m.full_name, "denied")
+    setActionState((prev) => ({ ...prev, [m.id]: "done-denied" }))
+    setTimeout(() => {
+      setProfiles((prev) => prev.filter((x) => x.id !== m.id))
+      setActionState((prev) => ({ ...prev, [m.id]: "idle" }))
+    }, 1200)
+  }
+
+  const tabs: { id: Tab; label: string; count?: number }[] = [
+    { id: "pending", label: "Pending", count: pending.length },
     { id: "members", label: "Members", count: members.length },
     { id: "bod", label: "BOD", count: bod.length },
   ]
 
-  function renderRow(p: MemberProfile) {
-    const isBod = p.role === "bod"
+  function renderPendingCard(m: MemberProfile) {
+    const isOpen = !!expanded[m.id]
+    const state = actionState[m.id] ?? "idle"
+    const isActing = state === "approving" || state === "denying"
+    const isDoneApproved = state === "done-approved"
+    const isDoneDenied = state === "done-denied"
+    const memberTypeLabel = m.clubs?.club_type === "Rotaract" ? "Rotaractor" : "Interactor"
+
     return (
       <div
-        key={p.id}
+        key={m.id}
+        className={`bg-white rounded-xl border shadow-sm overflow-hidden transition-all ${
+          isDoneApproved ? "border-green-200" : isDoneDenied ? "border-red-200" : "border-gray-100"
+        }`}
+      >
+        <button
+          onClick={() => toggleExpand(m.id)}
+          className="w-full px-5 py-4 flex items-center justify-between gap-4 text-left hover:bg-gray-50 transition-colors"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <Avatar name={m.full_name} />
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-gray-800 truncate">{m.full_name}</p>
+              <p className="text-xs text-gray-400 truncate">{m.email}</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 flex-shrink-0">
+            {isDoneApproved && <span className="text-xs font-semibold text-green-600 bg-green-50 border border-green-200 px-2.5 py-1 rounded-full">Approved ✓</span>}
+            {isDoneDenied && <span className="text-xs font-semibold text-red-600 bg-red-50 border border-red-200 px-2.5 py-1 rounded-full">Denied</span>}
+            {!isDoneApproved && !isDoneDenied && (
+              <span className="text-xs font-semibold px-2.5 py-1 rounded-full border bg-blue-50 text-blue-700 border-blue-200">
+                {memberTypeLabel}
+              </span>
+            )}
+            <ChevronDown size={15} className={`text-gray-400 transition-transform ${isOpen ? "rotate-180" : ""}`} />
+          </div>
+        </button>
+
+        {isOpen && (
+          <div className="border-t border-gray-100 px-5 py-4 space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="flex items-start gap-2.5">
+                <Mail size={14} className="text-gray-400 mt-0.5 flex-shrink-0" />
+                <div>
+                  <p className="text-[10px] text-gray-400 uppercase tracking-wide font-medium mb-0.5">Email</p>
+                  <p className="text-sm text-gray-700">{m.email}</p>
+                </div>
+              </div>
+              <div className="flex items-start gap-2.5">
+                <Building2 size={14} className="text-gray-400 mt-0.5 flex-shrink-0" />
+                <div>
+                  <p className="text-[10px] text-gray-400 uppercase tracking-wide font-medium mb-0.5">Club</p>
+                  <p className="text-sm text-gray-700">{m.clubs?.club_name ?? "—"}</p>
+                </div>
+              </div>
+            </div>
+
+            {!isDoneApproved && !isDoneDenied && (
+              <div className="flex items-center gap-3 pt-1 border-t border-gray-100">
+                <button
+                  onClick={() => handleApprove(m)}
+                  disabled={isActing}
+                  className="inline-flex items-center gap-1.5 text-sm font-semibold px-5 py-2 rounded-lg bg-green-600 text-white hover:bg-green-700 disabled:opacity-50 transition-colors"
+                >
+                  <Check size={14} />
+                  {state === "approving" ? "Approving…" : "Approve"}
+                </button>
+                <button
+                  onClick={() => handleDeny(m)}
+                  disabled={isActing}
+                  className="inline-flex items-center gap-1.5 text-sm font-semibold px-5 py-2 rounded-lg border border-red-200 text-red-600 hover:bg-red-600 hover:text-white disabled:opacity-50 transition-colors"
+                >
+                  <X size={14} />
+                  {state === "denying" ? "Denying…" : "Deny"}
+                </button>
+                <p className="text-xs text-gray-400 ml-auto">Deny removes this account.</p>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    )
+  }
+
+  function renderMemberRow(m: MemberProfile) {
+    const isBod = m.role === "bod"
+    return (
+      <div
+        key={m.id}
         className="bg-white rounded-xl border border-gray-100 shadow-sm px-5 py-4 flex items-center gap-3"
       >
-        <Avatar name={p.full_name} />
+        <Avatar name={m.full_name} />
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold text-gray-800 truncate">{p.full_name}</p>
-          <p className="text-xs text-gray-400 truncate">{p.email}</p>
+          <p className="text-sm font-semibold text-gray-800 truncate">{m.full_name}</p>
+          <p className="text-xs text-gray-400 truncate">{m.email}</p>
         </div>
         <div className="flex items-center gap-1.5 flex-shrink-0">
           <span className="text-xs font-semibold px-2.5 py-1 rounded-full border bg-blue-50 text-blue-700 border-blue-200">
@@ -82,7 +211,7 @@ export function BodClubMembers() {
       <div className="p-6 max-w-3xl mx-auto space-y-6">
         <div>
           <h1 className="text-2xl font-bold text-[#17458f]">Club Members</h1>
-          <p className="text-sm text-gray-500 mt-1">All approved members and BOD in your club</p>
+          <p className="text-sm text-gray-500 mt-1">Manage interactor sign-ups and view your club's members</p>
         </div>
 
         {error && (
@@ -101,14 +230,12 @@ export function BodClubMembers() {
               }`}
             >
               {tab.label}
-              {tab.count > 0 && (
-                <span
-                  className={`text-xs font-bold px-1.5 py-0.5 rounded-full ${
-                    activeTab === tab.id
-                      ? "bg-[#17458f]/10 text-[#17458f]"
-                      : "bg-gray-300 text-gray-600"
-                  }`}
-                >
+              {tab.count !== undefined && tab.count > 0 && (
+                <span className={`text-xs font-bold px-1.5 py-0.5 rounded-full ${
+                  activeTab === tab.id
+                    ? tab.id === "pending" ? "bg-[#f7a81b] text-[#17458f]" : "bg-[#17458f]/10 text-[#17458f]"
+                    : "bg-gray-300 text-gray-600"
+                }`}>
                   {tab.count}
                 </span>
               )}
@@ -124,19 +251,29 @@ export function BodClubMembers() {
           </div>
         ) : (
           <>
+            {activeTab === "pending" && (
+              <div className="space-y-2">
+                {pending.length === 0 ? (
+                  <div className="text-center py-16 bg-white rounded-xl border border-gray-100 shadow-sm">
+                    <div className="w-12 h-12 rounded-full bg-green-50 flex items-center justify-center mx-auto mb-3">
+                      <Check size={22} className="text-green-500" />
+                    </div>
+                    <p className="font-semibold text-gray-700">No pending requests</p>
+                    <p className="text-sm text-gray-400 mt-1">All sign-ups have been reviewed</p>
+                  </div>
+                ) : pending.map(renderPendingCard)}
+              </div>
+            )}
+
             {activeTab === "members" && (
               <div className="space-y-2">
                 {members.length === 0 ? (
                   <div className="text-center py-16 bg-white rounded-xl border border-gray-100 shadow-sm">
                     <Users size={28} className="text-gray-300 mx-auto mb-3" />
                     <p className="font-semibold text-gray-700">No approved members yet</p>
-                    <p className="text-sm text-gray-400 mt-1">
-                      Pending sign-ups appear in Pending Members
-                    </p>
+                    <p className="text-sm text-gray-400 mt-1">Pending sign-ups appear in the Pending tab</p>
                   </div>
-                ) : (
-                  members.map(renderRow)
-                )}
+                ) : members.map(renderMemberRow)}
               </div>
             )}
 
@@ -147,9 +284,7 @@ export function BodClubMembers() {
                     <Shield size={28} className="text-gray-300 mx-auto mb-3" />
                     <p className="font-semibold text-gray-700">No BOD members found</p>
                   </div>
-                ) : (
-                  bod.map(renderRow)
-                )}
+                ) : bod.map(renderMemberRow)}
               </div>
             )}
           </>
