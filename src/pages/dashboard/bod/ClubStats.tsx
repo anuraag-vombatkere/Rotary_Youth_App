@@ -38,13 +38,16 @@ export function ClubStats() {
     const clubId = profile.club_id
 
     async function load() {
+      // Fetch members and hosted events in parallel
       const [membersRes, eventsRes] = await Promise.all([
+        // Get all approved members/BOD in this club (with names for top-members list)
         supabase
           .from("profiles")
-          .select("id", { count: "exact", head: true })
+          .select("id, full_name", { count: "exact" })
           .eq("club_id", clubId)
           .eq("approved", true)
           .in("role", ["member", "bod"]),
+        // Events hosted by this club — used for event count + recent events panel only
         supabase
           .from("events")
           .select("id, title, event_date, hours_allocated")
@@ -52,31 +55,41 @@ export function ClubStats() {
           .order("event_date", { ascending: false }),
       ])
 
-      const events = eventsRes.data ?? []
+      const members: { id: string; full_name: string }[] = membersRes.data ?? []
+      const events: { id: string; title: string; event_date: string; hours_allocated: number | null }[] = eventsRes.data ?? []
+
       setMemberCount(membersRes.count ?? 0)
       setEventCount(events.length)
       setRecentEvents(events.slice(0, 5) as RecentEvent[])
 
-      if (events.length > 0) {
-        const eventIds = events.map((e) => e.id)
+      // Hours are attributed to the volunteer's club, not the hosting club.
+      // Query registrations by member IDs so cross-club attendance counts correctly.
+      if (members.length > 0) {
+        const memberIds = members.map((m: { id: string; full_name: string }) => m.id)
+
         const { data: regs } = await supabase
           .from("registrations")
-          .select("volunteer_id, hours_clocked, status, profiles(id, full_name)")
-          .in("event_id", eventIds)
+          .select("volunteer_id, hours_clocked")
+          .in("volunteer_id", memberIds)
           .eq("status", "attended")
           .not("hours_clocked", "is", null)
 
-        const rows = regs ?? []
-        const hoursSum = rows.reduce((s, r) => s + (r.hours_clocked ?? 0), 0)
+        const rows: { volunteer_id: string; hours_clocked: number | null }[] = regs ?? []
+        const hoursSum = rows.reduce((s: number, r) => s + (r.hours_clocked ?? 0), 0)
         setTotalHours(hoursSum)
+
+        // Build a name lookup from the members list we already fetched
+        const nameMap: Record<string, string> = {}
+        for (const m of members) nameMap[m.id] = m.full_name
 
         const byMember: Record<string, TopMember> = {}
         for (const r of rows) {
-          const p = r.profiles as { id: string; full_name: string } | null
-          if (!p) continue
-          if (!byMember[p.id]) byMember[p.id] = { id: p.id, full_name: p.full_name, hours: 0, attended: 0 }
-          byMember[p.id].hours += r.hours_clocked ?? 0
-          byMember[p.id].attended += 1
+          const id = r.volunteer_id
+          const name = nameMap[id]
+          if (!name) continue
+          if (!byMember[id]) byMember[id] = { id, full_name: name, hours: 0, attended: 0 }
+          byMember[id].hours += r.hours_clocked ?? 0
+          byMember[id].attended += 1
         }
         const sorted = Object.values(byMember).sort((a, b) => b.hours - a.hours).slice(0, 5)
         setTopMembers(sorted)
@@ -98,12 +111,12 @@ export function ClubStats() {
 
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           <StatCard label="Members" value={memberCount} sublabel="Approved" icon={Users} />
-          <StatCard label="Events" value={eventCount} sublabel="All time" icon={Calendar} />
-          <StatCard label="Total Hours" value={totalHours} sublabel="Confirmed" icon={Clock} />
+          <StatCard label="Events Hosted" value={eventCount} sublabel="All time" icon={Calendar} />
+          <StatCard label="Total Hours" value={totalHours} sublabel="By your members" icon={Clock} />
           <StatCard
-            label="Avg Hours / Event"
-            value={eventCount > 0 ? Math.round(totalHours / eventCount) : 0}
-            sublabel="Per event"
+            label="Avg Hours / Member"
+            value={memberCount > 0 ? Math.round(totalHours / memberCount) : 0}
+            sublabel="Per member"
             icon={TrendingUp}
           />
         </div>
@@ -139,17 +152,17 @@ export function ClubStats() {
             )}
           </div>
 
-          {/* Recent events */}
+          {/* Recent hosted events */}
           <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
             <div className="px-5 py-4 border-b border-gray-100">
-              <h2 className="text-sm font-semibold text-gray-700">Recent Events</h2>
+              <h2 className="text-sm font-semibold text-gray-700">Recent Hosted Events</h2>
             </div>
             {loading ? (
               <div className="p-4 space-y-2">
                 {[1, 2, 3].map((i) => <div key={i} className="h-10 bg-gray-100 rounded animate-pulse" />)}
               </div>
             ) : recentEvents.length === 0 ? (
-              <div className="px-5 py-10 text-center text-sm text-gray-400">No events created yet</div>
+              <div className="px-5 py-10 text-center text-sm text-gray-400">No events hosted yet</div>
             ) : (
               <ul className="divide-y divide-gray-50">
                 {recentEvents.map((ev) => (

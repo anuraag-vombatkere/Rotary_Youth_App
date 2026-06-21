@@ -105,7 +105,7 @@ export default function App() {
           <Route
             path="/dashboard/coordinator-queue/:eventId"
             element={
-              <ProtectedRoute allowedRoles={["member", "bod"]}>
+              <ProtectedRoute allowedRoles={["bod", "coordinator"]}>
                 <CoordinatorQueue />
               </ProtectedRoute>
             }
@@ -195,7 +195,7 @@ export default function App() {
           <Route
             path="/dashboard/coordinator/edit-event/:eventId"
             element={
-              <ProtectedRoute allowedRoles={["coordinator", "member"]}>
+              <ProtectedRoute allowedRoles={["coordinator"]}>
                 <EditEvent />
               </ProtectedRoute>
             }

@@ -52,7 +52,7 @@ export function BodDashboard() {
           {[
             { label: "Create Event", description: "Schedule a new event for your club", to: "/dashboard/bod/create-event", icon: PlusCircle },
             { label: "Manage Events", description: "View, edit, or cancel club events", to: "/dashboard/bod/events", icon: Calendar },
-            { label: "Pending Members", description: "Approve or deny new interactor sign-ups", to: "/dashboard/bod/pending-members", icon: UserCheck },
+            { label: "Club Members", description: "Approve sign-ups and view all members in your club", to: "/dashboard/bod/club-members", icon: UserCheck },
             { label: "Club Stats", description: "Hours, attendance, and member breakdown", to: "/dashboard/bod/stats", icon: BarChart2 },
           ].map(({ label, description, to, icon: Icon }) => (
             <Link
