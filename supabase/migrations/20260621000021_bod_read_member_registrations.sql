@@ -1,16 +1,19 @@
+-- Helper that looks up club_id for any user bypassing RLS (avoids cross-table RLS recursion)
+CREATE OR REPLACE FUNCTION public.get_club_id_for_user(user_id uuid)
+RETURNS uuid
+LANGUAGE sql SECURITY DEFINER SET search_path = '' STABLE
+AS $$
+  SELECT club_id FROM public.profiles WHERE id = user_id;
+$$;
+
 -- Allow BOD to read registrations where the volunteer belongs to their club.
--- This is required for ClubStats to correctly attribute hours to the volunteer's
--- club rather than the hosting club — a BOD member querying their club's member
--- hours may need to read registrations for events hosted by OTHER clubs.
-create policy "registrations: bod read own club members"
-  on public.registrations for select
-  to authenticated
-  using (
+-- Uses get_club_id_for_user() (SECURITY DEFINER) instead of a direct profiles subquery
+-- to avoid the cycle: profiles RLS → registrations → profiles RLS → ∞
+CREATE POLICY "registrations: bod read own club members"
+  ON public.registrations FOR SELECT
+  TO authenticated
+  USING (
     public.is_approved()
-    and public.get_my_role() = 'bod'
-    and exists (
-      select 1 from public.profiles p
-      where p.id = public.registrations.volunteer_id
-        and p.club_id = public.get_my_club_id()
-    )
+    AND public.get_my_role() = 'bod'
+    AND public.get_club_id_for_user(volunteer_id) = public.get_my_club_id()
   );

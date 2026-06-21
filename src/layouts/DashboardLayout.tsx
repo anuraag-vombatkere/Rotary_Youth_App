@@ -132,7 +132,7 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
         {/* Logo */}
         <div className="px-5 pt-5 pb-3">
           <div className="flex items-center gap-3">
-            <img src="/rotary-logo.webp" alt="Rotary" className="w-9 h-9 object-contain flex-shrink-0" />
+            <img src="/rotary-logo.png" alt="Rotary" className="w-9 h-9 object-contain flex-shrink-0" />
             <div>
               <div className="text-white font-bold text-sm leading-tight">Rotary Youth App</div>
               <div className="text-[#f7a81b] text-[10px] font-semibold uppercase tracking-widest">ICC Singapore</div>
@@ -211,7 +211,7 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
         {/* Mobile top bar */}
         <header className="lg:hidden flex items-center justify-between px-4 py-3 bg-[#17458f]">
           <div className="flex items-center gap-2.5">
-            <img src="/rotary-logo.webp" alt="Rotary" className="w-7 h-7 object-contain" />
+            <img src="/rotary-logo.png" alt="Rotary" className="w-7 h-7 object-contain" />
             <span className="text-white font-bold text-sm">Rotary Youth App</span>
           </div>
           <div className="flex items-center gap-3">

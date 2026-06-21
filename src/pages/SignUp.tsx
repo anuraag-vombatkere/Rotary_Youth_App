@@ -229,7 +229,7 @@ export function SignUp() {
       <div className="absolute -bottom-32 -left-20 w-96 h-96 rounded-full bg-white/5" />
       <div className="absolute top-1/2 right-0 w-48 h-48 rounded-full bg-[#f7a81b]/10 translate-x-1/2 -translate-y-1/2" />
       <div className="relative z-10 text-center max-w-xs">
-        <img src="/rotary-logo.webp" alt="Rotary International" className="w-24 h-24 mx-auto mb-6 object-contain" />
+        <img src="/rotary-logo.png" alt="Rotary International" className="w-24 h-24 mx-auto mb-6 object-contain" />
         <h1 className="text-3xl font-bold text-white mb-1 tracking-tight">Rotary Youth App</h1>
         <p className="text-[#f7a81b] font-semibold text-sm uppercase tracking-widest mb-6">ICC Singapore</p>
       </div>
@@ -238,7 +238,7 @@ export function SignUp() {
 
   const mobileHeader = (
     <div className="flex lg:hidden flex-col items-center mb-8">
-      <img src="/rotary-logo.webp" alt="Rotary International" className="w-14 h-14 mb-3 object-contain" />
+      <img src="/rotary-logo.png" alt="Rotary International" className="w-14 h-14 mb-3 object-contain" />
       <h1 className="text-xl font-bold text-[#17458f]">Rotary Youth App</h1>
     </div>
   )

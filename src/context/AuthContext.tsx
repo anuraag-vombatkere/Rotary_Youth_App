@@ -19,11 +19,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true)
 
   async function fetchProfile(userId: string) {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("profiles")
       .select("*, clubs!club_id(club_type)")
       .eq("id", userId)
       .single()
+    if (error) {
+      console.error("[AuthContext] fetchProfile error:", error.code, error.message, error.details)
+    }
     if (data) {
       const { clubs, ...rest } = data as typeof data & { clubs: { club_type: string } | null }
       setProfile({ ...rest, club_type: clubs?.club_type ?? null } as Profile)
