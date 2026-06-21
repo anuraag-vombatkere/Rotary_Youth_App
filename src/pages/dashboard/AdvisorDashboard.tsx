@@ -7,6 +7,7 @@ import { supabase, isSupabaseConfigured } from "@/lib/supabase"
 
 interface DashStats {
   clubName: string
+  clubType: string
   memberCount: number
   pendingBod: number
   activeEvents: number
@@ -18,6 +19,7 @@ export function AdvisorDashboard() {
   const [loading, setLoading] = useState(true)
   const [stats, setStats] = useState<DashStats>({
     clubName: "",
+    clubType: "",
     memberCount: 0,
     pendingBod: 0,
     activeEvents: 0,
@@ -31,7 +33,7 @@ export function AdvisorDashboard() {
       setLoading(true)
 
       const [clubRes, profilesRes, eventsRes, registrationsRes] = await Promise.all([
-        supabase.from("clubs").select("club_name").eq("id", profile!.club_id).single(),
+        supabase.from("clubs").select("club_name, club_type").eq("id", profile!.club_id).single(),
         supabase.from("profiles").select("id, role, approved").eq("club_id", profile!.club_id),
         supabase.from("events").select("id").eq("host_club_id", profile!.club_id),
         supabase
@@ -48,6 +50,7 @@ export function AdvisorDashboard() {
 
       setStats({
         clubName: clubRes.data?.club_name ?? "",
+        clubType: clubRes.data?.club_type ?? "",
         memberCount: clubProfiles.filter((p) => (p.role === "member" || p.role === "bod") && p.approved).length,
         pendingBod: clubProfiles.filter((p) => p.role === "bod" && !p.approved).length,
         activeEvents: clubEventIds.size,
@@ -83,7 +86,12 @@ export function AdvisorDashboard() {
 
         {/* Stats */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <StatCard label="Club Members" value={fmt(stats.memberCount)} sublabel="Approved interactors" icon={Users} />
+          <StatCard
+            label="Club Members"
+            value={fmt(stats.memberCount)}
+            sublabel={`Approved ${stats.clubType === "Rotaract" ? "rotaractors" : stats.clubType === "Rotary" ? "rotarians" : "interactors"}`}
+            icon={Users}
+          />
           <StatCard label="Club Events" value={fmt(stats.activeEvents)} sublabel="All time" icon={Calendar} />
           <StatCard label="Pending BOD" value={fmt(stats.pendingBod)} sublabel="Awaiting your review" icon={UserCheck} />
           <StatCard label="Hours Logged" value={fmt(stats.totalHours)} sublabel="Your club" icon={Clock} />

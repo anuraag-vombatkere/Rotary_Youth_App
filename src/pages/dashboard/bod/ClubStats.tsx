@@ -43,7 +43,8 @@ export function ClubStats() {
           .from("profiles")
           .select("id", { count: "exact", head: true })
           .eq("club_id", clubId)
-          .eq("approved", true),
+          .eq("approved", true)
+          .in("role", ["member", "bod"]),
         supabase
           .from("events")
           .select("id, title, event_date, hours_allocated")
