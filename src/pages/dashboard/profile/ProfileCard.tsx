@@ -21,7 +21,8 @@ export function ProfileCard() {
   const [pwMsg, setPwMsg] = useState<{ type: "success" | "error"; text: string } | null>(null)
 
   const [deleteConfirm, setDeleteConfirm] = useState(false)
-  const [deleteInput, setDeleteInput] = useState("")
+  const [deletePassword, setDeletePassword] = useState("")
+  const [showDeletePw, setShowDeletePw] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState<string | null>(null)
 
@@ -88,6 +89,17 @@ export function ProfileCard() {
     if (!profile) return
     setDeleting(true)
     setDeleteError(null)
+
+    const { error: authError } = await supabase.auth.signInWithPassword({
+      email: profile.email,
+      password: deletePassword,
+    })
+    if (authError) {
+      setDeleteError("Incorrect password. Please try again.")
+      setDeleting(false)
+      return
+    }
+
     const { error } = await supabase.functions.invoke("delete-account")
     if (error) { setDeleteError(error.message); setDeleting(false); return }
     await signOut()
@@ -250,30 +262,38 @@ export function ProfileCard() {
           </button>
         ) : (
           <div className="space-y-3">
-            <p className="text-xs text-gray-600">
-              Type <span className="font-mono font-semibold text-gray-800">DELETE</span> to confirm.
-            </p>
-            <input
-              type="text"
-              value={deleteInput}
-              onChange={(e) => setDeleteInput(e.target.value)}
-              placeholder="DELETE"
-              className="w-full px-3 py-2 text-sm border border-red-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-300 focus:border-red-400"
-            />
+            <p className="text-xs text-gray-600">Enter your password to confirm account deletion.</p>
+            <div className="relative">
+              <Key size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+              <input
+                type={showDeletePw ? "text" : "password"}
+                value={deletePassword}
+                onChange={(e) => setDeletePassword(e.target.value)}
+                placeholder="Your password"
+                className="w-full pl-9 pr-10 py-2.5 text-sm border border-red-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-300 focus:border-red-400"
+              />
+              <button
+                type="button"
+                onClick={() => setShowDeletePw((v) => !v)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+              >
+                {showDeletePw ? <EyeOff size={15} /> : <Eye size={15} />}
+              </button>
+            </div>
             {deleteError && (
               <p className="text-xs font-medium text-red-600">{deleteError}</p>
             )}
             <div className="flex gap-2">
               <button
                 onClick={handleDeleteAccount}
-                disabled={deleteInput !== "DELETE" || deleting}
+                disabled={!deletePassword || deleting}
                 className="inline-flex items-center gap-1.5 text-sm font-semibold px-4 py-2 rounded-lg bg-red-600 text-white hover:bg-red-700 disabled:opacity-40 transition-colors"
               >
                 <Trash2 size={14} />
                 {deleting ? "Deleting…" : "Confirm delete"}
               </button>
               <button
-                onClick={() => { setDeleteConfirm(false); setDeleteInput(""); setDeleteError(null) }}
+                onClick={() => { setDeleteConfirm(false); setDeletePassword(""); setDeleteError(null) }}
                 disabled={deleting}
                 className="text-sm px-4 py-2 rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 transition-colors"
               >
