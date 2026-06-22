@@ -143,17 +143,20 @@ export function EditEvent() {
     setIsSubmitting(true)
     setSubmitError(null)
 
-    const updatePayload = {
+    const updatePayload: Record<string, unknown> = {
       title: values.title,
       description: values.description,
       event_date: new Date(values.event_date).toISOString(),
-      coordinator_id: values.coordinator_id || null,
       is_public: values.is_public,
       hours_allocated: values.hours_allocated,
       registration_open: values.registration_open,
       registration_deadline: values.registration_deadline
         ? new Date(values.registration_deadline).toISOString()
         : null,
+    }
+
+    if (isBod) {
+      updatePayload.coordinator_id = values.coordinator_id || null
     }
 
     // BOD matches on host_club_id; coordinator matches on coordinator_id
