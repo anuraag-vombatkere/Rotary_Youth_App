@@ -26,6 +26,13 @@ const schema = z
   })
   .refine(
     (d) => {
+      if (!d.registration_deadline) return true
+      return new Date(d.registration_deadline) > new Date()
+    },
+    { message: "Registration deadline must be in the future", path: ["registration_deadline"] }
+  )
+  .refine(
+    (d) => {
       if (!d.registration_deadline || !d.event_date) return true
       return new Date(d.registration_deadline) < new Date(d.event_date)
     },
@@ -33,7 +40,7 @@ const schema = z
   )
 
 type FormValues = z.infer<typeof schema>
-type Coordinator = { id: string; full_name: string }
+type Coordinator = { id: string; full_name: string; role: string }
 
 export function CreateEvent() {
   const { profile } = useAuth()
@@ -66,9 +73,9 @@ export function CreateEvent() {
     async function fetchMembers() {
       const result = await supabase
         .from("profiles")
-        .select("id, full_name")
+        .select("id, full_name, role")
         .eq("club_id", profile!.club_id)
-        .eq("role", "member")
+        .in("role", ["member", "bod"])
         .eq("approved", true)
         .order("full_name")
       setCoordinators((result.data ?? []) as Coordinator[])
@@ -195,19 +202,26 @@ export function CreateEvent() {
                   placeholder={
                     coordinators.length === 0
                       ? "No members in your club yet"
-                      : "Assign a member as coordinator…"
+                      : "Assign a coordinator…"
                   }
                 />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="__none__">No coordinator</SelectItem>
                 {coordinators.map((c) => (
-                  <SelectItem key={c.id} value={c.id}>{c.full_name}</SelectItem>
+                  <SelectItem key={c.id} value={c.id}>
+                    <span className="flex items-center gap-2">
+                      {c.full_name}
+                      {c.role === "bod" && (
+                        <span className="text-xs font-semibold px-1.5 py-0.5 rounded bg-[#17458f] text-white leading-none">BOD</span>
+                      )}
+                    </span>
+                  </SelectItem>
                 ))}
               </SelectContent>
             </Select>
             {coordinators.length === 0 && (
-              <p className="text-xs text-gray-400">No approved members found in your club yet.</p>
+              <p className="text-xs text-gray-400">No approved members or BOD found in your club yet.</p>
             )}
           </div>
 
