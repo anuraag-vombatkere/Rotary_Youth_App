@@ -162,6 +162,21 @@ export function CoordinatorQueue() {
     setActionError(null)
     const { error } = await supabase.from("registrations").update({ status: "approved" }).eq("id", regId)
     if (error) { setActionError(error.message); return }
+
+    const reg = registrations.find((r) => r.id === regId)
+    if (reg?.profiles && event) {
+      supabase.functions.invoke("send-approval-email", {
+        body: {
+          email: reg.profiles.email,
+          name: reg.profiles.full_name,
+          decision: "registration_confirmed",
+          role: reg.profiles.role,
+          event_title: event.title,
+          event_date: event.event_date,
+        },
+      })
+    }
+
     setRegistrations((prev) => prev.map((r) => r.id === regId ? { ...r, status: "approved" } : r))
   }
 

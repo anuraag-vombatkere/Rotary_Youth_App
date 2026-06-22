@@ -98,6 +98,37 @@ function buildPromotedEmail(name: string) {
   }
 }
 
+function buildRegistrationConfirmedEmail(name: string, eventTitle: string, eventDate: string) {
+  const formatted = new Date(eventDate).toLocaleDateString("en-SG", {
+    weekday: "long", day: "numeric", month: "long", year: "numeric",
+  })
+  const time = new Date(eventDate).toLocaleTimeString("en-SG", { hour: "2-digit", minute: "2-digit" })
+  return {
+    subject: `Registration confirmed — ${eventTitle}`,
+    html: `
+      <div style="font-family:sans-serif;max-width:520px;margin:0 auto;padding:32px 24px">
+        <img src="https://ryapp.org/rotary-logo.webp" alt="Rotary" width="48" style="margin-bottom:16px"/>
+        <h2 style="color:#17458f;margin:0 0 8px">Registration Confirmed!</h2>
+        <p style="color:#374151;margin:0 0 16px">Hi ${name},</p>
+        <p style="color:#374151;margin:0 0 16px">
+          Your registration for <strong>${eventTitle}</strong> has been confirmed.
+        </p>
+        <div style="background:#f0f7ff;border-left:4px solid #17458f;padding:12px 16px;border-radius:4px;margin:0 0 20px">
+          <p style="color:#17458f;font-weight:600;margin:0 0 4px">${eventTitle}</p>
+          <p style="color:#374151;font-size:14px;margin:0">${formatted} &middot; ${time}</p>
+        </div>
+        <p style="color:#374151;margin:0 0 24px">
+          We look forward to seeing you there! If you are unable to attend due to an emergency,
+          please contact the project coordinator as soon as possible.
+        </p>
+        <p style="color:#9ca3af;font-size:13px;margin:0">
+          Rotary Youth App — ICC Singapore
+        </p>
+      </div>
+    `,
+  }
+}
+
 function buildDeniedEmail(name: string, role: string) {
   const roleLabel = ROLE_LABELS[role] ?? role
   return {
@@ -140,7 +171,14 @@ serve(async (req) => {
     })
   }
 
-  let body: { email: string; name: string; decision: "approved" | "denied" | "promoted" | "welcome"; role: string }
+  let body: {
+    email: string
+    name: string
+    decision: "approved" | "denied" | "promoted" | "welcome" | "registration_confirmed"
+    role: string
+    event_title?: string
+    event_date?: string
+  }
   try {
     body = await req.json()
   } catch {
@@ -150,8 +188,8 @@ serve(async (req) => {
     })
   }
 
-  const { email, name, decision, role } = body
-  if (!email || !name || !decision || !role) {
+  const { email, name, decision, role, event_title, event_date } = body
+  if (!email || !name || !decision) {
     return new Response(JSON.stringify({ error: "Missing required fields" }), {
       status: 400,
       headers: { "Content-Type": "application/json" },
@@ -159,7 +197,9 @@ serve(async (req) => {
   }
 
   const { subject, html } =
-    decision === "welcome"
+    decision === "registration_confirmed"
+      ? buildRegistrationConfirmedEmail(name, event_title ?? "the event", event_date ?? "")
+      : decision === "welcome"
       ? buildWelcomeEmail(name, role)
       : decision === "promoted"
       ? buildPromotedEmail(name)

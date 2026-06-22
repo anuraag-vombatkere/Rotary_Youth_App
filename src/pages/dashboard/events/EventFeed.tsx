@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react"
 import { useNavigate } from "react-router-dom"
-import { Calendar, Clock, ClipboardList, Pencil, Search, Trash2, User } from "lucide-react"
+import { Calendar, Clock, ClipboardList, Mail, Pencil, Search, Trash2, User } from "lucide-react"
 import { supabase } from "@/lib/supabase"
 import { DashboardLayout } from "@/layouts/DashboardLayout"
 import { Input } from "@/components/ui/input"
@@ -60,17 +60,21 @@ function EventCardSkeleton() {
 function EventCard({
   event,
   myRegistrationStatus,
+  myRegistrationId,
   registrationEffectivelyOpen,
   onDelete,
   onToggleReg,
   onRegister,
+  onCancel,
 }: {
   event: EventRow
   myRegistrationStatus: RegistrationStatus | null
+  myRegistrationId: string | null
   registrationEffectivelyOpen: boolean
   onDelete: (id: string) => void
   onToggleReg: (id: string, open: boolean) => void
-  onRegister: (id: string) => void
+  onRegister: (eventId: string, registrationId: string) => void
+  onCancel: (eventId: string) => void
 }) {
   const { profile } = useAuth()
   const navigate = useNavigate()
@@ -78,6 +82,7 @@ function EventCard({
   const [isDeleting, setIsDeleting] = useState(false)
   const [isTogglingReg, setIsTogglingReg] = useState(false)
   const [isRegistering, setIsRegistering] = useState(false)
+  const [isCancelling, setIsCancelling] = useState(false)
 
   const isPast = new Date(event.event_date) < new Date()
   const canManage = profile?.role === "bod" && profile?.club_id === event.host_club_id
@@ -108,13 +113,21 @@ function EventCard({
   async function handleRegister() {
     if (!profile) return
     setIsRegistering(true)
-    const { error } = await supabase.from("registrations").insert({
-      event_id: event.id,
-      volunteer_id: profile.id,
-      status: "pending",
-    })
+    const { data, error } = await supabase
+      .from("registrations")
+      .insert({ event_id: event.id, volunteer_id: profile.id, status: "pending" })
+      .select("id")
+      .single()
     setIsRegistering(false)
-    if (!error) onRegister(event.id)
+    if (!error && data) onRegister(event.id, data.id)
+  }
+
+  async function handleCancel() {
+    if (!myRegistrationId) return
+    setIsCancelling(true)
+    const { error } = await supabase.from("registrations").delete().eq("id", myRegistrationId)
+    setIsCancelling(false)
+    if (!error) onCancel(event.id)
   }
 
   return (
@@ -290,8 +303,8 @@ function EventCard({
           </div>
         ) : (profile?.role === "member" || profile?.role === "bod") ? (
           /* Member / BOD registration row */
-          <div className="flex justify-end">
-            {!registrationEffectivelyOpen ? (
+          <div className="flex flex-col items-end gap-1.5">
+            {!registrationEffectivelyOpen && myRegistrationStatus === null ? (
               <span className="text-xs text-gray-400 font-medium px-3 py-1.5">
                 Registration closed
               </span>
@@ -304,13 +317,41 @@ function EventCard({
                 {isRegistering ? "Registering…" : "Register"}
               </button>
             ) : myRegistrationStatus === "pending" ? (
-              <span className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-amber-50 text-amber-600 border border-amber-200">
-                Pending approval ⏳
-              </span>
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-amber-50 text-amber-600 border border-amber-200">
+                  Pending approval ⏳
+                </span>
+                <button
+                  onClick={handleCancel}
+                  disabled={isCancelling}
+                  className="text-xs font-medium text-gray-400 hover:text-red-500 disabled:opacity-50 transition-colors underline underline-offset-2"
+                >
+                  {isCancelling ? "Cancelling…" : "Cancel"}
+                </button>
+              </div>
             ) : myRegistrationStatus === "approved" ? (
-              <span className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-green-50 text-green-700 border border-green-200">
-                Registered ✓
-              </span>
+              <div className="flex flex-col items-end gap-1">
+                <span className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-green-50 text-green-700 border border-green-200">
+                  Registered ✓
+                </span>
+                <p className="text-[11px] text-gray-400 text-right leading-snug max-w-[220px]">
+                  Registration confirmed — cannot cancel.{" "}
+                  {event.coordinator ? (
+                    <>
+                      For emergencies, email{" "}
+                      <a
+                        href={`mailto:${event.coordinator.email}`}
+                        className="inline-flex items-center gap-0.5 text-[#0067c8] hover:underline"
+                      >
+                        <Mail size={10} />
+                        {event.coordinator.full_name}
+                      </a>
+                    </>
+                  ) : (
+                    "contact the event organiser for emergencies."
+                  )}
+                </p>
+              </div>
             ) : myRegistrationStatus === "attended" ? (
               <span className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-blue-50 text-[#17458f] border border-blue-200">
                 Attended ✓
@@ -334,7 +375,7 @@ function EventCard({
 export function EventFeed() {
   const { profile } = useAuth()
   const [events, setEvents] = useState<EventRow[]>([])
-  const [myRegistrations, setMyRegistrations] = useState<Map<string, RegistrationStatus>>(new Map())
+  const [myRegistrations, setMyRegistrations] = useState<Map<string, { id: string; status: RegistrationStatus }>>(new Map())
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [filter, setFilter] = useState<FilterTab>("upcoming")
@@ -350,9 +391,9 @@ export function EventFeed() {
         profile
           ? supabase
               .from("registrations")
-              .select("event_id, status")
+              .select("id, event_id, status")
               .eq("volunteer_id", profile.id)
-          : Promise.resolve({ data: [] as { event_id: string; status: string }[], error: null }),
+          : Promise.resolve({ data: [] as { id: string; event_id: string; status: string }[], error: null }),
       ])
 
       if (eventsResult.error) {
@@ -362,9 +403,9 @@ export function EventFeed() {
       }
 
       if (regsResult.data) {
-        const map = new Map<string, RegistrationStatus>()
+        const map = new Map<string, { id: string; status: RegistrationStatus }>()
         for (const r of regsResult.data) {
-          map.set(r.event_id, r.status as RegistrationStatus)
+          map.set(r.event_id, { id: r.id, status: r.status as RegistrationStatus })
         }
         setMyRegistrations(map)
       }
@@ -382,10 +423,18 @@ export function EventFeed() {
     setEvents((prev) => prev.map((e) => (e.id === id ? { ...e, registration_open: open } : e)))
   }
 
-  function handleRegister(id: string) {
+  function handleRegister(eventId: string, registrationId: string) {
     setMyRegistrations((prev) => {
       const next = new Map(prev)
-      next.set(id, "pending")
+      next.set(eventId, { id: registrationId, status: "pending" })
+      return next
+    })
+  }
+
+  function handleCancel(eventId: string) {
+    setMyRegistrations((prev) => {
+      const next = new Map(prev)
+      next.delete(eventId)
       return next
     })
   }
@@ -488,11 +537,13 @@ export function EventFeed() {
               <EventCard
                 key={event.id}
                 event={event}
-                myRegistrationStatus={myRegistrations.get(event.id) ?? null}
+                myRegistrationStatus={myRegistrations.get(event.id)?.status ?? null}
+                myRegistrationId={myRegistrations.get(event.id)?.id ?? null}
                 registrationEffectivelyOpen={isEffectivelyOpen(event)}
                 onDelete={handleDelete}
                 onToggleReg={handleToggleReg}
                 onRegister={handleRegister}
+                onCancel={handleCancel}
               />
             ))}
           </div>
