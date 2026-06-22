@@ -165,16 +165,20 @@ export function CoordinatorQueue() {
 
     const reg = registrations.find((r) => r.id === regId)
     if (reg?.profiles && event) {
-      supabase.functions.invoke("send-approval-email", {
-        body: {
-          email: reg.profiles.email,
-          name: reg.profiles.full_name,
-          decision: "registration_confirmed",
-          role: reg.profiles.role,
-          event_title: event.title,
-          event_date: event.event_date,
-        },
-      })
+      try {
+        await supabase.functions.invoke("send-approval-email", {
+          body: {
+            email: reg.profiles.email,
+            name: reg.profiles.full_name,
+            decision: "registration_confirmed",
+            role: reg.profiles.role,
+            event_title: event.title,
+            event_date: event.event_date,
+          },
+        })
+      } catch {
+        // non-blocking — registration still approved even if email fails
+      }
     }
 
     setRegistrations((prev) => prev.map((r) => r.id === regId ? { ...r, status: "approved" } : r))
