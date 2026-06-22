@@ -195,7 +195,7 @@ export default function App() {
           <Route
             path="/dashboard/coordinator/edit-event/:eventId"
             element={
-              <ProtectedRoute allowedRoles={["coordinator"]}>
+              <ProtectedRoute>
                 <EditEvent />
               </ProtectedRoute>
             }

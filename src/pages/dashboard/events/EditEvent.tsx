@@ -74,7 +74,9 @@ export function EditEvent() {
   // Role-aware back path
   const backPath = profile?.role === "bod"
     ? "/dashboard/bod/events"
-    : "/dashboard/coordinator/events"
+    : profile?.role === "coordinator"
+    ? "/dashboard/coordinator/events"
+    : "/dashboard/member/events"
 
   useEffect(() => {
     if (!eventId || !profile) return
