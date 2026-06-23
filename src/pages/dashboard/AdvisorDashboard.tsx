@@ -66,7 +66,7 @@ export function AdvisorDashboard() {
 
   return (
     <DashboardLayout>
-      <div className="p-6 max-w-5xl mx-auto space-y-6">
+      <div className="p-4 sm:p-6 max-w-5xl mx-auto space-y-6">
         {/* Welcome hero */}
         <div className="bg-[#17458f] rounded-2xl p-6 text-white relative overflow-hidden">
           <div className="absolute -top-6 -right-6 w-32 h-32 rounded-full bg-white/5" />

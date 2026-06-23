@@ -177,7 +177,7 @@ export function GlobalAnalytics() {
 
   return (
     <DashboardLayout>
-      <div className="p-6 max-w-6xl mx-auto space-y-6">
+      <div className="p-4 sm:p-6 max-w-6xl mx-auto space-y-6">
         {/* Hero */}
         <div className="bg-[#17458f] rounded-2xl p-6 text-white relative overflow-hidden">
           <div className="absolute -top-6 -right-6 w-32 h-32 rounded-full bg-white/5" />
@@ -332,7 +332,7 @@ export function GlobalAnalytics() {
                   placeholder="Search members…"
                   value={memberSearch}
                   onChange={(e) => setMemberSearch(e.target.value)}
-                  className="text-xs border border-gray-200 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-[#17458f]/20 focus:border-[#17458f] w-40"
+                  className="text-xs border border-gray-200 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-[#17458f]/20 focus:border-[#17458f] w-full sm:w-40"
                 />
                 {/* Sort */}
                 <select

@@ -1,9 +1,9 @@
-import { ReactNode } from "react"
+import { ReactNode, useState } from "react"
 import { Link, useLocation, useNavigate } from "react-router-dom"
 import {
   LayoutDashboard, Calendar, Clock, BarChart2, Search,
   UserCheck, FileText, Shield, User, Plus, LogOut,
-  ClipboardList, TrendingUp,
+  ClipboardList, TrendingUp, Menu, X,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { useAuth } from "@/context/AuthContext"
@@ -110,10 +110,59 @@ export function StatCard({
   )
 }
 
+function NavItems({
+  navItems,
+  location,
+  onNavClick,
+}: {
+  navItems: NavItemDef[]
+  location: { pathname: string }
+  onNavClick?: () => void
+}) {
+  return (
+    <>
+      {navItems.map((item) => {
+        const isActive = location.pathname === item.path
+
+        if (item.comingSoon) {
+          return (
+            <div
+              key={item.label}
+              className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-white/30 cursor-not-allowed select-none"
+            >
+              <item.icon size={16} />
+              <span className="text-sm flex-1">{item.label}</span>
+              <span className="text-[9px] bg-white/10 px-1.5 py-0.5 rounded font-medium">Soon</span>
+            </div>
+          )
+        }
+
+        return (
+          <Link
+            key={item.label}
+            to={item.path}
+            onClick={onNavClick}
+            className={cn(
+              "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors",
+              isActive
+                ? "bg-white text-[#17458f] font-semibold"
+                : "text-white/75 hover:bg-white/10 hover:text-white"
+            )}
+          >
+            <item.icon size={16} />
+            <span className="text-sm">{item.label}</span>
+          </Link>
+        )
+      })}
+    </>
+  )
+}
+
 export function DashboardLayout({ children }: { children: ReactNode }) {
   const { profile, signOut } = useAuth()
   const location = useLocation()
   const navigate = useNavigate()
+  const [mobileNavOpen, setMobileNavOpen] = useState(false)
 
   const role = profile?.role ?? "member"
   const navItems = ROLE_NAV[role]
@@ -143,38 +192,7 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
 
         {/* Nav */}
         <nav className="flex-1 px-3 py-2 space-y-0.5 overflow-y-auto">
-          {navItems.map((item) => {
-            const isActive = location.pathname === item.path
-
-            if (item.comingSoon) {
-              return (
-                <div
-                  key={item.label}
-                  className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-white/30 cursor-not-allowed select-none"
-                >
-                  <item.icon size={16} />
-                  <span className="text-sm flex-1">{item.label}</span>
-                  <span className="text-[9px] bg-white/10 px-1.5 py-0.5 rounded font-medium">Soon</span>
-                </div>
-              )
-            }
-
-            return (
-              <Link
-                key={item.label}
-                to={item.path}
-                className={cn(
-                  "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors",
-                  isActive
-                    ? "bg-white text-[#17458f] font-semibold"
-                    : "text-white/75 hover:bg-white/10 hover:text-white"
-                )}
-              >
-                <item.icon size={16} />
-                <span className="text-sm">{item.label}</span>
-              </Link>
-            )
-          })}
+          <NavItems navItems={navItems} location={location} />
         </nav>
 
         {/* User footer */}
@@ -206,21 +224,86 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
         </div>
       </aside>
 
+      {/* Mobile nav drawer */}
+      {mobileNavOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-black/50 lg:hidden"
+          onClick={() => setMobileNavOpen(false)}
+        />
+      )}
+      <aside
+        className={cn(
+          "fixed inset-y-0 left-0 z-50 w-72 bg-[#17458f] flex flex-col lg:hidden transition-transform duration-300",
+          mobileNavOpen ? "translate-x-0" : "-translate-x-full"
+        )}
+      >
+        {/* Drawer header */}
+        <div className="px-5 pt-5 pb-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <img src="/rotary-logo.png" alt="Rotary" className="w-9 h-9 object-contain flex-shrink-0" />
+              <div>
+                <div className="text-white font-bold text-sm leading-tight">Rotary Youth App</div>
+                <div className="text-[#f7a81b] text-[10px] font-semibold uppercase tracking-widest">ICC Singapore</div>
+              </div>
+            </div>
+            <button
+              onClick={() => setMobileNavOpen(false)}
+              className="text-white/60 hover:text-white p-1"
+              aria-label="Close menu"
+            >
+              <X size={20} />
+            </button>
+          </div>
+          <div className="mt-4 h-px bg-white/10" />
+        </div>
+
+        {/* Drawer nav */}
+        <nav className="flex-1 px-3 py-2 space-y-0.5 overflow-y-auto">
+          <NavItems navItems={navItems} location={location} onNavClick={() => setMobileNavOpen(false)} />
+        </nav>
+
+        {/* Drawer user footer */}
+        <div className="px-3 pb-6">
+          <div className="h-px bg-white/10 mb-3" />
+          <div className="flex items-center gap-3 px-2 py-1.5">
+            <div className="w-9 h-9 rounded-full bg-[#f7a81b] flex items-center justify-center text-[#17458f] font-bold text-xs flex-shrink-0">
+              {initials}
+            </div>
+            <div className="flex-1 min-w-0">
+              <div className="text-white text-sm font-medium truncate">{profile?.full_name}</div>
+              <span className={cn("text-[10px] font-semibold px-2 py-0.5 rounded-full border border-white/10", ROLE_BADGE[role])}>
+                {getMemberLabel(role, profile?.club_type)}
+              </span>
+            </div>
+          </div>
+          <button
+            onClick={handleSignOut}
+            className="mt-2 w-full flex items-center gap-2 px-3 py-3 rounded-lg text-white/50 hover:bg-white/10 hover:text-white transition-colors text-sm"
+          >
+            <LogOut size={15} />
+            Sign out
+          </button>
+        </div>
+      </aside>
+
       {/* Main area */}
       <div className="flex-1 flex flex-col overflow-hidden">
         {/* Mobile top bar */}
         <header className="lg:hidden flex items-center justify-between px-4 py-3 bg-[#17458f]">
           <div className="flex items-center gap-2.5">
+            <button
+              onClick={() => setMobileNavOpen(true)}
+              className="text-white/80 hover:text-white p-1 -ml-1 mr-1"
+              aria-label="Open menu"
+            >
+              <Menu size={22} />
+            </button>
             <img src="/rotary-logo.png" alt="Rotary" className="w-7 h-7 object-contain" />
             <span className="text-white font-bold text-sm">Rotary Youth App</span>
           </div>
-          <div className="flex items-center gap-3">
-            <div className="w-7 h-7 rounded-full bg-[#f7a81b] flex items-center justify-center text-[#17458f] font-bold text-xs">
-              {initials}
-            </div>
-            <button onClick={handleSignOut} className="text-white/60 hover:text-white" aria-label="Sign out">
-              <LogOut size={17} />
-            </button>
+          <div className="w-8 h-8 rounded-full bg-[#f7a81b] flex items-center justify-center text-[#17458f] font-bold text-xs">
+            {initials}
           </div>
         </header>
 

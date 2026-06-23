@@ -282,7 +282,7 @@ export function MemberSearch() {
 
   return (
     <DashboardLayout>
-      <div className="p-6 max-w-6xl mx-auto space-y-6">
+      <div className="p-4 sm:p-6 max-w-6xl mx-auto space-y-6">
         {/* Hero */}
         <div className="bg-[#17458f] rounded-2xl p-6 text-white relative overflow-hidden">
           <div className="absolute -top-6 -right-6 w-32 h-32 rounded-full bg-white/5" />
@@ -319,7 +319,7 @@ export function MemberSearch() {
                   </button>
                 )}
               </div>
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 {(
                   [
                     {
@@ -358,7 +358,7 @@ export function MemberSearch() {
                     <select
                       value={filter.value}
                       onChange={(e) => filter.onChange(e.target.value)}
-                      className={`w-full appearance-none h-8 pl-3 pr-7 text-xs rounded-lg border cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#17458f]/20 focus:border-[#17458f] transition-colors ${
+                      className={`w-full appearance-none h-10 sm:h-8 pl-3 pr-7 text-sm sm:text-xs rounded-lg border cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#17458f]/20 focus:border-[#17458f] transition-colors ${
                         filter.value !== "all"
                           ? "border-[#17458f] bg-[#17458f]/5 text-[#17458f] font-medium"
                           : "border-gray-200 bg-white text-gray-500"
@@ -460,11 +460,22 @@ export function MemberSearch() {
             </div>
           </div>
 
-          {/* Right: member detail */}
+          {/* Right: member detail — modal on mobile, sticky panel on desktop */}
           {selected && (
-            <div className="lg:sticky lg:top-6 lg:self-start">
-              <MemberDetail member={selected} onClose={() => setSelected(null)} />
-            </div>
+            <>
+              {/* Mobile overlay */}
+              <div
+                className="fixed inset-0 z-40 bg-black/40 lg:hidden"
+                onClick={() => setSelected(null)}
+              />
+              <div className="fixed inset-x-0 bottom-0 z-50 max-h-[85vh] overflow-y-auto rounded-t-2xl lg:hidden">
+                <MemberDetail member={selected} onClose={() => setSelected(null)} />
+              </div>
+              {/* Desktop sticky panel */}
+              <div className="hidden lg:block lg:sticky lg:top-6 lg:self-start">
+                <MemberDetail member={selected} onClose={() => setSelected(null)} />
+              </div>
+            </>
           )}
         </div>
 

@@ -328,7 +328,7 @@ export function CoordinatorQueue() {
   if (loading) {
     return (
       <DashboardLayout>
-        <div className="p-6 max-w-3xl mx-auto">
+        <div className="p-4 sm:p-6 max-w-3xl mx-auto">
           <div className="animate-pulse space-y-4">
             <div className="h-6 bg-gray-100 rounded w-1/3" />
             <div className="h-64 bg-gray-100 rounded-xl" />
@@ -341,7 +341,7 @@ export function CoordinatorQueue() {
   if (notFound || !event) {
     return (
       <DashboardLayout>
-        <div className="p-6 max-w-3xl mx-auto text-center py-16">
+        <div className="p-4 sm:p-6 max-w-3xl mx-auto text-center py-16">
           <p className="font-medium text-gray-700">Event not found</p>
           <Link to={eventsPath} className="mt-4 inline-block text-sm text-[#0067c8] hover:underline">
             Back to events
@@ -361,7 +361,7 @@ export function CoordinatorQueue() {
   // Full management view for coordinator and BOD of host club
   return (
     <DashboardLayout>
-      <div className="p-6 max-w-3xl mx-auto space-y-5">
+      <div className="p-4 sm:p-6 max-w-3xl mx-auto space-y-5">
         {/* Header */}
         <div>
           <Link

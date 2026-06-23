@@ -208,7 +208,7 @@ export function EditEvent() {
   if (loading) {
     return (
       <DashboardLayout>
-        <div className="p-6 max-w-2xl mx-auto">
+        <div className="p-4 sm:p-6 max-w-2xl mx-auto">
           <div className="animate-pulse space-y-4">
             <div className="h-6 bg-gray-100 rounded w-1/3" />
             <div className="h-96 bg-gray-100 rounded-xl" />
@@ -221,7 +221,7 @@ export function EditEvent() {
   if (notFound) {
     return (
       <DashboardLayout>
-        <div className="p-6 max-w-2xl mx-auto text-center py-16">
+        <div className="p-4 sm:p-6 max-w-2xl mx-auto text-center py-16">
           <p className="font-medium text-gray-700">Event not found</p>
           <p className="text-sm text-gray-400 mt-1">This event doesn't exist or you don't have access to edit it.</p>
           <Link to={backPath} className="mt-4 inline-block text-sm text-[#0067c8] hover:underline">
@@ -234,7 +234,7 @@ export function EditEvent() {
 
   return (
     <DashboardLayout>
-      <div className="p-6 max-w-2xl mx-auto space-y-6">
+      <div className="p-4 sm:p-6 max-w-2xl mx-auto space-y-6">
         {/* Header */}
         <div>
           <Link

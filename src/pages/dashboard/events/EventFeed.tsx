@@ -251,11 +251,11 @@ function EventCard({
           </div>
         ) : canManage ? (
           /* BOD management row */
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <button
               onClick={handleToggleReg}
               disabled={isTogglingReg}
-              className={`text-xs font-semibold px-3 py-1.5 rounded-lg border transition-colors disabled:opacity-50 ${
+              className={`text-xs font-semibold px-3 py-2 sm:py-1.5 rounded-lg border transition-colors disabled:opacity-50 ${
                 event.registration_open
                   ? "border-amber-200 text-amber-700 hover:bg-amber-600 hover:text-white hover:border-amber-600"
                   : "border-green-200 text-green-700 hover:bg-green-600 hover:text-white hover:border-green-600"
@@ -267,24 +267,24 @@ function EventCard({
                 ? "Close registration"
                 : "Open registration"}
             </button>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
               <button
                 onClick={() => navigate(`/dashboard/coordinator-queue/${event.id}`)}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-[#f7a81b] text-[#17458f] hover:bg-[#f7a81b]/90 transition-colors"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-2 sm:py-1.5 rounded-lg bg-[#f7a81b] text-[#17458f] hover:bg-[#f7a81b]/90 transition-colors"
               >
                 <ClipboardList size={12} />
                 Manage Attendees
               </button>
               <button
                 onClick={() => navigate(`/dashboard/bod/edit-event/${event.id}`)}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border border-[#17458f] text-[#17458f] hover:bg-[#17458f] hover:text-white transition-colors"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-2 sm:py-1.5 rounded-lg border border-[#17458f] text-[#17458f] hover:bg-[#17458f] hover:text-white transition-colors"
               >
                 <Pencil size={12} />
                 Edit
               </button>
               <button
                 onClick={() => setConfirmDelete(true)}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border border-red-200 text-red-600 hover:bg-red-600 hover:text-white transition-colors"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-2 sm:py-1.5 rounded-lg border border-red-200 text-red-600 hover:bg-red-600 hover:text-white transition-colors"
               >
                 <Trash2 size={12} />
                 Delete
@@ -293,11 +293,11 @@ function EventCard({
           </div>
         ) : isCoordinator ? (
           /* Assigned coordinator — toggle, manage, edit (no delete) */
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <button
               onClick={handleToggleReg}
               disabled={isTogglingReg}
-              className={`text-xs font-semibold px-3 py-1.5 rounded-lg border transition-colors disabled:opacity-50 ${
+              className={`text-xs font-semibold px-3 py-2 sm:py-1.5 rounded-lg border transition-colors disabled:opacity-50 ${
                 event.registration_open
                   ? "border-amber-200 text-amber-700 hover:bg-amber-600 hover:text-white hover:border-amber-600"
                   : "border-green-200 text-green-700 hover:bg-green-600 hover:text-white hover:border-green-600"
@@ -312,14 +312,14 @@ function EventCard({
             <div className="flex items-center gap-2">
               <button
                 onClick={() => navigate(`/dashboard/coordinator-queue/${event.id}`)}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-[#f7a81b] text-[#17458f] hover:bg-[#f7a81b]/90 transition-colors"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-2 sm:py-1.5 rounded-lg bg-[#f7a81b] text-[#17458f] hover:bg-[#f7a81b]/90 transition-colors"
               >
                 <ClipboardList size={12} />
                 Manage Attendees
               </button>
               <button
                 onClick={() => navigate(`/dashboard/coordinator/edit-event/${event.id}`)}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border border-[#17458f] text-[#17458f] hover:bg-[#17458f] hover:text-white transition-colors"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-2 sm:py-1.5 rounded-lg border border-[#17458f] text-[#17458f] hover:bg-[#17458f] hover:text-white transition-colors"
               >
                 <Pencil size={12} />
                 Edit
@@ -544,7 +544,7 @@ export function EventFeed() {
 
   return (
     <DashboardLayout>
-      <div className="p-6 max-w-3xl mx-auto space-y-5">
+      <div className="p-4 sm:p-6 max-w-3xl mx-auto space-y-5">
         {/* Header */}
         <div>
           <h1 className="text-2xl font-bold text-[#17458f]">Events</h1>

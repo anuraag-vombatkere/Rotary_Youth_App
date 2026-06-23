@@ -109,7 +109,7 @@ export function VolunteerQueue() {
 
   return (
     <DashboardLayout>
-      <div className="p-6 max-w-3xl mx-auto space-y-6">
+      <div className="p-4 sm:p-6 max-w-3xl mx-auto space-y-6">
         <div>
           <h1 className="text-2xl font-bold text-[#17458f]">Volunteer Queue</h1>
           <p className="text-sm text-gray-500 mt-1">Events you're coordinating — approve volunteers and log attendance</p>
