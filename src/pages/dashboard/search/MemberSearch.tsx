@@ -53,6 +53,7 @@ const STATUS_STYLES: Record<RegistrationStatus, string> = {
   denied: "bg-red-50 text-red-600 border-red-200",
   attended: "bg-blue-50 text-[#17458f] border-blue-200",
   absent: "bg-gray-100 text-gray-500 border-gray-200",
+  cancellation_requested: "bg-orange-50 text-orange-600 border-orange-200",
 }
 
 const STATUS_LABELS: Record<RegistrationStatus, string> = {
@@ -61,6 +62,7 @@ const STATUS_LABELS: Record<RegistrationStatus, string> = {
   denied: "Denied",
   attended: "Attended ✓",
   absent: "Absent",
+  cancellation_requested: "Cancellation requested",
 }
 
 function formatDate(iso: string) {
