@@ -90,18 +90,14 @@ export function ProfileCard() {
     setDeleting(true)
     setDeleteError(null)
 
-    const { error: authError } = await supabase.auth.signInWithPassword({
-      email: profile.email,
-      password: deletePassword,
+    const { error } = await supabase.functions.invoke("delete-account", {
+      body: { password: deletePassword },
     })
-    if (authError) {
-      setDeleteError("Incorrect password. Please try again.")
+    if (error) {
+      setDeleteError(error.message)
       setDeleting(false)
       return
     }
-
-    const { error } = await supabase.functions.invoke("delete-account")
-    if (error) { setDeleteError(error.message); setDeleting(false); return }
     await signOut()
   }
 

@@ -17,6 +17,21 @@ serve(async (req) => {
     })
   }
 
+  // Parse password from request body
+  let password: string | undefined
+  try {
+    const body = await req.json()
+    password = body?.password
+  } catch {
+    // no body or not JSON
+  }
+  if (!password) {
+    return new Response(JSON.stringify({ error: "Password required" }), {
+      status: 400,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    })
+  }
+
   // Verify the calling user's JWT and get their ID
   const supabaseUser = createClient(
     Deno.env.get("SUPABASE_URL")!,
@@ -26,6 +41,18 @@ serve(async (req) => {
   const { data: { user }, error: userError } = await supabaseUser.auth.getUser()
   if (userError || !user) {
     return new Response(JSON.stringify({ error: "Unauthorized" }), {
+      status: 401,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    })
+  }
+
+  // Verify password server-side (avoids triggering client-side auth state changes)
+  const { error: pwError } = await supabaseUser.auth.signInWithPassword({
+    email: user.email!,
+    password,
+  })
+  if (pwError) {
+    return new Response(JSON.stringify({ error: "Incorrect password. Please try again." }), {
       status: 401,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     })
