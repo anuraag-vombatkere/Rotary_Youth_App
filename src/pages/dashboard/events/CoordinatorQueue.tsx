@@ -476,6 +476,12 @@ export function CoordinatorQueue() {
               const eventEndLocal = toDatetimeLocal(
                 new Date(new Date(event.event_date).getTime() + event.hours_allocated * 3600 * 1000).toISOString()
               )
+              const today = new Date()
+              const eventDate = new Date(event.event_date)
+              const isEventDay =
+                today.getFullYear() === eventDate.getFullYear() &&
+                today.getMonth() === eventDate.getMonth() &&
+                today.getDate() === eventDate.getDate()
               return attendees.map((reg) => {
                 const isAbsent = reg.status === "absent"
                 const isAttended = reg.status === "attended"
@@ -581,24 +587,30 @@ export function CoordinatorQueue() {
 
                     {/* Approved but no attendance decision yet */}
                     {isApproved && !markedPresent[reg.id] && (
-                      <div className="flex items-center gap-3 pt-1">
-                        <p className="text-xs text-gray-500 mr-auto">Mark attendance:</p>
-                        <button
-                          onClick={() => setMarkedPresent((prev) => ({ ...prev, [reg.id]: true }))}
-                          className="inline-flex items-center gap-1.5 text-xs font-semibold px-4 py-2 rounded-lg bg-green-600 text-white hover:bg-green-700 transition-colors"
-                        >
-                          <UserCheck size={13} />
-                          Present
-                        </button>
-                        <button
-                          onClick={() => handleMarkAbsent(reg.id)}
-                          disabled={isMarkingAbsent}
-                          className="inline-flex items-center gap-1.5 text-xs font-semibold px-4 py-2 rounded-lg border border-red-200 text-red-600 hover:bg-red-600 hover:text-white disabled:opacity-50 transition-colors"
-                        >
-                          <UserX size={13} />
-                          {isMarkingAbsent ? "Saving…" : "Absent"}
-                        </button>
-                      </div>
+                      isEventDay ? (
+                        <div className="flex items-center gap-3 pt-1">
+                          <p className="text-xs text-gray-500 mr-auto">Mark attendance:</p>
+                          <button
+                            onClick={() => setMarkedPresent((prev) => ({ ...prev, [reg.id]: true }))}
+                            className="inline-flex items-center gap-1.5 text-xs font-semibold px-4 py-2 rounded-lg bg-green-600 text-white hover:bg-green-700 transition-colors"
+                          >
+                            <UserCheck size={13} />
+                            Present
+                          </button>
+                          <button
+                            onClick={() => handleMarkAbsent(reg.id)}
+                            disabled={isMarkingAbsent}
+                            className="inline-flex items-center gap-1.5 text-xs font-semibold px-4 py-2 rounded-lg border border-red-200 text-red-600 hover:bg-red-600 hover:text-white disabled:opacity-50 transition-colors"
+                          >
+                            <UserX size={13} />
+                            {isMarkingAbsent ? "Saving…" : "Absent"}
+                          </button>
+                        </div>
+                      ) : (
+                        <p className="text-xs text-gray-400 pt-1">
+                          Attendance can only be marked on the day of the event ({formatDate(event.event_date)}).
+                        </p>
+                      )
                     )}
 
                     {/* Present — show time logging */}
