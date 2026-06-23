@@ -66,6 +66,7 @@ function EventCard({
   onToggleReg,
   onRegister,
   onCancel,
+  onCancellationRequested,
 }: {
   event: EventRow
   myRegistrationStatus: RegistrationStatus | null
@@ -75,6 +76,7 @@ function EventCard({
   onToggleReg: (id: string, open: boolean) => void
   onRegister: (eventId: string, registrationId: string) => void
   onCancel: (eventId: string) => void
+  onCancellationRequested: (eventId: string) => void
 }) {
   const { profile } = useAuth()
   const navigate = useNavigate()
@@ -83,6 +85,10 @@ function EventCard({
   const [isTogglingReg, setIsTogglingReg] = useState(false)
   const [isRegistering, setIsRegistering] = useState(false)
   const [isCancelling, setIsCancelling] = useState(false)
+  const [showCancelModal, setShowCancelModal] = useState(false)
+  const [cancelReason, setCancelReason] = useState("")
+  const [isSubmittingCancel, setIsSubmittingCancel] = useState(false)
+  const [cancelError, setCancelError] = useState<string | null>(null)
 
   const isPast = new Date(event.event_date) < new Date()
   const canManage = profile?.role === "bod" && profile?.club_id === event.host_club_id
@@ -128,6 +134,25 @@ function EventCard({
     const { error } = await supabase.from("registrations").delete().eq("id", myRegistrationId)
     setIsCancelling(false)
     if (!error) onCancel(event.id)
+  }
+
+  async function handleRequestCancellation() {
+    if (!myRegistrationId || !cancelReason.trim()) return
+    setCancelError(null)
+    setIsSubmittingCancel(true)
+    const { error } = await supabase
+      .from("registrations")
+      .update({ status: "cancellation_requested", cancellation_reason: cancelReason.trim() })
+      .eq("id", myRegistrationId)
+    setIsSubmittingCancel(false)
+    if (error) {
+      console.error("Cancellation request failed:", error)
+      setCancelError(error.message)
+    } else {
+      setShowCancelModal(false)
+      setCancelReason("")
+      onCancellationRequested(event.id)
+    }
   }
 
   return (
@@ -334,22 +359,20 @@ function EventCard({
                 <span className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-green-50 text-green-700 border border-green-200">
                   Registered ✓
                 </span>
+                <button
+                  onClick={() => setShowCancelModal(true)}
+                  className="text-[11px] text-gray-400 hover:text-red-500 transition-colors underline underline-offset-2"
+                >
+                  Request cancellation
+                </button>
+              </div>
+            ) : myRegistrationStatus === "cancellation_requested" ? (
+              <div className="flex flex-col items-end gap-1">
+                <span className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-amber-50 text-amber-600 border border-amber-200">
+                  Cancellation pending ⏳
+                </span>
                 <p className="text-[11px] text-gray-400 text-right leading-snug max-w-[220px]">
-                  Registration confirmed — cannot cancel.{" "}
-                  {event.coordinator ? (
-                    <>
-                      For emergencies, email{" "}
-                      <a
-                        href={`mailto:${event.coordinator.email}`}
-                        className="inline-flex items-center gap-0.5 text-[#0067c8] hover:underline"
-                      >
-                        <Mail size={10} />
-                        {event.coordinator.full_name}
-                      </a>
-                    </>
-                  ) : (
-                    "contact the event organiser for emergencies."
-                  )}
+                  Your cancellation request is being reviewed by the coordinator.
                 </p>
               </div>
             ) : myRegistrationStatus === "attended" ? (
@@ -368,6 +391,54 @@ function EventCard({
           </div>
         ) : null}
       </div>
+
+      {/* Cancellation request modal */}
+      {showCancelModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          onClick={(e) => { if (e.target === e.currentTarget) { setShowCancelModal(false); setCancelReason(""); setCancelError(null) } }}
+        >
+          <div className="bg-white rounded-xl shadow-xl w-full max-w-md p-6 space-y-4">
+            <h2 className="text-base font-bold text-[#17458f]">Request Cancellation</h2>
+            <p className="text-sm text-gray-500">
+              <span className="font-medium text-gray-700">{event.title}</span> —{" "}
+              {formatDate(event.event_date)}
+            </p>
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-gray-600">
+                Reason for cancellation <span className="text-red-500">*</span>
+              </label>
+              <textarea
+                value={cancelReason}
+                onChange={(e) => setCancelReason(e.target.value)}
+                placeholder="Please explain why you are unable to attend…"
+                rows={4}
+                className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg resize-none focus:outline-none focus:ring-2 focus:ring-[#17458f]/20 focus:border-[#17458f] transition-colors"
+              />
+            </div>
+            {cancelError && (
+              <p className="text-xs text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+                {cancelError}
+              </p>
+            )}
+            <div className="flex gap-2 justify-end pt-1">
+              <button
+                onClick={() => { setShowCancelModal(false); setCancelReason(""); setCancelError(null) }}
+                className="text-sm px-4 py-2 rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 transition-colors"
+              >
+                Back
+              </button>
+              <button
+                onClick={handleRequestCancellation}
+                disabled={!cancelReason.trim() || isSubmittingCancel}
+                className="text-sm font-semibold px-4 py-2 rounded-lg bg-red-600 text-white hover:bg-red-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+              >
+                {isSubmittingCancel ? "Submitting…" : "Submit request"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
@@ -435,6 +506,15 @@ export function EventFeed() {
     setMyRegistrations((prev) => {
       const next = new Map(prev)
       next.delete(eventId)
+      return next
+    })
+  }
+
+  function handleCancellationRequested(eventId: string) {
+    setMyRegistrations((prev) => {
+      const next = new Map(prev)
+      const existing = next.get(eventId)
+      if (existing) next.set(eventId, { ...existing, status: "cancellation_requested" })
       return next
     })
   }
@@ -544,6 +624,7 @@ export function EventFeed() {
                 onToggleReg={handleToggleReg}
                 onRegister={handleRegister}
                 onCancel={handleCancel}
+                onCancellationRequested={handleCancellationRequested}
               />
             ))}
           </div>

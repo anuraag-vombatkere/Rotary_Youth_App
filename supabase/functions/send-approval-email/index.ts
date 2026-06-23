@@ -129,6 +129,40 @@ function buildRegistrationConfirmedEmail(name: string, eventTitle: string, event
   }
 }
 
+function buildCancellationApprovedEmail(name: string, eventTitle: string, eventDate: string, reason: string) {
+  const formatted = new Date(eventDate).toLocaleDateString("en-SG", {
+    weekday: "long", day: "numeric", month: "long", year: "numeric",
+  })
+  const time = new Date(eventDate).toLocaleTimeString("en-SG", { hour: "2-digit", minute: "2-digit" })
+  return {
+    subject: `Cancellation confirmed — ${eventTitle}`,
+    html: `
+      <div style="font-family:sans-serif;max-width:520px;margin:0 auto;padding:32px 24px">
+        <img src="https://ryapp.org/rotary-logo.webp" alt="Rotary" width="48" style="margin-bottom:16px"/>
+        <h2 style="color:#17458f;margin:0 0 8px">Cancellation Confirmed</h2>
+        <p style="color:#374151;margin:0 0 16px">Hi ${name},</p>
+        <p style="color:#374151;margin:0 0 16px">
+          Your cancellation request for <strong>${eventTitle}</strong> has been approved.
+          You have been removed from the attendee list.
+        </p>
+        <div style="background:#f9fafb;border-left:4px solid #d1d5db;padding:12px 16px;border-radius:4px;margin:0 0 20px">
+          <p style="color:#6b7280;font-size:13px;margin:0 0 4px">Event</p>
+          <p style="color:#17458f;font-weight:600;margin:0 0 4px">${eventTitle}</p>
+          <p style="color:#374151;font-size:14px;margin:0 0 8px">${formatted} &middot; ${time}</p>
+          <p style="color:#6b7280;font-size:13px;margin:0 0 4px">Your reason</p>
+          <p style="color:#374151;font-size:14px;margin:0">${reason}</p>
+        </div>
+        <p style="color:#374151;margin:0 0 24px">
+          We hope to see you at future events. If you have any questions, contact your club coordinator.
+        </p>
+        <p style="color:#9ca3af;font-size:13px;margin:0">
+          Rotary Youth App — ICC Singapore
+        </p>
+      </div>
+    `,
+  }
+}
+
 function buildDeniedEmail(name: string, role: string) {
   const roleLabel = ROLE_LABELS[role] ?? role
   return {
@@ -174,10 +208,11 @@ serve(async (req) => {
   let body: {
     email: string
     name: string
-    decision: "approved" | "denied" | "promoted" | "welcome" | "registration_confirmed"
+    decision: "approved" | "denied" | "promoted" | "welcome" | "registration_confirmed" | "cancellation_approved"
     role: string
     event_title?: string
     event_date?: string
+    cancellation_reason?: string
   }
   try {
     body = await req.json()
@@ -188,7 +223,7 @@ serve(async (req) => {
     })
   }
 
-  const { email, name, decision, role, event_title, event_date } = body
+  const { email, name, decision, role, event_title, event_date, cancellation_reason } = body
   if (!email || !name || !decision) {
     return new Response(JSON.stringify({ error: "Missing required fields" }), {
       status: 400,
@@ -197,7 +232,9 @@ serve(async (req) => {
   }
 
   const { subject, html } =
-    decision === "registration_confirmed"
+    decision === "cancellation_approved"
+      ? buildCancellationApprovedEmail(name, event_title ?? "the event", event_date ?? "", cancellation_reason ?? "")
+      : decision === "registration_confirmed"
       ? buildRegistrationConfirmedEmail(name, event_title ?? "the event", event_date ?? "")
       : decision === "welcome"
       ? buildWelcomeEmail(name, role)

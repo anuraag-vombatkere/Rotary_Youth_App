@@ -1,6 +1,6 @@
 export type Role = "member" | "bod" | "coordinator" | "advisor" | "rotarian"
 export type ClubType = "Interact" | "Rotaract" | "Rotary"
-export type RegistrationStatus = "pending" | "approved" | "denied" | "attended" | "absent"
+export type RegistrationStatus = "pending" | "approved" | "denied" | "attended" | "absent" | "cancellation_requested"
 
 export interface Club {
   id: string

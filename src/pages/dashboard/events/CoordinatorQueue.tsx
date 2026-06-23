@@ -12,6 +12,7 @@ type RegistrationRow = {
   checkin_time: string | null
   checkout_time: string | null
   hours_clocked: number | null
+  cancellation_reason: string | null
   profiles: {
     id: string
     full_name: string
@@ -38,10 +39,10 @@ type EventInfo = {
   coordinator_id: string | null
 }
 
-type Tab = "pending" | "attendees"
+type Tab = "pending" | "attendees" | "cancellations"
 
 const STATUS_ORDER: Record<RegistrationStatus, number> = {
-  pending: 0, approved: 1, attended: 2, absent: 3, denied: 4,
+  pending: 0, approved: 1, attended: 2, absent: 3, denied: 4, cancellation_requested: 5,
 }
 
 function toDatetimeLocal(iso: string) {
@@ -67,6 +68,7 @@ function StatusBadge({ status }: { status: RegistrationStatus }) {
     denied: "bg-red-50 text-red-600 border-red-200",
     attended: "bg-blue-50 text-[#17458f] border-blue-200",
     absent: "bg-gray-100 text-gray-500 border-gray-200",
+    cancellation_requested: "bg-orange-50 text-orange-600 border-orange-200",
   }
   const labels: Record<RegistrationStatus, string> = {
     pending: "Pending",
@@ -74,6 +76,7 @@ function StatusBadge({ status }: { status: RegistrationStatus }) {
     denied: "Denied",
     attended: "Attended ✓",
     absent: "Absent",
+    cancellation_requested: "Cancellation requested",
   }
   return (
     <span className={`text-xs font-semibold px-2.5 py-1 rounded-full border ${styles[status]}`}>
@@ -115,7 +118,7 @@ export function CoordinatorQueue() {
           .single(),
         supabase
           .from("registrations")
-          .select("id, status, checkin_time, checkout_time, hours_clocked, profiles!volunteer_id(id, full_name, email, role, clubs!club_id(club_name, club_type))")
+          .select("id, status, checkin_time, checkout_time, hours_clocked, cancellation_reason, profiles!volunteer_id(id, full_name, email, role, clubs!club_id(club_name, club_type))")
           .eq("event_id", eventId)
           .order("created_at"),
       ])
@@ -190,6 +193,46 @@ export function CoordinatorQueue() {
     const { error } = await supabase.from("registrations").update({ status: "denied" }).eq("id", regId)
     if (error) { setActionError(error.message); return }
     setRegistrations((prev) => prev.map((r) => r.id === regId ? { ...r, status: "denied" } : r))
+  }
+
+  async function handleApproveCancellation(regId: string) {
+    setActionError(null)
+    const reg = registrations.find((r) => r.id === regId)
+
+    const { error } = await supabase.from("registrations").delete().eq("id", regId)
+    if (error) { setActionError(error.message); return }
+
+    if (reg?.profiles && event) {
+      try {
+        await supabase.functions.invoke("send-approval-email", {
+          body: {
+            email: reg.profiles.email,
+            name: reg.profiles.full_name,
+            decision: "cancellation_approved",
+            role: reg.profiles.role,
+            event_title: event.title,
+            event_date: event.event_date,
+            cancellation_reason: reg.cancellation_reason ?? "",
+          },
+        })
+      } catch {
+        // non-blocking
+      }
+    }
+
+    setRegistrations((prev) => prev.filter((r) => r.id !== regId))
+  }
+
+  async function handleDenyCancellation(regId: string) {
+    setActionError(null)
+    const { error } = await supabase
+      .from("registrations")
+      .update({ status: "approved", cancellation_reason: null })
+      .eq("id", regId)
+    if (error) { setActionError(error.message); return }
+    setRegistrations((prev) =>
+      prev.map((r) => r.id === regId ? { ...r, status: "approved", cancellation_reason: null } : r)
+    )
   }
 
   async function handleMarkAbsent(regId: string) {
@@ -313,6 +356,7 @@ export function CoordinatorQueue() {
     r.status === "approved" || r.status === "attended" || r.status === "absent"
   )
   const denied = registrations.filter((r) => r.status === "denied")
+  const cancellations = registrations.filter((r) => r.status === "cancellation_requested")
 
   // Full management view for coordinator and BOD of host club
   return (
@@ -368,6 +412,19 @@ export function CoordinatorQueue() {
             {attendees.length > 0 && (
               <span className="ml-1.5 bg-gray-200 text-gray-600 text-[10px] font-bold px-1.5 py-0.5 rounded-full">
                 {attendees.length}
+              </span>
+            )}
+          </button>
+          <button
+            onClick={() => setTab("cancellations")}
+            className={`px-4 py-1.5 text-sm font-medium rounded-md transition-colors ${
+              tab === "cancellations" ? "bg-white text-[#17458f] shadow-sm" : "text-gray-500 hover:text-gray-700"
+            }`}
+          >
+            Cancellations
+            {cancellations.length > 0 && (
+              <span className="ml-1.5 bg-red-100 text-red-600 text-[10px] font-bold px-1.5 py-0.5 rounded-full">
+                {cancellations.length}
               </span>
             )}
           </button>
@@ -459,6 +516,71 @@ export function CoordinatorQueue() {
                   </div>
                 ))}
               </div>
+            )}
+          </div>
+        )}
+
+        {/* Cancellation Requests tab */}
+        {tab === "cancellations" && (
+          <div className="space-y-3">
+            {cancellations.length === 0 ? (
+              <div className="text-center py-12 bg-white rounded-xl border border-gray-100">
+                <p className="text-gray-500 text-sm">No cancellation requests</p>
+              </div>
+            ) : (
+              cancellations.map((reg) => (
+                <div
+                  key={reg.id}
+                  className="bg-white rounded-xl border border-orange-100 shadow-sm px-5 py-4 space-y-3"
+                >
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-gray-800">
+                        {reg.profiles?.full_name ?? "Unknown"}
+                      </p>
+                      <p className="text-xs text-gray-400 mt-0.5">{reg.profiles?.email}</p>
+                      <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
+                        {reg.profiles?.clubs?.club_name && (
+                          <span className="text-xs text-[#17458f]">{reg.profiles.clubs.club_name}</span>
+                        )}
+                        {reg.profiles?.role && (
+                          <>
+                            {reg.profiles.clubs?.club_name && <span className="text-gray-300 text-xs">·</span>}
+                            <span className="text-xs text-gray-500 font-medium">
+                              {getRoleLabel(reg.profiles.role, reg.profiles.clubs?.club_type)}
+                            </span>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                    <span className="text-xs font-semibold px-2.5 py-1 rounded-full border bg-orange-50 text-orange-600 border-orange-200 flex-shrink-0">
+                      Cancellation requested
+                    </span>
+                  </div>
+                  {reg.cancellation_reason && (
+                    <div className="bg-gray-50 rounded-lg px-4 py-3">
+                      <p className="text-xs font-medium text-gray-500 mb-1">Reason</p>
+                      <p className="text-sm text-gray-700">{reg.cancellation_reason}</p>
+                    </div>
+                  )}
+                  <div className="flex items-center gap-2 pt-1">
+                    <button
+                      onClick={() => handleApproveCancellation(reg.id)}
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-red-600 text-white hover:bg-red-700 transition-colors"
+                    >
+                      <Check size={12} />
+                      Approve cancellation
+                    </button>
+                    <button
+                      onClick={() => handleDenyCancellation(reg.id)}
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 transition-colors"
+                    >
+                      <X size={12} />
+                      Deny — keep registered
+                    </button>
+                  </div>
+                </div>
+              ))
             )}
           </div>
         )}
