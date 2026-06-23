@@ -210,8 +210,8 @@ export function EditEvent() {
       <DashboardLayout>
         <div className="p-4 sm:p-6 max-w-2xl mx-auto">
           <div className="animate-pulse space-y-4">
-            <div className="h-6 bg-gray-100 rounded w-1/3" />
-            <div className="h-96 bg-gray-100 rounded-xl" />
+            <div className="h-6 bg-white rounded w-1/3" />
+            <div className="h-96 bg-white rounded-xl" />
           </div>
         </div>
       </DashboardLayout>
@@ -222,8 +222,8 @@ export function EditEvent() {
     return (
       <DashboardLayout>
         <div className="p-4 sm:p-6 max-w-2xl mx-auto text-center py-16">
-          <p className="font-medium text-gray-700">Event not found</p>
-          <p className="text-sm text-gray-400 mt-1">This event doesn't exist or you don't have access to edit it.</p>
+          <p className="font-medium text-[#54565a]">Event not found</p>
+          <p className="text-sm text-[#898a8d] mt-1">This event doesn't exist or you don't have access to edit it.</p>
           <Link to={backPath} className="mt-4 inline-block text-sm text-[#0067c8] hover:underline">
             Back to events
           </Link>
@@ -239,55 +239,55 @@ export function EditEvent() {
         <div>
           <Link
             to={backPath}
-            className="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-[#17458f] mb-4 transition-colors"
+            className="inline-flex items-center gap-1.5 text-sm text-[#898a8d] hover:text-[#17458f] mb-4 transition-colors"
           >
             <ArrowLeft size={14} />
             Back to events
           </Link>
           <h1 className="text-2xl font-bold text-[#17458f]">Edit Event</h1>
-          <p className="text-sm text-gray-500 mt-0.5">Update the details for this event</p>
+          <p className="text-sm text-[#898a8d] mt-0.5">Update the details for this event</p>
         </div>
 
         {/* Form card */}
         <form
           onSubmit={handleSubmit(onSubmit)}
-          className="bg-white rounded-xl border border-gray-100 shadow-sm p-6 space-y-5"
+          className="bg-white rounded-xl border border-[#d6d1ca] shadow-sm p-6 space-y-5"
         >
           {/* Title */}
           <div className="space-y-1.5">
-            <Label htmlFor="title" className="text-gray-700">Event title</Label>
+            <Label htmlFor="title" className="text-[#54565a]">Event title</Label>
             <Input id="title" placeholder="e.g. Community Clean-Up Day" {...register("title")} />
-            {errors.title && <p className="text-xs text-red-600">{errors.title.message}</p>}
+            {errors.title && <p className="text-xs text-[#e02927]">{errors.title.message}</p>}
           </div>
 
           {/* Description */}
           <div className="space-y-1.5">
-            <Label htmlFor="description" className="text-gray-700">
+            <Label htmlFor="description" className="text-[#54565a]">
               Description{" "}
-              <span className="text-gray-400 font-normal">(optional)</span>
+              <span className="text-[#898a8d] font-normal">(optional)</span>
             </Label>
             <textarea
               id="description"
               rows={4}
               placeholder="What is this event about? What will volunteers be doing?"
-              className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg resize-none focus:outline-none focus:ring-2 focus:ring-[#17458f]/20 focus:border-[#17458f] placeholder:text-gray-400 transition-colors"
+              className="w-full px-3 py-2 text-sm border border-[#d0cfcd] rounded-lg resize-none focus:outline-none focus:ring-2 focus:ring-[#17458f]/20 focus:border-[#17458f] placeholder:text-[#898a8d] transition-colors"
               {...register("description")}
             />
-            {errors.description && <p className="text-xs text-red-600">{errors.description.message}</p>}
+            {errors.description && <p className="text-xs text-[#e02927]">{errors.description.message}</p>}
           </div>
 
           {/* Date & Hours */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <Label htmlFor="event_date" className="text-gray-700 flex items-center gap-1.5">
+              <Label htmlFor="event_date" className="text-[#54565a] flex items-center gap-1.5">
                 <Calendar size={13} />
                 Date & time
               </Label>
               <Input id="event_date" type="datetime-local" className="text-sm" {...register("event_date")} />
-              {errors.event_date && <p className="text-xs text-red-600">{errors.event_date.message}</p>}
+              {errors.event_date && <p className="text-xs text-[#e02927]">{errors.event_date.message}</p>}
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="hours_allocated" className="text-gray-700 flex items-center gap-1.5">
+              <Label htmlFor="hours_allocated" className="text-[#54565a] flex items-center gap-1.5">
                 <Clock size={13} />
                 Hours allocated
               </Label>
@@ -301,17 +301,17 @@ export function EditEvent() {
                 className="text-sm"
                 {...register("hours_allocated")}
               />
-              {errors.hours_allocated && <p className="text-xs text-red-600">{errors.hours_allocated.message}</p>}
+              {errors.hours_allocated && <p className="text-xs text-[#e02927]">{errors.hours_allocated.message}</p>}
             </div>
           </div>
 
           {/* Coordinator — only BOD can reassign */}
           {isBod && (
             <div className="space-y-1.5">
-              <Label className="text-gray-700 flex items-center gap-1.5">
+              <Label className="text-[#54565a] flex items-center gap-1.5">
                 <Users size={13} />
                 Coordinator{" "}
-                <span className="text-gray-400 font-normal">(optional)</span>
+                <span className="text-[#898a8d] font-normal">(optional)</span>
               </Label>
               <Select
                 value={watch("coordinator_id") ?? "__none__"}
@@ -341,7 +341,7 @@ export function EditEvent() {
 
           {/* Visibility */}
           <div className="space-y-2">
-            <Label className="text-gray-700 flex items-center gap-1.5">
+            <Label className="text-[#54565a] flex items-center gap-1.5">
               <Eye size={13} />
               Visibility
             </Label>
@@ -352,7 +352,7 @@ export function EditEvent() {
                 className={`py-2.5 px-4 rounded-lg border text-sm font-medium transition-colors ${
                   !isPublic
                     ? "border-[#17458f] bg-[#17458f]/5 text-[#17458f]"
-                    : "border-gray-200 text-gray-500 hover:border-gray-300"
+                    : "border-[#d0cfcd] text-[#898a8d] hover:border-[#bfb7b0]"
                 }`}
               >
                 Club only
@@ -363,28 +363,28 @@ export function EditEvent() {
                 className={`py-2.5 px-4 rounded-lg border text-sm font-medium transition-colors ${
                   isPublic
                     ? "border-[#17458f] bg-[#17458f]/5 text-[#17458f]"
-                    : "border-gray-200 text-gray-500 hover:border-gray-300"
+                    : "border-[#d0cfcd] text-[#898a8d] hover:border-[#bfb7b0]"
                 }`}
               >
                 Public (all clubs)
               </button>
             </div>
-            <p className="text-xs text-gray-400">
+            <p className="text-xs text-[#898a8d]">
               {isPublic ? "Visible to all members across all clubs." : "Only visible to members of your club."}
             </p>
           </div>
 
           {/* Registration */}
-          <div className="space-y-3 border-t border-gray-100 pt-4">
-            <Label className="text-gray-700 font-medium">Registration</Label>
+          <div className="space-y-3 border-t border-[#d6d1ca] pt-4">
+            <Label className="text-[#54565a] font-medium">Registration</Label>
             <div className="grid grid-cols-2 gap-3">
               <button
                 type="button"
                 onClick={() => setValue("registration_open", false)}
                 className={`py-2.5 px-4 rounded-lg border text-sm font-medium transition-colors ${
                   !registrationOpen
-                    ? "border-gray-500 bg-gray-50 text-gray-700"
-                    : "border-gray-200 text-gray-400 hover:border-gray-300"
+                    ? "border-[#898a8d] bg-white text-[#54565a]"
+                    : "border-[#d0cfcd] text-[#898a8d] hover:border-[#bfb7b0]"
                 }`}
               >
                 Closed
@@ -394,18 +394,18 @@ export function EditEvent() {
                 onClick={() => setValue("registration_open", true)}
                 className={`py-2.5 px-4 rounded-lg border text-sm font-medium transition-colors ${
                   registrationOpen
-                    ? "border-green-500 bg-green-50 text-green-700"
-                    : "border-gray-200 text-gray-400 hover:border-gray-300"
+                    ? "border-[#009739] bg-[#009739]/10 text-[#009739]"
+                    : "border-[#d0cfcd] text-[#898a8d] hover:border-[#bfb7b0]"
                 }`}
               >
                 Open
               </button>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="registration_deadline" className="text-gray-600 text-xs font-normal flex items-center gap-1.5">
+              <Label htmlFor="registration_deadline" className="text-[#898a8d] text-xs font-normal flex items-center gap-1.5">
                 <Clock size={12} />
                 Registration deadline{" "}
-                <span className="text-gray-400">(optional — auto-closes at this time)</span>
+                <span className="text-[#898a8d]">(optional — auto-closes at this time)</span>
               </Label>
               <Input
                 id="registration_deadline"
@@ -414,7 +414,7 @@ export function EditEvent() {
                 {...register("registration_deadline")}
               />
               {errors.registration_deadline && (
-                <p className="text-xs text-red-600">{errors.registration_deadline.message}</p>
+                <p className="text-xs text-[#e02927]">{errors.registration_deadline.message}</p>
               )}
             </div>
           </div>
@@ -426,7 +426,7 @@ export function EditEvent() {
           )}
 
           {/* Save / Cancel */}
-          <div className="flex gap-3 pt-2 border-t border-gray-100">
+          <div className="flex gap-3 pt-2 border-t border-[#d6d1ca]">
             <Button type="submit" className="flex-1 h-10" disabled={isSubmitting}>
               {isSubmitting ? "Saving…" : "Save changes"}
             </Button>
@@ -443,9 +443,9 @@ export function EditEvent() {
 
         {/* Danger zone */}
         {(
-          <div className="bg-white rounded-xl border border-red-100 shadow-sm p-6">
-            <p className="text-sm font-semibold text-red-700 mb-1">Danger zone</p>
-            <p className="text-sm text-gray-500 mb-4">
+          <div className="bg-white rounded-xl border border-[#e02927]/20 shadow-sm p-6">
+            <p className="text-sm font-semibold text-[#e02927] mb-1">Danger zone</p>
+            <p className="text-sm text-[#898a8d] mb-4">
               Deleting an event is permanent. All volunteer registrations for this event will also be removed.
             </p>
             {confirmDelete ? (
@@ -457,7 +457,7 @@ export function EditEvent() {
                 <button
                   type="button"
                   onClick={() => setConfirmDelete(false)}
-                  className="text-sm text-gray-500 hover:text-gray-700"
+                  className="text-sm text-[#898a8d] hover:text-[#54565a]"
                 >
                   Cancel
                 </button>
@@ -465,7 +465,7 @@ export function EditEvent() {
             ) : (
               <Button
                 variant="outline"
-                className="h-9 border-red-200 text-red-600 hover:bg-red-600 hover:text-white hover:border-red-600"
+                className="h-9 border-[#e02927]/30 text-[#e02927] hover:bg-[#e02927] hover:text-white hover:border-[#e02927]"
                 onClick={() => setConfirmDelete(true)}
               >
                 <Trash2 size={14} />

@@ -240,14 +240,14 @@ export function SignUp() {
 
   if (!isSupabaseConfigured) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4">
+      <div className="min-h-screen bg-white flex items-center justify-center px-4">
         <div className="w-full max-w-md">
           <Alert variant="warning">
             <AlertDescription>
               <strong>Supabase is not configured.</strong> Fill in{" "}
-              <code className="font-mono text-xs bg-yellow-100 px-1 rounded">.env.local</code> with your{" "}
-              <code className="font-mono text-xs bg-yellow-100 px-1 rounded">VITE_SUPABASE_URL</code> and{" "}
-              <code className="font-mono text-xs bg-yellow-100 px-1 rounded">VITE_SUPABASE_ANON_KEY</code>, then restart the dev server.
+              <code className="font-mono text-xs bg-[#f7a81b]/15 px-1 rounded">.env.local</code> with your{" "}
+              <code className="font-mono text-xs bg-[#f7a81b]/15 px-1 rounded">VITE_SUPABASE_URL</code> and{" "}
+              <code className="font-mono text-xs bg-[#f7a81b]/15 px-1 rounded">VITE_SUPABASE_ANON_KEY</code>, then restart the dev server.
             </AlertDescription>
           </Alert>
         </div>
@@ -261,16 +261,16 @@ export function SignUp() {
       <div className="min-h-screen flex flex-col lg:flex-row bg-[#17458f]">
         <DesktopPanel />
         <MobileHero />
-        <div className="flex-1 bg-gray-50 rounded-t-3xl lg:rounded-none flex flex-col items-center justify-center py-10 px-4">
+        <div className="flex-1 bg-white rounded-t-3xl lg:rounded-none flex flex-col items-center justify-center py-10 px-4">
           <div className="w-full max-w-md text-center">
-            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-8 space-y-4">
-              <div className="w-16 h-16 rounded-full bg-green-50 flex items-center justify-center mx-auto">
+            <div className="bg-white rounded-2xl border border-[#d6d1ca] shadow-sm p-8 space-y-4">
+              <div className="w-16 h-16 rounded-full bg-[#009739]/10 flex items-center justify-center mx-auto">
                 <span className="text-3xl">✅</span>
               </div>
               <h2 className="text-xl font-bold text-[#17458f]">Account created!</h2>
-              <p className="text-sm text-gray-600">
+              <p className="text-sm text-[#898a8d]">
                 Your email has been verified. A confirmation has been sent to{" "}
-                <span className="font-semibold text-gray-800">{pendingValues?.email}</span>.
+                <span className="font-semibold text-[#54565a]">{pendingValues?.email}</span>.
                 Your account is pending approval — you'll receive an email once it's approved.
               </p>
               <div className="pt-2">
@@ -294,22 +294,22 @@ export function SignUp() {
       <div className="min-h-screen flex flex-col lg:flex-row bg-[#17458f]">
         <DesktopPanel />
         <MobileHero />
-        <div className="flex-1 bg-gray-50 rounded-t-3xl lg:rounded-none flex flex-col items-center justify-center py-8 px-4">
+        <div className="flex-1 bg-white rounded-t-3xl lg:rounded-none flex flex-col items-center justify-center py-8 px-4">
           <div className="w-full max-w-md">
             <div className="mb-6 text-center">
-              <div className="w-14 h-14 rounded-full bg-amber-50 border border-amber-100 flex items-center justify-center mx-auto mb-4">
+              <div className="w-14 h-14 rounded-full bg-[#f7a81b]/10 border border-[#f7a81b]/20 flex items-center justify-center mx-auto mb-4">
                 <span className="text-2xl">📧</span>
               </div>
               <h2 className="text-2xl font-bold text-[#17458f]">Check your email</h2>
-              <p className="text-sm text-gray-500 mt-1">
+              <p className="text-sm text-[#898a8d] mt-1">
                 We sent a 6-digit code to{" "}
-                <span className="font-semibold text-gray-700">{pendingValues.email}</span>
+                <span className="font-semibold text-[#54565a]">{pendingValues.email}</span>
               </p>
             </div>
-            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+            <div className="bg-white rounded-2xl border border-[#d6d1ca] shadow-sm p-6">
               <form onSubmit={onOtpSubmit} className="space-y-4">
                 <div className="space-y-1.5">
-                  <label className="text-sm font-medium text-gray-700">Verification code</label>
+                  <label className="text-sm font-medium text-[#54565a]">Verification code</label>
                   <input
                     type="text"
                     inputMode="numeric"
@@ -317,12 +317,12 @@ export function SignUp() {
                     value={otp}
                     onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
                     placeholder="000000"
-                    className="w-full px-4 py-4 text-center text-2xl font-mono tracking-[0.5em] border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#17458f]/30 focus:border-[#17458f] transition-colors"
+                    className="w-full px-4 py-4 text-center text-2xl font-mono tracking-[0.5em] border border-[#d0cfcd] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#17458f]/30 focus:border-[#17458f] transition-colors"
                     autoFocus
                   />
                 </div>
                 {otpError && (
-                  <p className="text-xs text-red-600 font-medium bg-red-50 border border-red-100 rounded-lg px-3 py-2">
+                  <p className="text-xs text-[#e02927] font-medium bg-[#e02927]/10 border border-[#e02927]/20 rounded-lg px-3 py-2">
                     {otpError}
                   </p>
                 )}
@@ -334,17 +334,17 @@ export function SignUp() {
                   {otpSubmitting ? "Verifying…" : "Verify email"}
                 </button>
               </form>
-              <p className="text-xs text-gray-400 text-center mt-4">
+              <p className="text-xs text-[#898a8d] text-center mt-4">
                 Didn't receive a code?{" "}
                 <button
                   onClick={handleResend}
                   disabled={resendCooldown > 0}
-                  className="text-[#0067c8] hover:underline font-medium disabled:text-gray-400 disabled:no-underline"
+                  className="text-[#0067c8] hover:underline font-medium disabled:text-[#898a8d] disabled:no-underline"
                 >
                   {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : "Resend code"}
                 </button>
               </p>
-              <p className="text-xs text-gray-400 text-center mt-2">
+              <p className="text-xs text-[#898a8d] text-center mt-2">
                 <button
                   onClick={() => { setStep("form"); setOtp(""); setOtpError(null) }}
                   className="text-[#0067c8] hover:underline font-medium"
@@ -369,14 +369,14 @@ export function SignUp() {
       <DesktopPanel />
       <MobileHero />
 
-      <div className="flex-1 bg-gray-50 rounded-t-3xl lg:rounded-none flex flex-col items-center justify-start py-8 px-4 overflow-y-auto">
+      <div className="flex-1 bg-white rounded-t-3xl lg:rounded-none flex flex-col items-center justify-start py-8 px-4 overflow-y-auto">
         <div className="w-full max-w-md">
           <div className="mb-5">
             <h2 className="text-2xl font-bold text-[#17458f]">Create your account</h2>
-            <p className="text-gray-500 text-sm mt-1">Join the ICC Singapore volunteer network</p>
+            <p className="text-[#898a8d] text-sm mt-1">Join the ICC Singapore volunteer network</p>
           </div>
 
-          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 px-5 py-5">
+          <div className="bg-white rounded-2xl shadow-sm border border-[#d6d1ca] px-5 py-5">
             {clubsError && (
               <Alert variant="warning" className="mb-4">
                 <AlertDescription>Could not load clubs: {clubsError}</AlertDescription>
@@ -385,31 +385,31 @@ export function SignUp() {
 
             <form onSubmit={handleSubmit(onFormSubmit)} className="space-y-4">
               <div className="space-y-1.5">
-                <Label htmlFor="full_name" className="text-gray-700">Full name</Label>
+                <Label htmlFor="full_name" className="text-[#54565a]">Full name</Label>
                 <Input id="full_name" placeholder="Jane Tan" className="h-11" {...register("full_name")} />
-                {errors.full_name && <p className="text-xs text-red-600">{errors.full_name.message}</p>}
+                {errors.full_name && <p className="text-xs text-[#e02927]">{errors.full_name.message}</p>}
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="email" className="text-gray-700">Email address</Label>
+                <Label htmlFor="email" className="text-[#54565a]">Email address</Label>
                 <Input id="email" type="email" placeholder="jane@gmail.com" className="h-11" {...register("email")} />
-                {errors.email && <p className="text-xs text-red-600">{errors.email.message}</p>}
+                {errors.email && <p className="text-xs text-[#e02927]">{errors.email.message}</p>}
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="password" className="text-gray-700">Password</Label>
+                <Label htmlFor="password" className="text-[#54565a]">Password</Label>
                 <Input id="password" type="password" placeholder="Min. 8 characters" className="h-11" {...register("password")} />
-                {errors.password && <p className="text-xs text-red-600">{errors.password.message}</p>}
+                {errors.password && <p className="text-xs text-[#e02927]">{errors.password.message}</p>}
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="confirm_password" className="text-gray-700">Confirm password</Label>
+                <Label htmlFor="confirm_password" className="text-[#54565a]">Confirm password</Label>
                 <Input id="confirm_password" type="password" placeholder="Re-enter password" className="h-11" {...register("confirm_password")} />
-                {errors.confirm_password && <p className="text-xs text-red-600">{errors.confirm_password.message}</p>}
+                {errors.confirm_password && <p className="text-xs text-[#e02927]">{errors.confirm_password.message}</p>}
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="role" className="text-gray-700">I am a…</Label>
+                <Label htmlFor="role" className="text-[#54565a]">I am a…</Label>
                 <Select defaultValue="member-interact" onValueChange={handleRoleChange}>
                   <SelectTrigger id="role" className="h-11">
                     <SelectValue />
@@ -422,7 +422,7 @@ export function SignUp() {
                 </Select>
 
                 {roleNote && (
-                  <div className={`flex items-start gap-1.5 text-xs mt-1 px-1 ${roleNote.needsApproval ? "text-amber-600" : "text-green-600"}`}>
+                  <div className={`flex items-start gap-1.5 text-xs mt-1 px-1 ${roleNote.needsApproval ? "text-[#f7a81b]" : "text-[#009739]"}`}>
                     <span className="mt-0.5 flex-shrink-0">{roleNote.needsApproval ? "⏳" : "✓"}</span>
                     <span>{roleNote.note}</span>
                   </div>
@@ -431,7 +431,7 @@ export function SignUp() {
 
               {isAdvisor && (
                 <div className="space-y-2">
-                  <Label className="text-gray-700">I oversee a(n)…</Label>
+                  <Label className="text-[#54565a]">I oversee a(n)…</Label>
                   <div className="grid grid-cols-2 gap-3">
                     <button
                       type="button"
@@ -439,7 +439,7 @@ export function SignUp() {
                       className={`py-3 px-4 rounded-lg border text-sm font-medium transition-colors ${
                         advisorClubType === "Interact"
                           ? "border-[#17458f] bg-[#17458f]/5 text-[#17458f]"
-                          : "border-gray-200 text-gray-500 hover:border-gray-300"
+                          : "border-[#d0cfcd] text-[#898a8d] hover:border-[#bfb7b0]"
                       }`}
                     >
                       Interact club
@@ -450,7 +450,7 @@ export function SignUp() {
                       className={`py-3 px-4 rounded-lg border text-sm font-medium transition-colors ${
                         advisorClubType === "Rotaract"
                           ? "border-[#17458f] bg-[#17458f]/5 text-[#17458f]"
-                          : "border-gray-200 text-gray-500 hover:border-gray-300"
+                          : "border-[#d0cfcd] text-[#898a8d] hover:border-[#bfb7b0]"
                       }`}
                     >
                       Rotaract club
@@ -460,7 +460,7 @@ export function SignUp() {
               )}
 
               <div className="space-y-1.5">
-                <Label htmlFor="club_id" className="text-gray-700">Club</Label>
+                <Label htmlFor="club_id" className="text-[#54565a]">Club</Label>
                 <Select
                   value={watch("club_id") || undefined}
                   disabled={clubDropdownDisabled}
@@ -493,14 +493,14 @@ export function SignUp() {
                       </SelectGroup>
                     ) : (
                       !clubDropdownDisabled && (
-                        <div className="px-2 py-4 text-sm text-gray-400 text-center">
+                        <div className="px-2 py-4 text-sm text-[#898a8d] text-center">
                           {clubsError ? "Could not load clubs" : "No clubs available"}
                         </div>
                       )
                     )}
                   </SelectContent>
                 </Select>
-                {errors.club_id && <p className="text-xs text-red-600">{errors.club_id.message}</p>}
+                {errors.club_id && <p className="text-xs text-[#e02927]">{errors.club_id.message}</p>}
               </div>
 
               {formError && (
@@ -519,7 +519,7 @@ export function SignUp() {
             </form>
           </div>
 
-          <p className="text-sm text-gray-500 text-center mt-5">
+          <p className="text-sm text-[#898a8d] text-center mt-5">
             Already have an account?{" "}
             <Link to="/login" className="text-[#0067c8] hover:underline font-semibold">
               Sign in

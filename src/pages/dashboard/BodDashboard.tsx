@@ -58,17 +58,17 @@ export function BodDashboard() {
             <Link
               key={to}
               to={to}
-              className="group flex flex-col gap-3 bg-white border border-gray-200 rounded-xl p-5 hover:border-[#17458f]/40 hover:shadow-sm transition-all"
+              className="group flex flex-col gap-3 bg-white border border-[#d0cfcd] rounded-xl p-5 hover:border-[#17458f]/40 hover:shadow-sm transition-all"
             >
               <div className="flex items-center justify-between">
                 <div className="w-9 h-9 rounded-lg bg-[#17458f]/8 flex items-center justify-center">
                   <Icon className="w-4 h-4 text-[#17458f]" />
                 </div>
-                <ArrowRight className="w-4 h-4 text-gray-300 group-hover:text-[#17458f] transition-colors" />
+                <ArrowRight className="w-4 h-4 text-[#b1b1b1] group-hover:text-[#17458f] transition-colors" />
               </div>
               <div>
                 <p className="font-semibold text-[#17458f] text-sm">{label}</p>
-                <p className="text-xs text-gray-500 mt-0.5">{description}</p>
+                <p className="text-xs text-[#898a8d] mt-0.5">{description}</p>
               </div>
             </Link>
           ))}

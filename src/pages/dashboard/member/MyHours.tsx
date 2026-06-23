@@ -57,7 +57,7 @@ export function MyHours() {
       <div className="p-4 sm:p-6 max-w-4xl mx-auto space-y-6">
         <div>
           <h1 className="text-2xl font-bold text-[#17458f]">My Hours</h1>
-          <p className="text-sm text-gray-500 mt-1">Your volunteer participation history</p>
+          <p className="text-sm text-[#898a8d] mt-1">Your volunteer participation history</p>
         </div>
 
         <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
@@ -66,42 +66,42 @@ export function MyHours() {
           <StatCard label="Hours This Month" value={hoursThisMonth} sublabel="Current month" icon={TrendingUp} />
         </div>
 
-        <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
-          <div className="px-5 py-4 border-b border-gray-100">
-            <h2 className="text-sm font-semibold text-gray-700">Attendance History</h2>
+        <div className="bg-white rounded-xl border border-[#d6d1ca] shadow-sm overflow-hidden">
+          <div className="px-5 py-4 border-b border-[#d6d1ca]">
+            <h2 className="text-sm font-semibold text-[#54565a]">Attendance History</h2>
           </div>
 
           {loading ? (
             <div className="p-5 space-y-3">
               {[1, 2, 3].map((i) => (
-                <div key={i} className="h-12 bg-gray-100 rounded-lg animate-pulse" />
+                <div key={i} className="h-12 bg-[#17458f]/10 rounded-lg animate-pulse" />
               ))}
             </div>
           ) : rows.length === 0 ? (
             <div className="text-center py-16">
-              <div className="w-12 h-12 rounded-full bg-gray-100 flex items-center justify-center mx-auto mb-3">
-                <Calendar size={20} className="text-gray-400" />
+              <div className="w-12 h-12 rounded-full bg-white flex items-center justify-center mx-auto mb-3">
+                <Calendar size={20} className="text-[#898a8d]" />
               </div>
-              <p className="text-sm font-medium text-gray-600">No attended events yet</p>
-              <p className="text-xs text-gray-400 mt-1">Hours will appear here once you attend events</p>
+              <p className="text-sm font-medium text-[#898a8d]">No attended events yet</p>
+              <p className="text-xs text-[#898a8d] mt-1">Hours will appear here once you attend events</p>
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="bg-gray-50 border-b border-gray-100">
-                    <th className="text-left px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Event</th>
-                    <th className="text-left px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Date</th>
-                    <th className="text-right px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Hours</th>
+                  <tr className="bg-white border-b border-[#d6d1ca]">
+                    <th className="text-left px-5 py-3 text-xs font-semibold text-[#898a8d] uppercase tracking-wide">Event</th>
+                    <th className="text-left px-5 py-3 text-xs font-semibold text-[#898a8d] uppercase tracking-wide">Date</th>
+                    <th className="text-right px-5 py-3 text-xs font-semibold text-[#898a8d] uppercase tracking-wide">Hours</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-50">
                   {rows.map((row) => (
-                    <tr key={row.id} className="hover:bg-gray-50 transition-colors">
-                      <td className="px-5 py-3.5 font-medium text-gray-800">
+                    <tr key={row.id} className="hover:bg-[#17458f]/5 transition-colors">
+                      <td className="px-5 py-3.5 font-medium text-[#54565a]">
                         {row.events?.title ?? "—"}
                       </td>
-                      <td className="px-5 py-3.5 text-gray-500">
+                      <td className="px-5 py-3.5 text-[#898a8d]">
                         {row.events?.event_date ? formatDate(row.events.event_date) : "—"}
                       </td>
                       <td className="px-5 py-3.5 text-right">
@@ -111,15 +111,15 @@ export function MyHours() {
                             {row.hours_clocked}h
                           </span>
                         ) : (
-                          <span className="text-gray-400 text-xs">Pending</span>
+                          <span className="text-[#898a8d] text-xs">Pending</span>
                         )}
                       </td>
                     </tr>
                   ))}
                 </tbody>
                 <tfoot>
-                  <tr className="bg-gray-50 border-t border-gray-200">
-                    <td colSpan={2} className="px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                  <tr className="bg-white border-t border-[#d0cfcd]">
+                    <td colSpan={2} className="px-5 py-3 text-xs font-semibold text-[#898a8d] uppercase tracking-wide">
                       Total
                     </td>
                     <td className="px-5 py-3 text-right font-bold text-[#17458f]">

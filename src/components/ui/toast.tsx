@@ -26,8 +26,8 @@ const toastVariants = cva(
   {
     variants: {
       variant: {
-        default: "border border-gray-200 bg-white text-gray-900",
-        destructive: "destructive group border-red-500 bg-red-600 text-white",
+        default: "border border-[#d0cfcd] bg-white text-[#54565a]",
+        destructive: "destructive group border-[#e02927] bg-[#e02927] text-white",
       },
     },
     defaultVariants: { variant: "default" },
@@ -49,7 +49,7 @@ const ToastAction = React.forwardRef<
   <ToastPrimitive.Action
     ref={ref}
     className={cn(
-      "inline-flex h-8 shrink-0 items-center justify-center rounded-md border border-gray-200 bg-transparent px-3 text-sm font-medium transition-colors hover:bg-gray-100 focus:outline-none focus:ring-1 disabled:pointer-events-none disabled:opacity-50",
+      "inline-flex h-8 shrink-0 items-center justify-center rounded-md border border-[#d0cfcd] bg-transparent px-3 text-sm font-medium transition-colors hover:bg-[#17458f]/5 focus:outline-none focus:ring-1 disabled:pointer-events-none disabled:opacity-50",
       className
     )}
     {...props}
@@ -64,7 +64,7 @@ const ToastClose = React.forwardRef<
   <ToastPrimitive.Close
     ref={ref}
     className={cn(
-      "absolute right-1 top-1 rounded-md p-1 text-gray-400 opacity-0 transition-opacity hover:text-gray-900 focus:opacity-100 focus:outline-none focus:ring-1 group-hover:opacity-100",
+      "absolute right-1 top-1 rounded-md p-1 text-[#898a8d] opacity-0 transition-opacity hover:text-[#54565a] focus:opacity-100 focus:outline-none focus:ring-1 group-hover:opacity-100",
       className
     )}
     toast-close=""

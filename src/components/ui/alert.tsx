@@ -7,10 +7,10 @@ const alertVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-white text-gray-900 border-gray-200",
-        destructive: "border-red-200 bg-red-50 text-red-800",
-        warning: "border-yellow-200 bg-yellow-50 text-yellow-800",
-        success: "border-green-200 bg-green-50 text-green-800",
+        default: "bg-white text-[#54565a] border-[#d0cfcd]",
+        destructive: "border-[#e02927]/30 bg-[#e02927]/10 text-[#e02927]",
+        warning: "border-[#f7a81b]/30 bg-[#f7a81b]/10 text-[#f7a81b]",
+        success: "border-[#009739]/30 bg-[#009739]/10 text-[#009739]",
       },
     },
     defaultVariants: { variant: "default" },

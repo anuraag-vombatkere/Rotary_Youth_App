@@ -106,7 +106,7 @@ export function ClubStats() {
       <div className="p-4 sm:p-6 max-w-4xl mx-auto space-y-6">
         <div>
           <h1 className="text-2xl font-bold text-[#17458f]">Club Statistics</h1>
-          <p className="text-sm text-gray-500 mt-1">Overview of your club's volunteer activity</p>
+          <p className="text-sm text-[#898a8d] mt-1">Overview of your club's volunteer activity</p>
         </div>
 
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -123,27 +123,27 @@ export function ClubStats() {
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Top members */}
-          <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
-            <div className="px-5 py-4 border-b border-gray-100">
-              <h2 className="text-sm font-semibold text-gray-700">Top Members by Hours</h2>
+          <div className="bg-white rounded-xl border border-[#d6d1ca] shadow-sm overflow-hidden">
+            <div className="px-5 py-4 border-b border-[#d6d1ca]">
+              <h2 className="text-sm font-semibold text-[#54565a]">Top Members by Hours</h2>
             </div>
             {loading ? (
               <div className="p-4 space-y-2">
-                {[1, 2, 3].map((i) => <div key={i} className="h-10 bg-gray-100 rounded animate-pulse" />)}
+                {[1, 2, 3].map((i) => <div key={i} className="h-10 bg-[#17458f]/10 rounded animate-pulse" />)}
               </div>
             ) : topMembers.length === 0 ? (
-              <div className="px-5 py-10 text-center text-sm text-gray-400">No confirmed hours yet</div>
+              <div className="px-5 py-10 text-center text-sm text-[#898a8d]">No confirmed hours yet</div>
             ) : (
               <ul className="divide-y divide-gray-50">
                 {topMembers.map((m, i) => (
                   <li key={m.id} className="flex items-center gap-3 px-5 py-3">
-                    <span className="w-5 text-xs font-bold text-gray-400 text-center">{i + 1}</span>
+                    <span className="w-5 text-xs font-bold text-[#898a8d] text-center">{i + 1}</span>
                     <div className="w-8 h-8 rounded-full bg-[#17458f]/10 flex items-center justify-center text-[#17458f] font-bold text-xs flex-shrink-0">
                       {m.full_name.split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2)}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-gray-800 truncate">{m.full_name}</p>
-                      <p className="text-xs text-gray-400">{m.attended} event{m.attended !== 1 ? "s" : ""}</p>
+                      <p className="text-sm font-medium text-[#54565a] truncate">{m.full_name}</p>
+                      <p className="text-xs text-[#898a8d]">{m.attended} event{m.attended !== 1 ? "s" : ""}</p>
                     </div>
                     <span className="text-sm font-bold text-[#17458f]">{m.hours}h</span>
                   </li>
@@ -153,16 +153,16 @@ export function ClubStats() {
           </div>
 
           {/* Recent hosted events */}
-          <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
-            <div className="px-5 py-4 border-b border-gray-100">
-              <h2 className="text-sm font-semibold text-gray-700">Recent Hosted Events</h2>
+          <div className="bg-white rounded-xl border border-[#d6d1ca] shadow-sm overflow-hidden">
+            <div className="px-5 py-4 border-b border-[#d6d1ca]">
+              <h2 className="text-sm font-semibold text-[#54565a]">Recent Hosted Events</h2>
             </div>
             {loading ? (
               <div className="p-4 space-y-2">
-                {[1, 2, 3].map((i) => <div key={i} className="h-10 bg-gray-100 rounded animate-pulse" />)}
+                {[1, 2, 3].map((i) => <div key={i} className="h-10 bg-[#17458f]/10 rounded animate-pulse" />)}
               </div>
             ) : recentEvents.length === 0 ? (
-              <div className="px-5 py-10 text-center text-sm text-gray-400">No events hosted yet</div>
+              <div className="px-5 py-10 text-center text-sm text-[#898a8d]">No events hosted yet</div>
             ) : (
               <ul className="divide-y divide-gray-50">
                 {recentEvents.map((ev) => (
@@ -171,11 +171,11 @@ export function ClubStats() {
                       <Calendar size={14} className="text-[#f7a81b]" />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-gray-800 truncate">{ev.title}</p>
-                      <p className="text-xs text-gray-400">{formatDate(ev.event_date)}</p>
+                      <p className="text-sm font-medium text-[#54565a] truncate">{ev.title}</p>
+                      <p className="text-xs text-[#898a8d]">{formatDate(ev.event_date)}</p>
                     </div>
                     {ev.hours_allocated != null && (
-                      <span className="text-xs font-semibold text-gray-500">{ev.hours_allocated}h</span>
+                      <span className="text-xs font-semibold text-[#898a8d]">{ev.hours_allocated}h</span>
                     )}
                   </li>
                 ))}

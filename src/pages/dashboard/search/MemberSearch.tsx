@@ -40,20 +40,20 @@ function getRoleLabel(role: string, clubType?: string): string {
 }
 
 const ROLE_BADGE: Record<string, string> = {
-  member: "bg-blue-50 text-blue-700",
-  bod: "bg-blue-50 text-blue-700",
-  coordinator: "bg-green-50 text-green-700",
+  member: "bg-[#0067c8]/10 text-[#0067c8]",
+  bod: "bg-[#0067c8]/10 text-[#0067c8]",
+  coordinator: "bg-[#009739]/10 text-[#009739]",
   advisor: "bg-[#17458f]/8 text-[#17458f]",
   rotarian: "bg-[#f7a81b]/10 text-[#17458f]",
 }
 
 const STATUS_STYLES: Record<RegistrationStatus, string> = {
-  pending: "bg-amber-50 text-amber-600 border-amber-200",
-  approved: "bg-green-50 text-green-700 border-green-200",
-  denied: "bg-red-50 text-red-600 border-red-200",
-  attended: "bg-blue-50 text-[#17458f] border-blue-200",
-  absent: "bg-gray-100 text-gray-500 border-gray-200",
-  cancellation_requested: "bg-orange-50 text-orange-600 border-orange-200",
+  pending: "bg-[#f7a81b]/10 text-[#f7a81b] border-[#f7a81b]/30",
+  approved: "bg-[#009739]/10 text-[#009739] border-[#009739]/30",
+  denied: "bg-[#e02927]/10 text-[#e02927] border-[#e02927]/30",
+  attended: "bg-[#0067c8]/10 text-[#17458f] border-[#0067c8]/30",
+  absent: "bg-white text-[#898a8d] border-[#d0cfcd]",
+  cancellation_requested: "bg-[#ff7600]/10 text-[#ff7600] border-[#ff7600]/30",
 }
 
 const STATUS_LABELS: Record<RegistrationStatus, string> = {
@@ -107,7 +107,7 @@ function MemberDetail({ member, onClose }: { member: MemberRow; onClose: () => v
       : 0
 
   return (
-    <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden flex flex-col">
+    <div className="bg-white rounded-xl border border-[#d6d1ca] shadow-sm overflow-hidden flex flex-col">
       {/* Header */}
       <div className="bg-[#17458f] p-5 relative">
         <button
@@ -133,7 +133,7 @@ function MemberDetail({ member, onClose }: { member: MemberRow; onClose: () => v
                 {getRoleLabel(member.role, member.clubs?.club_type)}
               </span>
               {member.role === "bod" && (
-                <span className="text-[10px] bg-purple-500/20 text-purple-200 px-2 py-0.5 rounded-full font-medium">BOD</span>
+                <span className="text-[10px] bg-[#901f93]/20 text-[#c6bcd0] px-2 py-0.5 rounded-full font-medium">BOD</span>
               )}
               {member.clubs?.club_name && (
                 <span className="text-[10px] text-white/50 truncate">{member.clubs.club_name}</span>
@@ -145,68 +145,68 @@ function MemberDetail({ member, onClose }: { member: MemberRow; onClose: () => v
 
       {/* Summary stats */}
       {!loading && (
-        <div className="grid grid-cols-3 divide-x divide-gray-100 border-b border-gray-100">
+        <div className="grid grid-cols-3 divide-x divide-gray-100 border-b border-[#d6d1ca]">
           <div className="p-4 text-center">
             <p className="text-xl font-bold text-[#17458f]">{registrations.length}</p>
-            <p className="text-[10px] text-gray-400 uppercase tracking-wide mt-0.5 font-medium">Events</p>
+            <p className="text-[10px] text-[#898a8d] uppercase tracking-wide mt-0.5 font-medium">Events</p>
           </div>
           <div className="p-4 text-center">
             <p className="text-xl font-bold text-[#17458f]">
               {totalHours % 1 === 0 ? totalHours : totalHours.toFixed(1)}
             </p>
-            <p className="text-[10px] text-gray-400 uppercase tracking-wide mt-0.5 font-medium">Hours</p>
+            <p className="text-[10px] text-[#898a8d] uppercase tracking-wide mt-0.5 font-medium">Hours</p>
           </div>
           <div className="p-4 text-center">
             <p className="text-xl font-bold text-[#17458f]">{attendanceRate}%</p>
-            <p className="text-[10px] text-gray-400 uppercase tracking-wide mt-0.5 font-medium">Attendance</p>
+            <p className="text-[10px] text-[#898a8d] uppercase tracking-wide mt-0.5 font-medium">Attendance</p>
           </div>
         </div>
       )}
 
       {/* Registration history */}
       <div className="flex-1 overflow-y-auto">
-        <div className="px-4 py-3 border-b border-gray-50">
-          <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Participation History</p>
+        <div className="px-4 py-3 border-b border-[#d6d1ca]/50">
+          <p className="text-xs font-semibold text-[#898a8d] uppercase tracking-wide">Participation History</p>
         </div>
 
         {loading ? (
           <div className="p-6 space-y-3">
             {[1, 2, 3].map((i) => (
               <div key={i} className="animate-pulse flex items-center gap-3">
-                <div className="w-10 h-10 bg-gray-100 rounded-lg flex-shrink-0" />
+                <div className="w-10 h-10 bg-white rounded-lg flex-shrink-0" />
                 <div className="flex-1 space-y-1.5">
-                  <div className="h-3.5 bg-gray-100 rounded w-2/3" />
-                  <div className="h-3 bg-gray-100 rounded w-1/3" />
+                  <div className="h-3.5 bg-white rounded w-2/3" />
+                  <div className="h-3 bg-white rounded w-1/3" />
                 </div>
               </div>
             ))}
           </div>
         ) : registrations.length === 0 ? (
           <div className="p-8 text-center">
-            <div className="w-10 h-10 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-3">
-              <Calendar size={18} className="text-gray-400" />
+            <div className="w-10 h-10 bg-white rounded-full flex items-center justify-center mx-auto mb-3">
+              <Calendar size={18} className="text-[#898a8d]" />
             </div>
-            <p className="text-sm text-gray-500">No event history yet</p>
+            <p className="text-sm text-[#898a8d]">No event history yet</p>
           </div>
         ) : (
           <div className="divide-y divide-gray-50">
             {registrations.map((reg) => (
               <div key={reg.id} className="px-4 py-3 flex items-center gap-3">
-                <div className="w-10 h-10 rounded-lg bg-gray-50 flex items-center justify-center flex-shrink-0">
-                  <Calendar size={14} className="text-gray-400" />
+                <div className="w-10 h-10 rounded-lg bg-white flex items-center justify-center flex-shrink-0">
+                  <Calendar size={14} className="text-[#898a8d]" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-gray-800 truncate">
+                  <p className="text-sm font-medium text-[#54565a] truncate">
                     {reg.events?.title ?? "Unknown event"}
                   </p>
                   <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
                     {reg.events?.event_date && (
-                      <span className="text-xs text-gray-400">{formatDate(reg.events.event_date)}</span>
+                      <span className="text-xs text-[#898a8d]">{formatDate(reg.events.event_date)}</span>
                     )}
                     {reg.events?.clubs?.club_name && (
                       <>
-                        <span className="text-gray-200 text-xs">·</span>
-                        <span className="text-xs text-gray-400">{reg.events.clubs.club_name}</span>
+                        <span className="text-[#b1b1b1] text-xs">·</span>
+                        <span className="text-xs text-[#898a8d]">{reg.events.clubs.club_name}</span>
                       </>
                     )}
                   </div>
@@ -300,20 +300,20 @@ export function MemberSearch() {
           {/* Left: search + list */}
           <div className="space-y-4">
             {/* Search + filters */}
-            <div className="bg-white border border-gray-100 rounded-xl shadow-sm p-3 space-y-2">
+            <div className="bg-white border border-[#d6d1ca] rounded-xl shadow-sm p-3 space-y-2">
               <div className="relative">
-                <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+                <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#898a8d] pointer-events-none" />
                 <Input
                   placeholder="Search by name, email, or club…"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  className="pl-9 h-10 text-sm bg-gray-50 border-gray-200"
+                  className="pl-9 h-10 text-sm bg-white border-[#d0cfcd]"
                   autoFocus
                 />
                 {query && (
                   <button
                     onClick={() => setQuery("")}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#898a8d] hover:text-[#898a8d]"
                   >
                     <X size={14} />
                   </button>
@@ -361,27 +361,27 @@ export function MemberSearch() {
                       className={`w-full appearance-none h-10 sm:h-8 pl-3 pr-7 text-sm sm:text-xs rounded-lg border cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#17458f]/20 focus:border-[#17458f] transition-colors ${
                         filter.value !== "all"
                           ? "border-[#17458f] bg-[#17458f]/5 text-[#17458f] font-medium"
-                          : "border-gray-200 bg-white text-gray-500"
+                          : "border-[#d0cfcd] bg-white text-[#898a8d]"
                       }`}
                     >
                       {filter.options.map((o) => (
                         <option key={o.value} value={o.value}>{o.label}</option>
                       ))}
                     </select>
-                    <ChevronDown size={11} className={`absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none ${filter.value !== "all" ? "text-[#17458f]" : "text-gray-400"}`} />
+                    <ChevronDown size={11} className={`absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none ${filter.value !== "all" ? "text-[#17458f]" : "text-[#898a8d]"}`} />
                   </div>
                 ))}
               </div>
             </div>
 
             {/* Results */}
-            <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
-              <div className="px-4 py-3 border-b border-gray-50 flex items-center justify-between">
-                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
+            <div className="bg-white rounded-xl border border-[#d6d1ca] shadow-sm overflow-hidden">
+              <div className="px-4 py-3 border-b border-[#d6d1ca]/50 flex items-center justify-between">
+                <p className="text-xs font-semibold text-[#898a8d] uppercase tracking-wide">
                   {loadingMembers ? "Loading…" : `${filtered.length} member${filtered.length !== 1 ? "s" : ""}`}
                 </p>
                 {!loadingMembers && (
-                  <div className="flex items-center gap-1.5 text-xs text-gray-400">
+                  <div className="flex items-center gap-1.5 text-xs text-[#898a8d]">
                     <BarChart2 size={12} />
                     <span>{members.length} total approved</span>
                   </div>
@@ -392,20 +392,20 @@ export function MemberSearch() {
                 <div className="p-4 space-y-3">
                   {[1, 2, 3, 4, 5].map((i) => (
                     <div key={i} className="animate-pulse flex items-center gap-3 p-2">
-                      <div className="w-9 h-9 bg-gray-100 rounded-full flex-shrink-0" />
+                      <div className="w-9 h-9 bg-white rounded-full flex-shrink-0" />
                       <div className="flex-1 space-y-1.5">
-                        <div className="h-3.5 bg-gray-100 rounded w-1/2" />
-                        <div className="h-3 bg-gray-100 rounded w-1/3" />
+                        <div className="h-3.5 bg-white rounded w-1/2" />
+                        <div className="h-3 bg-white rounded w-1/3" />
                       </div>
                     </div>
                   ))}
                 </div>
               ) : filtered.length === 0 ? (
                 <div className="p-10 text-center">
-                  <div className="w-10 h-10 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-3">
-                    <User size={18} className="text-gray-400" />
+                  <div className="w-10 h-10 bg-white rounded-full flex items-center justify-center mx-auto mb-3">
+                    <User size={18} className="text-[#898a8d]" />
                   </div>
-                  <p className="text-sm text-gray-500">No members match "{query}"</p>
+                  <p className="text-sm text-[#898a8d]">No members match "{query}"</p>
                 </div>
               ) : (
                 <div className="divide-y divide-gray-50 max-h-[calc(100vh-320px)] overflow-y-auto">
@@ -418,7 +418,7 @@ export function MemberSearch() {
                         className={`w-full flex items-center gap-3 px-4 py-3 text-left transition-colors ${
                           isSelected
                             ? "bg-[#17458f]/5 border-l-2 border-[#17458f]"
-                            : "hover:bg-gray-50 border-l-2 border-transparent"
+                            : "hover:bg-[#17458f]/5 border-l-2 border-transparent"
                         }`}
                       >
                         <div className="w-9 h-9 rounded-full bg-[#17458f]/10 flex items-center justify-center text-[#17458f] font-bold text-xs flex-shrink-0">
@@ -430,26 +430,26 @@ export function MemberSearch() {
                             .slice(0, 2)}
                         </div>
                         <div className="flex-1 min-w-0">
-                          <p className="text-sm font-semibold text-gray-800 truncate">{m.full_name}</p>
+                          <p className="text-sm font-semibold text-[#54565a] truncate">{m.full_name}</p>
                           <div className="flex items-center gap-1.5 mt-0.5">
-                            <Building2 size={10} className="text-gray-400 flex-shrink-0" />
-                            <span className="text-xs text-gray-400 truncate">
+                            <Building2 size={10} className="text-[#898a8d] flex-shrink-0" />
+                            <span className="text-xs text-[#898a8d] truncate">
                               {m.clubs?.club_name ?? "No club"}
                             </span>
                           </div>
                         </div>
                         <div className="flex items-center gap-1.5 flex-shrink-0">
                           <span
-                            className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${ROLE_BADGE[m.role] ?? "bg-gray-100 text-gray-600"}`}
+                            className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${ROLE_BADGE[m.role] ?? "bg-white text-[#898a8d]"}`}
                           >
                             {getRoleLabel(m.role, m.clubs?.club_type)}
                           </span>
                           {m.role === "bod" && (
-                            <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-purple-50 text-purple-700">BOD</span>
+                            <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-[#901f93]/10 text-[#901f93]">BOD</span>
                           )}
                           <ChevronRight
                             size={14}
-                            className={`transition-colors ${isSelected ? "text-[#17458f]" : "text-gray-300"}`}
+                            className={`transition-colors ${isSelected ? "text-[#17458f]" : "text-[#b1b1b1]"}`}
                           />
                         </div>
                       </button>
@@ -482,7 +482,7 @@ export function MemberSearch() {
         {/* Empty state when nothing selected */}
         {!selected && !loadingMembers && filtered.length > 0 && (
           <div className="text-center py-4">
-            <p className="text-xs text-gray-400">Select a member to view their participation history</p>
+            <p className="text-xs text-[#898a8d]">Select a member to view their participation history</p>
           </div>
         )}
       </div>

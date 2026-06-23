@@ -15,7 +15,7 @@ export function DashboardRedirect() {
 
   if (loading || !profile) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+      <div className="min-h-screen flex items-center justify-center bg-white">
         <div className="w-10 h-10 rounded-full border-4 border-[#17458f] border-t-transparent animate-spin" />
       </div>
     )

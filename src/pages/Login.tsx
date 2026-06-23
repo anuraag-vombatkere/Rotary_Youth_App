@@ -95,14 +95,14 @@ export function Login() {
 
   if (!isSupabaseConfigured) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4">
+      <div className="min-h-screen bg-white flex items-center justify-center px-4">
         <div className="w-full max-w-md">
           <Alert variant="warning">
             <AlertDescription>
               <strong>Supabase is not configured.</strong> Fill in{" "}
-              <code className="font-mono text-xs bg-yellow-100 px-1 rounded">.env.local</code> with your{" "}
-              <code className="font-mono text-xs bg-yellow-100 px-1 rounded">VITE_SUPABASE_URL</code> and{" "}
-              <code className="font-mono text-xs bg-yellow-100 px-1 rounded">VITE_SUPABASE_ANON_KEY</code>, then restart the dev server.
+              <code className="font-mono text-xs bg-[#f7a81b]/15 px-1 rounded">.env.local</code> with your{" "}
+              <code className="font-mono text-xs bg-[#f7a81b]/15 px-1 rounded">VITE_SUPABASE_URL</code> and{" "}
+              <code className="font-mono text-xs bg-[#f7a81b]/15 px-1 rounded">VITE_SUPABASE_ANON_KEY</code>, then restart the dev server.
             </AlertDescription>
           </Alert>
         </div>
@@ -153,19 +153,19 @@ export function Login() {
       </div>
 
       {/* ── Form panel ── */}
-      <div className="flex-1 bg-gray-50 rounded-t-3xl lg:rounded-none flex flex-col items-center justify-center py-8 px-4 lg:py-10 overflow-y-auto">
+      <div className="flex-1 bg-white rounded-t-3xl lg:rounded-none flex flex-col items-center justify-center py-8 px-4 lg:py-10 overflow-y-auto">
         <div className="w-full max-w-md">
           {isRegistered && mode === "login" && (
-            <Alert className="mb-5 border-green-200 bg-green-50">
-              <AlertDescription className="text-green-800 text-sm">
+            <Alert className="mb-5 border-[#009739]/30 bg-[#009739]/10">
+              <AlertDescription className="text-[#009739] text-sm">
                 Account created successfully! Please log in with your credentials.
               </AlertDescription>
             </Alert>
           )}
 
           {isDeleted && mode === "login" && (
-            <Alert className="mb-5 border-red-200 bg-red-50">
-              <AlertDescription className="text-red-800 text-sm">
+            <Alert className="mb-5 border-[#e02927]/30 bg-[#e02927]/10">
+              <AlertDescription className="text-[#e02927] text-sm">
                 This account no longer exists. It may have been deleted.
               </AlertDescription>
             </Alert>
@@ -175,18 +175,18 @@ export function Login() {
             <h2 className="text-2xl font-bold text-[#17458f]">
               {mode === "login" ? "Welcome back" : "Reset your password"}
             </h2>
-            <p className="text-gray-500 text-sm mt-1">
+            <p className="text-[#898a8d] text-sm mt-1">
               {mode === "login"
                 ? "Sign in to access your volunteer dashboard"
                 : "Enter your email to receive a password reset link"}
             </p>
           </div>
 
-          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 px-6 py-6">
+          <div className="bg-white rounded-2xl shadow-sm border border-[#d6d1ca] px-6 py-6">
             {mode === "login" ? (
               <form onSubmit={handleLoginSubmit(onLoginSubmit)} className="space-y-4">
                 <div className="space-y-1.5">
-                  <Label htmlFor="email" className="text-gray-700">Email address</Label>
+                  <Label htmlFor="email" className="text-[#54565a]">Email address</Label>
                   <Input
                     id="email"
                     type="email"
@@ -195,12 +195,12 @@ export function Login() {
                     {...registerLogin("email")}
                   />
                   {loginErrors.email && (
-                    <p className="text-xs text-red-600">{loginErrors.email.message}</p>
+                    <p className="text-xs text-[#e02927]">{loginErrors.email.message}</p>
                   )}
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="password" className="text-gray-700">Password</Label>
+                  <Label htmlFor="password" className="text-[#54565a]">Password</Label>
                   <Input
                     id="password"
                     type="password"
@@ -209,7 +209,7 @@ export function Login() {
                     {...registerLogin("password")}
                   />
                   {loginErrors.password && (
-                    <p className="text-xs text-red-600">{loginErrors.password.message}</p>
+                    <p className="text-xs text-[#e02927]">{loginErrors.password.message}</p>
                   )}
                 </div>
 
@@ -230,7 +230,7 @@ export function Login() {
             ) : (
               <form onSubmit={handleForgotSubmit(onForgotPasswordSubmit)} className="space-y-4">
                 <div className="space-y-1.5">
-                  <Label htmlFor="forgot-email" className="text-gray-700">Email address</Label>
+                  <Label htmlFor="forgot-email" className="text-[#54565a]">Email address</Label>
                   <Input
                     id="forgot-email"
                     type="email"
@@ -239,7 +239,7 @@ export function Login() {
                     {...registerForgot("email")}
                   />
                   {forgotErrors.email && (
-                    <p className="text-xs text-red-600">{forgotErrors.email.message}</p>
+                    <p className="text-xs text-[#e02927]">{forgotErrors.email.message}</p>
                   )}
                 </div>
 
@@ -250,8 +250,8 @@ export function Login() {
                 )}
 
                 {successMessage && (
-                  <Alert className="border-green-200 bg-green-50">
-                    <AlertDescription className="text-green-800 text-sm">
+                  <Alert className="border-[#009739]/30 bg-[#009739]/10">
+                    <AlertDescription className="text-[#009739] text-sm">
                       {successMessage}
                     </AlertDescription>
                   </Alert>
@@ -271,7 +271,7 @@ export function Login() {
           <div className="mt-5 flex flex-col items-center gap-2.5">
             {mode === "login" ? (
               <>
-                <p className="text-sm text-gray-500">
+                <p className="text-sm text-[#898a8d]">
                   Don't have an account?{" "}
                   <Link to="/signup" className="text-[#0067c8] hover:underline font-semibold">
                     Create one

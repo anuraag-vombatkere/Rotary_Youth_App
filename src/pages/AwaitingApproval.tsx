@@ -71,14 +71,14 @@ export function AwaitingApproval() {
 
   if (!isSupabaseConfigured) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4">
+      <div className="min-h-screen bg-white flex items-center justify-center px-4">
         <div className="w-full max-w-md">
           <Alert variant="warning">
             <AlertDescription>
               <strong>Supabase is not configured.</strong> Fill in{" "}
-              <code className="font-mono text-xs bg-yellow-100 px-1 rounded">.env.local</code> with your{" "}
-              <code className="font-mono text-xs bg-yellow-100 px-1 rounded">VITE_SUPABASE_URL</code> and{" "}
-              <code className="font-mono text-xs bg-yellow-100 px-1 rounded">VITE_SUPABASE_ANON_KEY</code>, then restart the dev server.
+              <code className="font-mono text-xs bg-[#f7a81b]/15 px-1 rounded">.env.local</code> with your{" "}
+              <code className="font-mono text-xs bg-[#f7a81b]/15 px-1 rounded">VITE_SUPABASE_URL</code> and{" "}
+              <code className="font-mono text-xs bg-[#f7a81b]/15 px-1 rounded">VITE_SUPABASE_ANON_KEY</code>, then restart the dev server.
             </AlertDescription>
           </Alert>
         </div>
@@ -135,7 +135,7 @@ export function AwaitingApproval() {
       </div>
 
       {/* ── Right panel ── */}
-      <div className="flex-1 flex flex-col items-center justify-center py-10 px-4 bg-gray-50">
+      <div className="flex-1 flex flex-col items-center justify-center py-10 px-4 bg-white">
         {/* Mobile header */}
         <div className="flex lg:hidden flex-col items-center mb-8">
           <img src="/rotary-logo.png" alt="Rotary International" className="w-14 h-14 mb-3 object-contain" />
@@ -145,36 +145,36 @@ export function AwaitingApproval() {
 
         <div className="w-full max-w-md">
           {isLoading ? (
-            <Card className="shadow-sm border-gray-200">
+            <Card className="shadow-sm border-[#d0cfcd]">
               <CardContent className="px-6 py-12 text-center">
                 <div className="inline-flex animate-spin">
                   <div className="w-8 h-8 border-4 border-[#17458f] border-t-[#f7a81b] rounded-full" />
                 </div>
-                <p className="text-gray-600 text-sm mt-4">Checking approval status…</p>
+                <p className="text-[#898a8d] text-sm mt-4">Checking approval status…</p>
               </CardContent>
             </Card>
           ) : currentRole ? (
-            <Card className="shadow-sm border-gray-200">
+            <Card className="shadow-sm border-[#d0cfcd]">
               <CardHeader className="text-center pb-2">
                 <h2 className="text-2xl font-bold text-[#17458f]">Account Pending</h2>
               </CardHeader>
 
               <CardContent className="px-6 pb-6">
                 <div className="flex justify-center mb-6">
-                  <div className="w-16 h-16 rounded-full bg-amber-100 flex items-center justify-center">
+                  <div className="w-16 h-16 rounded-full bg-[#f7a81b]/15 flex items-center justify-center">
                     <span className="text-3xl">⏳</span>
                   </div>
                 </div>
 
                 <div className="text-center mb-6 space-y-2">
-                  <p className="text-gray-700 font-medium">{currentRole.description}</p>
-                  <p className="text-sm text-gray-500">
-                    A <span className="font-semibold text-gray-700">{currentRole.approver}</span> will review your account request and send you an email confirmation.
+                  <p className="text-[#54565a] font-medium">{currentRole.description}</p>
+                  <p className="text-sm text-[#898a8d]">
+                    A <span className="font-semibold text-[#54565a]">{currentRole.approver}</span> will review your account request and send you an email confirmation.
                   </p>
                 </div>
 
-                <Alert className="mb-6 border-amber-200 bg-amber-50">
-                  <AlertDescription className="text-amber-800 text-sm">
+                <Alert className="mb-6 border-[#f7a81b]/30 bg-[#f7a81b]/10">
+                  <AlertDescription className="text-[#f7a81b] text-sm">
                     This typically takes 24-48 hours. Check your email (including spam folder) for updates.
                   </AlertDescription>
                 </Alert>

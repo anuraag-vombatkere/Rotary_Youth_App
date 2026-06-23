@@ -43,16 +43,16 @@ function isEffectivelyOpen(event: EventRow): boolean {
 
 function EventCardSkeleton() {
   return (
-    <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5 animate-pulse">
+    <div className="bg-white rounded-xl border border-[#d6d1ca] shadow-sm p-5 animate-pulse">
       <div className="flex gap-2 mb-3">
-        <div className="h-5 bg-gray-100 rounded-full w-44" />
-        <div className="h-5 bg-gray-100 rounded-full w-16" />
-        <div className="h-5 bg-gray-100 rounded-full w-14" />
+        <div className="h-5 bg-white rounded-full w-44" />
+        <div className="h-5 bg-white rounded-full w-16" />
+        <div className="h-5 bg-white rounded-full w-14" />
       </div>
-      <div className="h-6 bg-gray-100 rounded w-2/3 mb-2" />
-      <div className="h-4 bg-gray-100 rounded w-1/3 mb-3" />
-      <div className="h-4 bg-gray-100 rounded w-full mb-1.5" />
-      <div className="h-4 bg-gray-100 rounded w-4/5" />
+      <div className="h-6 bg-white rounded w-2/3 mb-2" />
+      <div className="h-4 bg-white rounded w-1/3 mb-3" />
+      <div className="h-4 bg-white rounded w-full mb-1.5" />
+      <div className="h-4 bg-white rounded w-4/5" />
     </div>
   )
 }
@@ -157,7 +157,7 @@ function EventCard({
 
   return (
     <div
-      className={`bg-white rounded-xl border border-gray-100 shadow-sm p-5 hover:shadow-md transition-shadow ${
+      className={`bg-white rounded-xl border border-[#d6d1ca] shadow-sm p-5 hover:shadow-md transition-shadow ${
         isPast ? "opacity-70" : ""
       }`}
     >
@@ -166,15 +166,15 @@ function EventCard({
         <span
           className={`text-xs font-medium px-2.5 py-0.5 rounded-full ${
             event.clubs?.club_type === "Rotaract"
-              ? "bg-purple-100 text-purple-700"
-              : "bg-blue-50 text-[#17458f]"
+              ? "bg-[#901f93]/15 text-[#901f93]"
+              : "bg-[#0067c8]/10 text-[#17458f]"
           }`}
         >
           {event.clubs?.club_name ?? "Unknown Club"}
         </span>
         <span
           className={`text-xs font-medium px-2.5 py-0.5 rounded-full ${
-            event.is_public ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-500"
+            event.is_public ? "bg-[#009739]/15 text-[#009739]" : "bg-white text-[#898a8d]"
           }`}
         >
           {event.is_public ? "Public" : "Club only"}
@@ -188,14 +188,14 @@ function EventCard({
         <span
           className={`text-xs font-medium px-2.5 py-0.5 rounded-full ${
             registrationEffectivelyOpen
-              ? "bg-green-100 text-green-700"
-              : "bg-gray-100 text-gray-400"
+              ? "bg-[#009739]/15 text-[#009739]"
+              : "bg-white text-[#898a8d]"
           }`}
         >
           {registrationEffectivelyOpen ? "Registration open" : "Registration closed"}
         </span>
         {isPast && (
-          <span className="text-xs font-medium px-2.5 py-0.5 rounded-full bg-gray-100 text-gray-400">
+          <span className="text-xs font-medium px-2.5 py-0.5 rounded-full bg-white text-[#898a8d]">
             Past
           </span>
         )}
@@ -205,46 +205,46 @@ function EventCard({
       <h3 className="text-[#17458f] font-semibold text-base mb-1.5 leading-snug">{event.title}</h3>
 
       {/* Date & time */}
-      <div className="flex items-center gap-1.5 text-sm text-gray-500 mb-3">
+      <div className="flex items-center gap-1.5 text-sm text-[#898a8d] mb-3">
         <Calendar size={13} className="flex-shrink-0" />
         <span>{formatDate(event.event_date)}</span>
-        <span className="text-gray-300">•</span>
+        <span className="text-[#b1b1b1]">•</span>
         <Clock size={13} className="flex-shrink-0" />
         <span>{formatTime(event.event_date)}</span>
       </div>
 
       {/* Coordinator */}
       {event.coordinator && (
-        <div className="flex items-center gap-1.5 text-xs text-gray-400 mb-2">
+        <div className="flex items-center gap-1.5 text-xs text-[#898a8d] mb-2">
           <User size={12} className="flex-shrink-0 mt-0.5" />
           <span>
             Coordinator:{" "}
-            <span className="text-gray-700 font-medium">{event.coordinator.full_name}</span>
-            <span className="text-gray-400"> · {event.coordinator.email}</span>
+            <span className="text-[#54565a] font-medium">{event.coordinator.full_name}</span>
+            <span className="text-[#898a8d]"> · {event.coordinator.email}</span>
           </span>
         </div>
       )}
 
       {/* Description */}
       {event.description && (
-        <p className="text-sm text-gray-500 line-clamp-2 mb-4">{event.description}</p>
+        <p className="text-sm text-[#898a8d] line-clamp-2 mb-4">{event.description}</p>
       )}
 
       {/* Actions */}
-      <div className="mt-3 pt-3 border-t border-gray-50">
+      <div className="mt-3 pt-3 border-t border-[#d6d1ca]/50">
         {confirmDelete ? (
           <div className="flex items-center gap-2">
-            <span className="text-xs text-gray-500 flex-1">Delete this event?</span>
+            <span className="text-xs text-[#898a8d] flex-1">Delete this event?</span>
             <button
               onClick={handleDelete}
               disabled={isDeleting}
-              className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-red-600 text-white hover:bg-red-700 disabled:opacity-50 transition-colors"
+              className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-[#e02927] text-white hover:bg-[#e02927] disabled:opacity-50 transition-colors"
             >
               {isDeleting ? "Deleting…" : "Yes, delete"}
             </button>
             <button
               onClick={() => setConfirmDelete(false)}
-              className="text-xs text-gray-500 hover:text-gray-700 px-2"
+              className="text-xs text-[#898a8d] hover:text-[#54565a] px-2"
             >
               Cancel
             </button>
@@ -257,8 +257,8 @@ function EventCard({
               disabled={isTogglingReg}
               className={`text-xs font-semibold px-3 py-2 sm:py-1.5 rounded-lg border transition-colors disabled:opacity-50 ${
                 event.registration_open
-                  ? "border-amber-200 text-amber-700 hover:bg-amber-600 hover:text-white hover:border-amber-600"
-                  : "border-green-200 text-green-700 hover:bg-green-600 hover:text-white hover:border-green-600"
+                  ? "border-[#f7a81b]/30 text-[#f7a81b] hover:bg-[#f7a81b] hover:text-white hover:border-[#f7a81b]"
+                  : "border-[#009739]/30 text-[#009739] hover:bg-[#009739] hover:text-white hover:border-[#009739]"
               }`}
             >
               {isTogglingReg
@@ -284,7 +284,7 @@ function EventCard({
               </button>
               <button
                 onClick={() => setConfirmDelete(true)}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-2 sm:py-1.5 rounded-lg border border-red-200 text-red-600 hover:bg-red-600 hover:text-white transition-colors"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-2 sm:py-1.5 rounded-lg border border-[#e02927]/30 text-[#e02927] hover:bg-[#e02927] hover:text-white transition-colors"
               >
                 <Trash2 size={12} />
                 Delete
@@ -299,8 +299,8 @@ function EventCard({
               disabled={isTogglingReg}
               className={`text-xs font-semibold px-3 py-2 sm:py-1.5 rounded-lg border transition-colors disabled:opacity-50 ${
                 event.registration_open
-                  ? "border-amber-200 text-amber-700 hover:bg-amber-600 hover:text-white hover:border-amber-600"
-                  : "border-green-200 text-green-700 hover:bg-green-600 hover:text-white hover:border-green-600"
+                  ? "border-[#f7a81b]/30 text-[#f7a81b] hover:bg-[#f7a81b] hover:text-white hover:border-[#f7a81b]"
+                  : "border-[#009739]/30 text-[#009739] hover:bg-[#009739] hover:text-white hover:border-[#009739]"
               }`}
             >
               {isTogglingReg
@@ -330,7 +330,7 @@ function EventCard({
           /* Member / BOD registration row */
           <div className="flex flex-col items-end gap-1.5">
             {!registrationEffectivelyOpen && myRegistrationStatus === null ? (
-              <span className="text-xs text-gray-400 font-medium px-3 py-1.5">
+              <span className="text-xs text-[#898a8d] font-medium px-3 py-1.5">
                 Registration closed
               </span>
             ) : myRegistrationStatus === null ? (
@@ -343,48 +343,48 @@ function EventCard({
               </button>
             ) : myRegistrationStatus === "pending" ? (
               <div className="flex items-center gap-2">
-                <span className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-amber-50 text-amber-600 border border-amber-200">
+                <span className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-[#f7a81b]/10 text-[#f7a81b] border border-[#f7a81b]/30">
                   Pending approval ⏳
                 </span>
                 <button
                   onClick={handleCancel}
                   disabled={isCancelling}
-                  className="text-xs font-medium text-gray-400 hover:text-red-500 disabled:opacity-50 transition-colors underline underline-offset-2"
+                  className="text-xs font-medium text-[#898a8d] hover:text-[#e02927] disabled:opacity-50 transition-colors underline underline-offset-2"
                 >
                   {isCancelling ? "Cancelling…" : "Cancel"}
                 </button>
               </div>
             ) : myRegistrationStatus === "approved" ? (
               <div className="flex flex-col items-end gap-1">
-                <span className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-green-50 text-green-700 border border-green-200">
+                <span className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-[#009739]/10 text-[#009739] border border-[#009739]/30">
                   Registered ✓
                 </span>
                 <button
                   onClick={() => setShowCancelModal(true)}
-                  className="text-[11px] text-gray-400 hover:text-red-500 transition-colors underline underline-offset-2"
+                  className="text-[11px] text-[#898a8d] hover:text-[#e02927] transition-colors underline underline-offset-2"
                 >
                   Request cancellation
                 </button>
               </div>
             ) : myRegistrationStatus === "cancellation_requested" ? (
               <div className="flex flex-col items-end gap-1">
-                <span className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-amber-50 text-amber-600 border border-amber-200">
+                <span className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-[#f7a81b]/10 text-[#f7a81b] border border-[#f7a81b]/30">
                   Cancellation pending ⏳
                 </span>
-                <p className="text-[11px] text-gray-400 text-right leading-snug max-w-[220px]">
+                <p className="text-[11px] text-[#898a8d] text-right leading-snug max-w-[220px]">
                   Your cancellation request is being reviewed by the coordinator.
                 </p>
               </div>
             ) : myRegistrationStatus === "attended" ? (
-              <span className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-blue-50 text-[#17458f] border border-blue-200">
+              <span className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-[#0067c8]/10 text-[#17458f] border border-[#0067c8]/30">
                 Attended ✓
               </span>
             ) : myRegistrationStatus === "absent" ? (
-              <span className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-gray-100 text-gray-500 border border-gray-200">
+              <span className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-white text-[#898a8d] border border-[#d0cfcd]">
                 Absent
               </span>
             ) : (
-              <span className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-red-50 text-red-600 border border-red-200">
+              <span className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-[#e02927]/10 text-[#e02927] border border-[#e02927]/30">
                 Not accepted
               </span>
             )}
@@ -400,38 +400,38 @@ function EventCard({
         >
           <div className="bg-white rounded-xl shadow-xl w-full max-w-md p-6 space-y-4">
             <h2 className="text-base font-bold text-[#17458f]">Request Cancellation</h2>
-            <p className="text-sm text-gray-500">
-              <span className="font-medium text-gray-700">{event.title}</span> —{" "}
+            <p className="text-sm text-[#898a8d]">
+              <span className="font-medium text-[#54565a]">{event.title}</span> —{" "}
               {formatDate(event.event_date)}
             </p>
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-gray-600">
-                Reason for cancellation <span className="text-red-500">*</span>
+              <label className="text-xs font-medium text-[#898a8d]">
+                Reason for cancellation <span className="text-[#e02927]">*</span>
               </label>
               <textarea
                 value={cancelReason}
                 onChange={(e) => setCancelReason(e.target.value)}
                 placeholder="Please explain why you are unable to attend…"
                 rows={4}
-                className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg resize-none focus:outline-none focus:ring-2 focus:ring-[#17458f]/20 focus:border-[#17458f] transition-colors"
+                className="w-full px-3 py-2 text-sm border border-[#d0cfcd] rounded-lg resize-none focus:outline-none focus:ring-2 focus:ring-[#17458f]/20 focus:border-[#17458f] transition-colors"
               />
             </div>
             {cancelError && (
-              <p className="text-xs text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+              <p className="text-xs text-[#e02927] bg-[#e02927]/10 border border-[#e02927]/30 rounded-lg px-3 py-2">
                 {cancelError}
               </p>
             )}
             <div className="flex gap-2 justify-end pt-1">
               <button
                 onClick={() => { setShowCancelModal(false); setCancelReason(""); setCancelError(null) }}
-                className="text-sm px-4 py-2 rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 transition-colors"
+                className="text-sm px-4 py-2 rounded-lg border border-[#d0cfcd] text-[#898a8d] hover:bg-[#17458f]/5 transition-colors"
               >
                 Back
               </button>
               <button
                 onClick={handleRequestCancellation}
                 disabled={!cancelReason.trim() || isSubmittingCancel}
-                className="text-sm font-semibold px-4 py-2 rounded-lg bg-red-600 text-white hover:bg-red-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                className="text-sm font-semibold px-4 py-2 rounded-lg bg-[#e02927] text-white hover:bg-[#e02927] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
               >
                 {isSubmittingCancel ? "Submitting…" : "Submit request"}
               </button>
@@ -548,12 +548,12 @@ export function EventFeed() {
         {/* Header */}
         <div>
           <h1 className="text-2xl font-bold text-[#17458f]">Events</h1>
-          <p className="text-sm text-gray-500 mt-0.5">Volunteer opportunities across ICC Singapore</p>
+          <p className="text-sm text-[#898a8d] mt-0.5">Volunteer opportunities across ICC Singapore</p>
         </div>
 
         {/* Controls */}
         <div className="flex flex-col sm:flex-row gap-3">
-          <div className="flex bg-gray-100 rounded-lg p-1 gap-1 flex-shrink-0">
+          <div className="flex bg-[#17458f]/10 rounded-lg p-1 gap-1 flex-shrink-0">
             {tabs.map((tab) => (
               <button
                 key={tab.key}
@@ -561,7 +561,7 @@ export function EventFeed() {
                 className={`px-4 py-1.5 text-sm font-medium rounded-md transition-colors ${
                   filter === tab.key
                     ? "bg-white text-[#17458f] shadow-sm"
-                    : "text-gray-500 hover:text-gray-700"
+                    : "text-[#898a8d] hover:text-[#54565a]"
                 }`}
               >
                 {tab.label}
@@ -571,7 +571,7 @@ export function EventFeed() {
           <div className="relative flex-1">
             <Search
               size={14}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-[#898a8d] pointer-events-none"
             />
             <Input
               placeholder="Search by title or club…"
@@ -588,17 +588,17 @@ export function EventFeed() {
             {[1, 2, 3].map((i) => <EventCardSkeleton key={i} />)}
           </div>
         ) : error ? (
-          <div className="bg-red-50 border border-red-200 rounded-xl p-5">
-            <p className="text-sm font-semibold text-red-700">Failed to load events</p>
-            <p className="text-sm text-red-500 mt-0.5">{error}</p>
+          <div className="bg-[#e02927]/10 border border-[#e02927]/30 rounded-xl p-5">
+            <p className="text-sm font-semibold text-[#e02927]">Failed to load events</p>
+            <p className="text-sm text-[#e02927] mt-0.5">{error}</p>
           </div>
         ) : filtered.length === 0 ? (
           <div className="text-center py-16">
-            <div className="w-14 h-14 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
-              <Calendar size={24} className="text-gray-400" />
+            <div className="w-14 h-14 bg-white rounded-full flex items-center justify-center mx-auto mb-4">
+              <Calendar size={24} className="text-[#898a8d]" />
             </div>
-            <p className="font-medium text-gray-700">No events found</p>
-            <p className="text-sm text-gray-400 mt-1">
+            <p className="font-medium text-[#54565a]">No events found</p>
+            <p className="text-sm text-[#898a8d] mt-1">
               {search
                 ? "Try a different search term."
                 : filter === "upcoming"
@@ -610,7 +610,7 @@ export function EventFeed() {
           </div>
         ) : (
           <div className="space-y-4">
-            <p className="text-xs text-gray-400 font-medium">
+            <p className="text-xs text-[#898a8d] font-medium">
               {filtered.length} event{filtered.length !== 1 ? "s" : ""}
             </p>
             {filtered.map((event) => (

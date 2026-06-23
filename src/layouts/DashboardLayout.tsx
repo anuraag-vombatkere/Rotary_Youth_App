@@ -25,8 +25,8 @@ export function getMemberLabel(role: Role, clubType?: string | null): string {
 
 const ROLE_BADGE: Record<Role, string> = {
   member: "bg-[#f7a81b]/20 text-[#f7a81b]",
-  bod: "bg-purple-500/20 text-purple-200",
-  coordinator: "bg-green-500/20 text-green-200",
+  bod: "bg-[#901f93]/20 text-[#c6bcd0]",
+  coordinator: "bg-[#009739]/20 text-white",
   advisor: "bg-white/15 text-white/80",
   rotarian: "bg-[#f7a81b]/20 text-[#f7a81b]",
 }
@@ -95,12 +95,12 @@ export function StatCard({
   icon: React.ElementType
 }) {
   return (
-    <div className="bg-white rounded-xl p-5 shadow-sm border border-gray-100">
+    <div className="bg-white rounded-xl p-5 shadow-sm border border-[#d6d1ca]">
       <div className="flex items-start justify-between">
         <div>
-          <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">{label}</p>
+          <p className="text-xs font-medium text-[#898a8d] uppercase tracking-wide">{label}</p>
           <p className="text-2xl font-bold text-[#17458f] mt-1">{value}</p>
-          {sublabel && <p className="text-xs text-gray-400 mt-0.5">{sublabel}</p>}
+          {sublabel && <p className="text-xs text-[#898a8d] mt-0.5">{sublabel}</p>}
         </div>
         <div className="w-10 h-10 rounded-lg bg-[#17458f]/10 flex items-center justify-center flex-shrink-0">
           <Icon size={20} className="text-[#17458f]" />
@@ -175,7 +175,7 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
   const initials = getInitials(profile?.full_name ?? "?")
 
   return (
-    <div className="flex h-screen overflow-hidden bg-gray-50">
+    <div className="flex h-screen overflow-hidden bg-white">
       {/* Desktop sidebar */}
       <aside className="hidden lg:flex w-60 bg-[#17458f] flex-col flex-shrink-0">
         {/* Logo */}
@@ -209,7 +209,7 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
                   {getMemberLabel(role, profile?.club_type)}
                 </span>
                 {role === "bod" && (
-                  <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-200">BOD</span>
+                  <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[#901f93]/20 text-[#c6bcd0]">BOD</span>
                 )}
               </div>
             </div>

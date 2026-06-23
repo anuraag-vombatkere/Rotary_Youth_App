@@ -101,7 +101,7 @@ export function ResetPassword() {
       </div>
 
       {/* Right panel */}
-      <div className="flex-1 flex flex-col items-center justify-center py-10 px-4 bg-gray-50">
+      <div className="flex-1 flex flex-col items-center justify-center py-10 px-4 bg-white">
         <div className="lg:hidden flex flex-col items-center mb-8">
           <img src="/rotary-logo.png" alt="Rotary International" className="w-14 h-14 mb-3 object-contain" />
           <h1 className="text-xl font-bold text-[#17458f]">Rotary Youth App</h1>
@@ -111,7 +111,7 @@ export function ResetPassword() {
         <div className="w-full max-w-md">
           <div className="mb-6">
             <h2 className="text-2xl font-bold text-[#17458f]">Set a new password</h2>
-            <p className="text-gray-500 text-sm mt-1">Choose a strong password for your account</p>
+            <p className="text-[#898a8d] text-sm mt-1">Choose a strong password for your account</p>
           </div>
 
           {invalidLink ? (
@@ -128,42 +128,42 @@ export function ResetPassword() {
               </AlertDescription>
             </Alert>
           ) : done ? (
-            <Alert className="border-green-200 bg-green-50">
-              <AlertDescription className="text-green-800">
+            <Alert className="border-[#009739]/30 bg-[#009739]/10">
+              <AlertDescription className="text-[#009739]">
                 Password updated successfully! Redirecting you to login…
               </AlertDescription>
             </Alert>
           ) : !ready ? (
-            <Card className="shadow-sm border-gray-200">
+            <Card className="shadow-sm border-[#d0cfcd]">
               <CardContent className="px-6 py-8 text-center">
                 <div className="w-8 h-8 border-2 border-[#17458f] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-                <p className="text-sm text-gray-500">Verifying your reset link…</p>
+                <p className="text-sm text-[#898a8d]">Verifying your reset link…</p>
               </CardContent>
             </Card>
           ) : (
-            <Card className="shadow-sm border-gray-200">
+            <Card className="shadow-sm border-[#d0cfcd]">
               <CardContent className="px-6 py-5">
                 <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
                   <div className="space-y-1.5">
-                    <Label htmlFor="password" className="text-gray-700">New password</Label>
+                    <Label htmlFor="password" className="text-[#54565a]">New password</Label>
                     <Input
                       id="password"
                       type="password"
                       placeholder="At least 8 characters"
                       {...register("password")}
                     />
-                    {errors.password && <p className="text-xs text-red-600">{errors.password.message}</p>}
+                    {errors.password && <p className="text-xs text-[#e02927]">{errors.password.message}</p>}
                   </div>
 
                   <div className="space-y-1.5">
-                    <Label htmlFor="confirm" className="text-gray-700">Confirm new password</Label>
+                    <Label htmlFor="confirm" className="text-[#54565a]">Confirm new password</Label>
                     <Input
                       id="confirm"
                       type="password"
                       placeholder="••••••••"
                       {...register("confirm")}
                     />
-                    {errors.confirm && <p className="text-xs text-red-600">{errors.confirm.message}</p>}
+                    {errors.confirm && <p className="text-xs text-[#e02927]">{errors.confirm.message}</p>}
                   </div>
 
                   {submitError && (
@@ -178,7 +178,7 @@ export function ResetPassword() {
                 </form>
               </CardContent>
 
-              <CardFooter className="justify-center pb-5 border-t border-gray-100 pt-4">
+              <CardFooter className="justify-center pb-5 border-t border-[#d6d1ca] pt-4">
                 <button
                   type="button"
                   onClick={() => navigate("/login")}

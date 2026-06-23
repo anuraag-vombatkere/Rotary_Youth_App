@@ -49,7 +49,7 @@ export function CoordinatorDashboard() {
         {/* Coming soon */}
         <div className="bg-[#f7a81b]/10 border border-[#f7a81b]/30 rounded-xl p-5">
           <p className="text-sm font-semibold text-[#17458f]">Features coming soon</p>
-          <p className="text-sm text-gray-600 mt-1">
+          <p className="text-sm text-[#898a8d] mt-1">
             The volunteer queue, attendance tracking, and hour confirmation tools are being built. Check back soon!
           </p>
         </div>

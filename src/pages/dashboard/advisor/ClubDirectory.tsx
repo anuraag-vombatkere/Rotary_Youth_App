@@ -133,80 +133,80 @@ export function ClubDirectory() {
     const isDoneApproved = state === "done-approved"
     const isDoneDenied = state === "done-denied"
     const roleBadge = p.role === "bod"
-      ? "bg-purple-50 text-purple-700 border-purple-200"
-      : "bg-blue-50 text-blue-700 border-blue-200"
+      ? "bg-[#901f93]/10 text-[#901f93] border-[#901f93]/30"
+      : "bg-[#0067c8]/10 text-[#0067c8] border-[#0067c8]/30"
     const memberTypeLabel = p.clubs?.club_type === "Rotaract" ? "Rotaractor" : "Interactor"
 
     return (
       <div
         key={p.id}
         className={`bg-white rounded-xl border shadow-sm overflow-hidden transition-all ${
-          isDoneApproved ? "border-green-200" : isDoneDenied ? "border-red-200" : "border-gray-100"
+          isDoneApproved ? "border-[#009739]/30" : isDoneDenied ? "border-[#e02927]/30" : "border-[#d6d1ca]"
         }`}
       >
         <button
           onClick={() => toggleExpand(p.id)}
-          className="w-full px-5 py-4 flex items-center justify-between gap-4 text-left hover:bg-gray-50 transition-colors"
+          className="w-full px-5 py-4 flex items-center justify-between gap-4 text-left hover:bg-[#17458f]/5 transition-colors"
         >
           <div className="flex items-center gap-3 min-w-0">
             <Avatar name={p.full_name} />
             <div className="min-w-0">
-              <p className="text-sm font-semibold text-gray-800 truncate">{p.full_name}</p>
-              <p className="text-xs text-gray-400 truncate">{p.email}</p>
+              <p className="text-sm font-semibold text-[#54565a] truncate">{p.full_name}</p>
+              <p className="text-xs text-[#898a8d] truncate">{p.email}</p>
             </div>
           </div>
           <div className="flex items-center gap-2 flex-shrink-0">
-            {isDoneApproved && <span className="text-xs font-semibold text-green-600 bg-green-50 border border-green-200 px-2.5 py-1 rounded-full">Approved ✓</span>}
-            {isDoneDenied && <span className="text-xs font-semibold text-red-600 bg-red-50 border border-red-200 px-2.5 py-1 rounded-full">Denied</span>}
+            {isDoneApproved && <span className="text-xs font-semibold text-[#009739] bg-[#009739]/10 border border-[#009739]/30 px-2.5 py-1 rounded-full">Approved ✓</span>}
+            {isDoneDenied && <span className="text-xs font-semibold text-[#e02927] bg-[#e02927]/10 border border-[#e02927]/30 px-2.5 py-1 rounded-full">Denied</span>}
             {!isDoneApproved && !isDoneDenied && (
               <div className="flex items-center gap-1.5">
                 <span className={`text-xs font-semibold px-2.5 py-1 rounded-full border ${roleBadge}`}>{memberTypeLabel}</span>
                 {p.role === "bod" && (
-                  <span className="text-xs font-semibold px-2 py-0.5 rounded-full border bg-purple-50 text-purple-700 border-purple-200">BOD</span>
+                  <span className="text-xs font-semibold px-2 py-0.5 rounded-full border bg-[#901f93]/10 text-[#901f93] border-[#901f93]/30">BOD</span>
                 )}
               </div>
             )}
-            <ChevronDown size={15} className={`text-gray-400 transition-transform ${isOpen ? "rotate-180" : ""}`} />
+            <ChevronDown size={15} className={`text-[#898a8d] transition-transform ${isOpen ? "rotate-180" : ""}`} />
           </div>
         </button>
 
         {isOpen && (
-          <div className="border-t border-gray-100 px-5 py-4 space-y-4">
+          <div className="border-t border-[#d6d1ca] px-5 py-4 space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="flex items-start gap-2.5">
-                <Mail size={14} className="text-gray-400 mt-0.5 flex-shrink-0" />
+                <Mail size={14} className="text-[#898a8d] mt-0.5 flex-shrink-0" />
                 <div>
-                  <p className="text-[10px] text-gray-400 uppercase tracking-wide font-medium mb-0.5">Email</p>
-                  <p className="text-sm text-gray-700">{p.email}</p>
+                  <p className="text-[10px] text-[#898a8d] uppercase tracking-wide font-medium mb-0.5">Email</p>
+                  <p className="text-sm text-[#54565a]">{p.email}</p>
                 </div>
               </div>
               <div className="flex items-start gap-2.5">
-                <Shield size={14} className="text-gray-400 mt-0.5 flex-shrink-0" />
+                <Shield size={14} className="text-[#898a8d] mt-0.5 flex-shrink-0" />
                 <div>
-                  <p className="text-[10px] text-gray-400 uppercase tracking-wide font-medium mb-0.5">Requested role</p>
+                  <p className="text-[10px] text-[#898a8d] uppercase tracking-wide font-medium mb-0.5">Requested role</p>
                   <div className="flex items-center gap-1.5">
                     <span className={`text-xs font-semibold px-2 py-0.5 rounded border ${roleBadge}`}>{memberTypeLabel}</span>
                     {p.role === "bod" && (
-                      <span className="text-xs font-semibold px-1.5 py-0.5 rounded border bg-purple-50 text-purple-700 border-purple-200">BOD</span>
+                      <span className="text-xs font-semibold px-1.5 py-0.5 rounded border bg-[#901f93]/10 text-[#901f93] border-[#901f93]/30">BOD</span>
                     )}
                   </div>
                 </div>
               </div>
               <div className="flex items-start gap-2.5">
-                <Building2 size={14} className="text-gray-400 mt-0.5 flex-shrink-0" />
+                <Building2 size={14} className="text-[#898a8d] mt-0.5 flex-shrink-0" />
                 <div>
-                  <p className="text-[10px] text-gray-400 uppercase tracking-wide font-medium mb-0.5">Club</p>
-                  <p className="text-sm text-gray-700">{p.clubs?.club_name ?? "—"}</p>
+                  <p className="text-[10px] text-[#898a8d] uppercase tracking-wide font-medium mb-0.5">Club</p>
+                  <p className="text-sm text-[#54565a]">{p.clubs?.club_name ?? "—"}</p>
                 </div>
               </div>
             </div>
 
             {!isDoneApproved && !isDoneDenied && (
-              <div className="flex items-center gap-3 pt-1 border-t border-gray-100">
+              <div className="flex items-center gap-3 pt-1 border-t border-[#d6d1ca]">
                 <button
                   onClick={() => handleApprove(p)}
                   disabled={isActing}
-                  className="inline-flex items-center gap-1.5 text-sm font-semibold px-5 py-2 rounded-lg bg-green-600 text-white hover:bg-green-700 disabled:opacity-50 transition-colors"
+                  className="inline-flex items-center gap-1.5 text-sm font-semibold px-5 py-2 rounded-lg bg-[#009739] text-white hover:bg-[#009739] disabled:opacity-50 transition-colors"
                 >
                   <Check size={14} />
                   {state === "approving" ? "Approving…" : "Approve"}
@@ -214,12 +214,12 @@ export function ClubDirectory() {
                 <button
                   onClick={() => handleDeny(p)}
                   disabled={isActing}
-                  className="inline-flex items-center gap-1.5 text-sm font-semibold px-5 py-2 rounded-lg border border-red-200 text-red-600 hover:bg-red-600 hover:text-white disabled:opacity-50 transition-colors"
+                  className="inline-flex items-center gap-1.5 text-sm font-semibold px-5 py-2 rounded-lg border border-[#e02927]/30 text-[#e02927] hover:bg-[#e02927] hover:text-white disabled:opacity-50 transition-colors"
                 >
                   <X size={14} />
                   {state === "denying" ? "Denying…" : "Deny"}
                 </button>
-                <p className="text-xs text-gray-400 ml-auto">Deny removes this account.</p>
+                <p className="text-xs text-[#898a8d] ml-auto">Deny removes this account.</p>
               </div>
             )}
           </div>
@@ -233,23 +233,23 @@ export function ClubDirectory() {
     const isDonePromoted = state === "done-promoted"
 
     return (
-      <div key={p.id} className={`bg-white rounded-xl border shadow-sm px-5 py-4 flex items-center justify-between gap-4 transition-all ${isDonePromoted ? "border-purple-200" : "border-gray-100"}`}>
+      <div key={p.id} className={`bg-white rounded-xl border shadow-sm px-5 py-4 flex items-center justify-between gap-4 transition-all ${isDonePromoted ? "border-[#901f93]/30" : "border-[#d6d1ca]"}`}>
         <div className="flex items-center gap-3 min-w-0">
           <Avatar name={p.full_name} />
           <div className="min-w-0">
-            <p className="text-sm font-semibold text-gray-800 truncate">{p.full_name}</p>
-            <p className="text-xs text-gray-400 truncate">{p.email}</p>
+            <p className="text-sm font-semibold text-[#54565a] truncate">{p.full_name}</p>
+            <p className="text-xs text-[#898a8d] truncate">{p.email}</p>
           </div>
         </div>
         {isDonePromoted ? (
-          <span className="text-xs font-semibold text-purple-600 bg-purple-50 border border-purple-200 px-2.5 py-1 rounded-full flex-shrink-0">
+          <span className="text-xs font-semibold text-[#901f93] bg-[#901f93]/10 border border-[#901f93]/30 px-2.5 py-1 rounded-full flex-shrink-0">
             Promoted to BOD ✓
           </span>
         ) : (
           <button
             onClick={() => handlePromote(p)}
             disabled={state === "promoting"}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border border-purple-200 text-purple-700 hover:bg-purple-600 hover:text-white hover:border-purple-600 disabled:opacity-50 transition-colors flex-shrink-0"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border border-[#901f93]/30 text-[#901f93] hover:bg-[#901f93] hover:text-white hover:border-[#901f93] disabled:opacity-50 transition-colors flex-shrink-0"
           >
             <ArrowUpCircle size={13} />
             {state === "promoting" ? "Promoting…" : "Promote to BOD"}
@@ -264,27 +264,27 @@ export function ClubDirectory() {
     const isDemoted = state === "done-demoted"
 
     return (
-      <div key={p.id} className={`bg-white rounded-xl border shadow-sm px-5 py-4 flex items-center justify-between gap-4 transition-all ${isDemoted ? "border-orange-200" : "border-gray-100"}`}>
+      <div key={p.id} className={`bg-white rounded-xl border shadow-sm px-5 py-4 flex items-center justify-between gap-4 transition-all ${isDemoted ? "border-[#ff7600]/30" : "border-[#d6d1ca]"}`}>
         <div className="flex items-center gap-3 min-w-0">
           <Avatar name={p.full_name} />
           <div className="min-w-0">
-            <p className="text-sm font-semibold text-gray-800 truncate">{p.full_name}</p>
-            <p className="text-xs text-gray-400 truncate">{p.email}</p>
+            <p className="text-sm font-semibold text-[#54565a] truncate">{p.full_name}</p>
+            <p className="text-xs text-[#898a8d] truncate">{p.email}</p>
           </div>
         </div>
         {isDemoted ? (
-          <span className="text-xs font-semibold text-orange-600 bg-orange-50 border border-orange-200 px-2.5 py-1 rounded-full flex-shrink-0">
+          <span className="text-xs font-semibold text-[#ff7600] bg-[#ff7600]/10 border border-[#ff7600]/30 px-2.5 py-1 rounded-full flex-shrink-0">
             Demoted to Member ✓
           </span>
         ) : (
           <div className="flex items-center gap-2 flex-shrink-0">
-            <span className="text-xs font-semibold px-2.5 py-1 rounded-full border bg-purple-50 text-purple-700 border-purple-200">
+            <span className="text-xs font-semibold px-2.5 py-1 rounded-full border bg-[#901f93]/10 text-[#901f93] border-[#901f93]/30">
               BOD
             </span>
             <button
               onClick={() => handleDemote(p)}
               disabled={state === "demoting"}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border border-orange-200 text-orange-700 hover:bg-orange-600 hover:text-white hover:border-orange-600 disabled:opacity-50 transition-colors"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border border-[#ff7600]/30 text-[#ff7600] hover:bg-[#ff7600] hover:text-white hover:border-[#ff7600] disabled:opacity-50 transition-colors"
             >
               <ArrowDownCircle size={13} />
               {state === "demoting" ? "Demoting…" : "Demote to Member"}
@@ -300,17 +300,17 @@ export function ClubDirectory() {
       <div className="p-4 sm:p-6 max-w-3xl mx-auto space-y-6">
         <div>
           <h1 className="text-2xl font-bold text-[#17458f]">Club Members</h1>
-          <p className="text-sm text-gray-500 mt-1">
+          <p className="text-sm text-[#898a8d] mt-1">
             Manage interactor sign-ups and BOD promotions for your club
           </p>
         </div>
 
         {error && (
-          <div className="bg-red-50 border border-red-200 rounded-lg px-4 py-3 text-sm text-red-700">{error}</div>
+          <div className="bg-[#e02927]/10 border border-[#e02927]/30 rounded-lg px-4 py-3 text-sm text-[#e02927]">{error}</div>
         )}
 
         {/* Tabs */}
-        <div className="flex gap-1 bg-gray-100 p-1 rounded-xl w-fit">
+        <div className="flex gap-1 bg-[#17458f]/10 p-1 rounded-xl w-fit">
           {tabs.map((tab) => (
             <button
               key={tab.id}
@@ -318,7 +318,7 @@ export function ClubDirectory() {
               className={`px-4 py-1.5 rounded-lg text-sm font-semibold transition-colors flex items-center gap-2 ${
                 activeTab === tab.id
                   ? "bg-white text-[#17458f] shadow-sm"
-                  : "text-gray-500 hover:text-gray-700"
+                  : "text-[#898a8d] hover:text-[#54565a]"
               }`}
             >
               {tab.label}
@@ -326,7 +326,7 @@ export function ClubDirectory() {
                 <span className={`text-xs font-bold px-1.5 py-0.5 rounded-full ${
                   activeTab === tab.id
                     ? tab.id === "pending" ? "bg-[#f7a81b] text-[#17458f]" : "bg-[#17458f]/10 text-[#17458f]"
-                    : "bg-gray-300 text-gray-600"
+                    : "bg-[#17458f]/10 text-[#898a8d]"
                 }`}>
                   {tab.count}
                 </span>
@@ -337,19 +337,19 @@ export function ClubDirectory() {
 
         {loading ? (
           <div className="space-y-3">
-            {[1, 2, 3].map((i) => <div key={i} className="h-16 bg-gray-100 rounded-xl animate-pulse" />)}
+            {[1, 2, 3].map((i) => <div key={i} className="h-16 bg-[#17458f]/10 rounded-xl animate-pulse" />)}
           </div>
         ) : (
           <>
             {activeTab === "pending" && (
               <div className="space-y-2">
                 {pending.length === 0 ? (
-                  <div className="text-center py-16 bg-white rounded-xl border border-gray-100 shadow-sm">
-                    <div className="w-12 h-12 rounded-full bg-green-50 flex items-center justify-center mx-auto mb-3">
-                      <Check size={22} className="text-green-500" />
+                  <div className="text-center py-16 bg-white rounded-xl border border-[#d6d1ca] shadow-sm">
+                    <div className="w-12 h-12 rounded-full bg-[#009739]/10 flex items-center justify-center mx-auto mb-3">
+                      <Check size={22} className="text-[#009739]" />
                     </div>
-                    <p className="font-semibold text-gray-700">No pending requests</p>
-                    <p className="text-sm text-gray-400 mt-1">All sign-ups have been reviewed</p>
+                    <p className="font-semibold text-[#54565a]">No pending requests</p>
+                    <p className="text-sm text-[#898a8d] mt-1">All sign-ups have been reviewed</p>
                   </div>
                 ) : pending.map(renderPendingCard)}
               </div>
@@ -358,9 +358,9 @@ export function ClubDirectory() {
             {activeTab === "members" && (
               <div className="space-y-2">
                 {members.length === 0 ? (
-                  <div className="text-center py-16 bg-white rounded-xl border border-gray-100 shadow-sm">
-                    <Users size={28} className="text-gray-300 mx-auto mb-3" />
-                    <p className="font-semibold text-gray-700">No approved members yet</p>
+                  <div className="text-center py-16 bg-white rounded-xl border border-[#d6d1ca] shadow-sm">
+                    <Users size={28} className="text-[#b1b1b1] mx-auto mb-3" />
+                    <p className="font-semibold text-[#54565a]">No approved members yet</p>
                   </div>
                 ) : members.map(renderMemberRow)}
               </div>
@@ -369,9 +369,9 @@ export function ClubDirectory() {
             {activeTab === "bod" && (
               <div className="space-y-2">
                 {bod.length === 0 ? (
-                  <div className="text-center py-16 bg-white rounded-xl border border-gray-100 shadow-sm">
-                    <Shield size={28} className="text-gray-300 mx-auto mb-3" />
-                    <p className="font-semibold text-gray-700">No BOD members yet</p>
+                  <div className="text-center py-16 bg-white rounded-xl border border-[#d6d1ca] shadow-sm">
+                    <Shield size={28} className="text-[#b1b1b1] mx-auto mb-3" />
+                    <p className="font-semibold text-[#54565a]">No BOD members yet</p>
                   </div>
                 ) : bod.map(renderBodRow)}
               </div>
