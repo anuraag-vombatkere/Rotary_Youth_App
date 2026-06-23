@@ -7,7 +7,6 @@ import { supabase, isSupabaseConfigured } from "@/lib/supabase"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Card, CardContent, CardFooter } from "@/components/ui/card"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 
 const loginSchema = z.object({
@@ -34,7 +33,6 @@ export function Login() {
   const isRegistered = searchParams.get("registered") === "true"
   const isDeleted = searchParams.get("error") === "deleted"
 
-  // Login form
   const {
     register: registerLogin,
     handleSubmit: handleLoginSubmit,
@@ -43,7 +41,6 @@ export function Login() {
     resolver: zodResolver(loginSchema),
   })
 
-  // Forgot password form
   const {
     register: registerForgot,
     handleSubmit: handleForgotSubmit,
@@ -55,19 +52,12 @@ export function Login() {
   async function onLoginSubmit(values: LoginValues) {
     setIsSubmitting(true)
     setSubmitError(null)
-
     const { error } = await supabase.auth.signInWithPassword({
       email: values.email,
       password: values.password,
     })
-
     setIsSubmitting(false)
-
-    if (error) {
-      setSubmitError(error.message)
-      return
-    }
-
+    if (error) { setSubmitError(error.message); return }
     navigate("/dashboard")
   }
 
@@ -121,33 +111,21 @@ export function Login() {
   }
 
   return (
-    <div className="min-h-screen flex">
+    <div className="min-h-screen flex flex-col lg:flex-row bg-[#17458f]">
       {/* ── Left panel (desktop only) ── */}
       <div className="hidden lg:flex lg:w-[42%] bg-[#17458f] flex-col items-center justify-center p-12 relative overflow-hidden">
-        {/* Decorative background circles */}
         <div className="absolute -top-24 -right-24 w-80 h-80 rounded-full bg-white/5" />
         <div className="absolute -bottom-32 -left-20 w-96 h-96 rounded-full bg-white/5" />
         <div className="absolute top-1/2 right-0 w-48 h-48 rounded-full bg-[#f7a81b]/10 translate-x-1/2 -translate-y-1/2" />
 
         <div className="relative z-10 text-center max-w-xs">
-          {/* Logo */}
           <img src="/rotary-logo.png" alt="Rotary International" className="w-24 h-24 mx-auto mb-6 object-contain" />
-
-          <h1 className="text-3xl font-bold text-white mb-1 tracking-tight">
-            Rotary Youth App
-          </h1>
-          <p className="text-[#f7a81b] font-semibold text-sm uppercase tracking-widest mb-6">
-            ICC Singapore
-          </p>
-
-          {/* Divider */}
+          <h1 className="text-3xl font-bold text-white mb-1 tracking-tight">Rotary Youth App</h1>
+          <p className="text-[#f7a81b] font-semibold text-sm uppercase tracking-widest mb-6">ICC Singapore</p>
           <div className="w-12 h-0.5 bg-[#f7a81b] mx-auto mb-6" />
-
           <p className="text-white/70 text-sm leading-relaxed">
             Connecting 27 Interact and Rotaract clubs across Singapore through meaningful volunteer service.
           </p>
-
-          {/* Stats */}
           <div className="mt-10 grid grid-cols-3 gap-4">
             {[
               { value: "27", label: "Clubs" },
@@ -161,25 +139,24 @@ export function Login() {
             ))}
           </div>
         </div>
-
-        {/* Bottom badge */}
-        <div className="absolute bottom-6 text-white/30 text-xs">
-          Rotary International District 3310
-        </div>
+        <div className="absolute bottom-6 text-white/30 text-xs">Rotary International District 3310</div>
       </div>
 
-      {/* ── Right panel — form ── */}
-      <div className="flex-1 flex flex-col items-center justify-center py-10 px-4 bg-gray-50 overflow-y-auto">
-        {/* Mobile header (hidden on desktop) */}
-        <div className="flex lg:hidden flex-col items-center mb-8">
-          <img src="/rotary-logo.png" alt="Rotary International" className="w-14 h-14 mb-3 object-contain" />
-          <h1 className="text-xl font-bold text-[#17458f]">Rotary Youth App</h1>
-          <p className="text-[#f7a81b] text-xs font-semibold uppercase tracking-widest">ICC Singapore</p>
-        </div>
+      {/* ── Mobile hero ── */}
+      <div className="lg:hidden relative overflow-hidden pt-14 pb-10 px-6 flex flex-col items-center">
+        <div className="absolute -top-16 -right-16 w-48 h-48 rounded-full bg-white/5" />
+        <div className="absolute -bottom-10 -left-10 w-36 h-36 rounded-full bg-white/5" />
+        <div className="absolute top-1/2 right-0 w-28 h-28 rounded-full bg-[#f7a81b]/10 translate-x-1/2 -translate-y-1/2" />
+        <img src="/rotary-logo.png" alt="Rotary International" className="relative w-16 h-16 mb-4 object-contain" />
+        <h1 className="relative text-2xl font-bold text-white tracking-tight">Rotary Youth App</h1>
+        <p className="relative text-[#f7a81b] text-xs font-semibold uppercase tracking-widest mt-1">ICC Singapore</p>
+      </div>
 
+      {/* ── Form panel ── */}
+      <div className="flex-1 bg-gray-50 rounded-t-3xl lg:rounded-none flex flex-col items-center justify-center py-8 px-4 lg:py-10 overflow-y-auto">
         <div className="w-full max-w-md">
           {isRegistered && mode === "login" && (
-            <Alert className="mb-6 border-green-200 bg-green-50">
+            <Alert className="mb-5 border-green-200 bg-green-50">
               <AlertDescription className="text-green-800 text-sm">
                 Account created successfully! Please log in with your credentials.
               </AlertDescription>
@@ -187,7 +164,7 @@ export function Login() {
           )}
 
           {isDeleted && mode === "login" && (
-            <Alert className="mb-6 border-red-200 bg-red-50">
+            <Alert className="mb-5 border-red-200 bg-red-50">
               <AlertDescription className="text-red-800 text-sm">
                 This account no longer exists. It may have been deleted.
               </AlertDescription>
@@ -196,143 +173,132 @@ export function Login() {
 
           <div className="mb-6">
             <h2 className="text-2xl font-bold text-[#17458f]">
-              {mode === "login" ? "Sign in to your account" : "Reset your password"}
+              {mode === "login" ? "Welcome back" : "Reset your password"}
             </h2>
             <p className="text-gray-500 text-sm mt-1">
               {mode === "login"
-                ? "Access your volunteer dashboard"
+                ? "Sign in to access your volunteer dashboard"
                 : "Enter your email to receive a password reset link"}
             </p>
           </div>
 
-          <Card className="shadow-sm border-gray-200">
-            <CardContent className="px-6 py-5">
-              {mode === "login" ? (
-                <form onSubmit={handleLoginSubmit(onLoginSubmit)} className="space-y-4">
-                  {/* Email */}
-                  <div className="space-y-1.5">
-                    <Label htmlFor="email" className="text-gray-700">
-                      Personal Email address
-                    </Label>
-                    <Input
-                      id="email"
-                      type="email"
-                      placeholder="you@gmail.com"
-                      {...registerLogin("email")}
-                    />
-                    {loginErrors.email && (
-                      <p className="text-xs text-red-600">{loginErrors.email.message}</p>
-                    )}
-                  </div>
-
-                  {/* Password */}
-                  <div className="space-y-1.5">
-                    <Label htmlFor="password" className="text-gray-700">
-                      Password
-                    </Label>
-                    <Input
-                      id="password"
-                      type="password"
-                      placeholder="••••••••"
-                      {...registerLogin("password")}
-                    />
-                    {loginErrors.password && (
-                      <p className="text-xs text-red-600">{loginErrors.password.message}</p>
-                    )}
-                  </div>
-
-                  {/* Error */}
-                  {submitError && (
-                    <Alert variant="destructive">
-                      <AlertDescription>{submitError}</AlertDescription>
-                    </Alert>
+          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 px-6 py-6">
+            {mode === "login" ? (
+              <form onSubmit={handleLoginSubmit(onLoginSubmit)} className="space-y-4">
+                <div className="space-y-1.5">
+                  <Label htmlFor="email" className="text-gray-700">Email address</Label>
+                  <Input
+                    id="email"
+                    type="email"
+                    placeholder="you@gmail.com"
+                    className="h-11"
+                    {...registerLogin("email")}
+                  />
+                  {loginErrors.email && (
+                    <p className="text-xs text-red-600">{loginErrors.email.message}</p>
                   )}
+                </div>
 
-                  <Button
-                    type="submit"
-                    className="w-full h-10 text-sm font-semibold"
-                    disabled={isSubmitting}
-                  >
-                    {isSubmitting ? "Signing in…" : "Sign in"}
-                  </Button>
-                </form>
-              ) : (
-                <form onSubmit={handleForgotSubmit(onForgotPasswordSubmit)} className="space-y-4">
-                  {/* Email */}
-                  <div className="space-y-1.5">
-                    <Label htmlFor="forgot-email" className="text-gray-700">
-                      Email address
-                    </Label>
-                    <Input
-                      id="forgot-email"
-                      type="email"
-                      placeholder="you@gmail.com"
-                      {...registerForgot("email")}
-                    />
-                    {forgotErrors.email && (
-                      <p className="text-xs text-red-600">{forgotErrors.email.message}</p>
-                    )}
-                  </div>
-
-                  {/* Error */}
-                  {submitError && (
-                    <Alert variant="destructive">
-                      <AlertDescription>{submitError}</AlertDescription>
-                    </Alert>
+                <div className="space-y-1.5">
+                  <Label htmlFor="password" className="text-gray-700">Password</Label>
+                  <Input
+                    id="password"
+                    type="password"
+                    placeholder="••••••••"
+                    className="h-11"
+                    {...registerLogin("password")}
+                  />
+                  {loginErrors.password && (
+                    <p className="text-xs text-red-600">{loginErrors.password.message}</p>
                   )}
+                </div>
 
-                  {/* Success */}
-                  {successMessage && (
-                    <Alert className="border-green-200 bg-green-50">
-                      <AlertDescription className="text-green-800 text-sm">
-                        {successMessage}
-                      </AlertDescription>
-                    </Alert>
+                {submitError && (
+                  <Alert variant="destructive">
+                    <AlertDescription>{submitError}</AlertDescription>
+                  </Alert>
+                )}
+
+                <Button
+                  type="submit"
+                  className="w-full h-11 text-sm font-semibold mt-1"
+                  disabled={isSubmitting}
+                >
+                  {isSubmitting ? "Signing in…" : "Sign in"}
+                </Button>
+              </form>
+            ) : (
+              <form onSubmit={handleForgotSubmit(onForgotPasswordSubmit)} className="space-y-4">
+                <div className="space-y-1.5">
+                  <Label htmlFor="forgot-email" className="text-gray-700">Email address</Label>
+                  <Input
+                    id="forgot-email"
+                    type="email"
+                    placeholder="you@gmail.com"
+                    className="h-11"
+                    {...registerForgot("email")}
+                  />
+                  {forgotErrors.email && (
+                    <p className="text-xs text-red-600">{forgotErrors.email.message}</p>
                   )}
+                </div>
 
-                  <Button
-                    type="submit"
-                    className="w-full h-10 text-sm font-semibold"
-                    disabled={isSubmitting}
-                  >
-                    {isSubmitting ? "Sending…" : "Send reset link"}
-                  </Button>
-                </form>
-              )}
-            </CardContent>
+                {submitError && (
+                  <Alert variant="destructive">
+                    <AlertDescription>{submitError}</AlertDescription>
+                  </Alert>
+                )}
 
-            <CardFooter className="flex flex-col gap-2 justify-center pb-5 border-t border-gray-100 pt-4">
-              {mode === "login" ? (
-                <>
-                  <p className="text-sm text-gray-500">
-                    Don't have an account?{" "}
-                    <Link to="/signup" className="text-[#0067c8] hover:underline font-semibold">
-                      Create one
-                    </Link>
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => setMode("forgot")}
-                    className="text-sm text-[#0067c8] hover:underline font-semibold"
-                  >
-                    Forgot password?
-                  </button>
-                </>
-              ) : (
+                {successMessage && (
+                  <Alert className="border-green-200 bg-green-50">
+                    <AlertDescription className="text-green-800 text-sm">
+                      {successMessage}
+                    </AlertDescription>
+                  </Alert>
+                )}
+
+                <Button
+                  type="submit"
+                  className="w-full h-11 text-sm font-semibold"
+                  disabled={isSubmitting}
+                >
+                  {isSubmitting ? "Sending…" : "Send reset link"}
+                </Button>
+              </form>
+            )}
+          </div>
+
+          <div className="mt-5 flex flex-col items-center gap-2.5">
+            {mode === "login" ? (
+              <>
+                <p className="text-sm text-gray-500">
+                  Don't have an account?{" "}
+                  <Link to="/signup" className="text-[#0067c8] hover:underline font-semibold">
+                    Create one
+                  </Link>
+                </p>
                 <button
                   type="button"
-                  onClick={() => {
-                    setMode("login")
-                    setSubmitError(null)
-                    setSuccessMessage(null)
-                  }}
+                  onClick={() => setMode("forgot")}
                   className="text-sm text-[#0067c8] hover:underline font-semibold"
                 >
-                  Back to sign in
+                  Forgot password?
                 </button>
-              )}
-            </CardFooter>
-          </Card>
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  setMode("login")
+                  setSubmitError(null)
+                  setSuccessMessage(null)
+                }}
+                className="text-sm text-[#0067c8] hover:underline font-semibold"
+              >
+                Back to sign in
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </div>
