@@ -94,7 +94,17 @@ export function ProfileCard() {
       body: { password: deletePassword },
     })
     if (error) {
-      setDeleteError(error.message)
+      // Extract actual message from Edge Function response body if available
+      let msg = error.message
+      try {
+        // FunctionsHttpError has a context property (the Response object)
+        const ctx = (error as unknown as { context?: Response }).context
+        if (ctx) {
+          const body = await ctx.json()
+          if (body?.error) msg = body.error
+        }
+      } catch { /* ignore parse errors */ }
+      setDeleteError(msg)
       setDeleting(false)
       return
     }

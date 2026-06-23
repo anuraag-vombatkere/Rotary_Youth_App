@@ -33,6 +33,7 @@ type EventInfo = {
   id: string
   title: string
   event_date: string
+  hours_allocated: number
   host_club_id: string
   coordinator_id: string | null
 }
@@ -109,7 +110,7 @@ export function CoordinatorQueue() {
       const [eventResult, regsResult] = await Promise.all([
         supabase
           .from("events")
-          .select("id, title, event_date, host_club_id, coordinator_id")
+          .select("id, title, event_date, hours_allocated, host_club_id, coordinator_id")
           .eq("id", eventId)
           .single(),
         supabase
@@ -212,20 +213,46 @@ export function CoordinatorQueue() {
 
   async function handleLogHours(regId: string) {
     const edit = timeEdits[regId]
-    if (!edit?.checkin || !edit?.checkout) return
+    if (!edit?.checkin || !edit?.checkout || !event) return
 
     const checkinMs = new Date(edit.checkin).getTime()
     const checkoutMs = new Date(edit.checkout).getTime()
+    const eventStartMs = new Date(event.event_date).getTime()
+    const eventEndMs = eventStartMs + event.hours_allocated * 60 * 60 * 1000
+
+    if (checkinMs < eventStartMs) {
+      setTimeErrors((prev) => ({
+        ...prev,
+        [regId]: `Check-in cannot be before the event starts (${formatTime(event.event_date)}).`,
+      }))
+      return
+    }
 
     if (checkoutMs <= checkinMs) {
       setTimeErrors((prev) => ({ ...prev, [regId]: "Check-out must be after check-in." }))
       return
     }
 
-    setTimeErrors((prev) => ({ ...prev, [regId]: "" }))
-    setSavingHours((prev) => ({ ...prev, [regId]: true }))
+    if (checkoutMs > eventEndMs) {
+      setTimeErrors((prev) => ({
+        ...prev,
+        [regId]: `Check-out cannot be after the event ends (${formatTime(new Date(eventEndMs).toISOString())}).`,
+      }))
+      return
+    }
 
     const hours = Math.round(((checkoutMs - checkinMs) / (1000 * 60 * 60)) * 10) / 10
+
+    if (hours > event.hours_allocated) {
+      setTimeErrors((prev) => ({
+        ...prev,
+        [regId]: `Logged hours (${hours} hrs) cannot exceed the allocated ${event.hours_allocated} hrs.`,
+      }))
+      return
+    }
+
+    setTimeErrors((prev) => ({ ...prev, [regId]: "" }))
+    setSavingHours((prev) => ({ ...prev, [regId]: true }))
 
     const { error } = await supabase
       .from("registrations")
@@ -444,8 +471,12 @@ export function CoordinatorQueue() {
                 <p className="text-gray-500 text-sm">No approved attendees yet</p>
                 <p className="text-gray-400 text-xs mt-1">Approve applications in the Pending tab first</p>
               </div>
-            ) : (
-              attendees.map((reg) => {
+            ) : (() => {
+              const eventStartLocal = toDatetimeLocal(event.event_date)
+              const eventEndLocal = toDatetimeLocal(
+                new Date(new Date(event.event_date).getTime() + event.hours_allocated * 3600 * 1000).toISOString()
+              )
+              return attendees.map((reg) => {
                 const isAbsent = reg.status === "absent"
                 const isAttended = reg.status === "attended"
                 const isApproved = reg.status === "approved"
@@ -582,6 +613,8 @@ export function CoordinatorQueue() {
                             <input
                               type="datetime-local"
                               value={edit.checkin}
+                              min={eventStartLocal}
+                              max={eventEndLocal}
                               onChange={(e) =>
                                 setTimeEdits((prev) => ({
                                   ...prev,
@@ -599,6 +632,8 @@ export function CoordinatorQueue() {
                             <input
                               type="datetime-local"
                               value={edit.checkout}
+                              min={edit.checkin || eventStartLocal}
+                              max={eventEndLocal}
                               onChange={(e) =>
                                 setTimeEdits((prev) => ({
                                   ...prev,
@@ -645,7 +680,7 @@ export function CoordinatorQueue() {
                   </div>
                 )
               })
-            )}
+            })()}
           </div>
         )}
       </div>
