@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react"
-import { Users, Calendar, Clock, Building2, TrendingUp, Medal, User } from "lucide-react"
+import { Users, Calendar, Clock, Building2, TrendingUp, Medal, User, Sparkles } from "lucide-react"
 import { DashboardLayout, StatCard } from "@/layouts/DashboardLayout"
 import { useAuth } from "@/context/AuthContext"
 import { supabase, isSupabaseConfigured } from "@/lib/supabase"
@@ -11,6 +11,7 @@ interface ClubStats {
   eventCount: number
   totalHours: number
   attendedCount: number
+  projectCount: number
 }
 
 interface Totals {
@@ -18,6 +19,7 @@ interface Totals {
   members: number
   events: number
   hours: number
+  projects: number
 }
 
 interface MemberStat {
@@ -45,7 +47,7 @@ export function GlobalAnalytics() {
   const [tab, setTab] = useState<Tab>("overview")
   const [loading, setLoading] = useState(true)
   const [clubStats, setClubStats] = useState<ClubStats[]>([])
-  const [totals, setTotals] = useState<Totals>({ clubs: 0, members: 0, events: 0, hours: 0 })
+  const [totals, setTotals] = useState<Totals>({ clubs: 0, members: 0, events: 0, hours: 0, projects: 0 })
 
   // Members tab state (advisor only)
   const [memberStats, setMemberStats] = useState<MemberStat[]>([])
@@ -60,17 +62,19 @@ export function GlobalAnalytics() {
     async function fetchAnalytics() {
       setLoading(true)
 
-      const [clubsRes, profilesRes, eventsRes, registrationsRes] = await Promise.all([
+      const [clubsRes, profilesRes, eventsRes, registrationsRes, projectsRes] = await Promise.all([
         supabase.from("clubs").select("id, club_name, club_type").order("club_name"),
         supabase.from("profiles").select("id, club_id, role, approved"),
         supabase.from("events").select("id, host_club_id, event_date"),
         supabase.from("registrations").select("event_id, status, hours_clocked"),
+        supabase.from("projects").select("id, club_id"),
       ])
 
       const clubs: Club[] = clubsRes.data ?? []
       const profiles = profilesRes.data ?? []
       const events = eventsRes.data ?? []
       const registrations = registrationsRes.data ?? []
+      const projects = projectsRes.data ?? []
 
       const stats: ClubStats[] = clubs.map((club) => {
         const memberCount = profiles.filter(
@@ -81,8 +85,9 @@ export function GlobalAnalytics() {
         const clubRegs = registrations.filter((r) => eventIds.has(r.event_id))
         const attendedRegs = clubRegs.filter((r) => r.status === "attended")
         const totalHours = attendedRegs.reduce((sum, r) => sum + (r.hours_clocked ?? 0), 0)
+        const projectCount = projects.filter((p) => p.club_id === club.id).length
 
-        return { club, memberCount, eventCount: clubEvents.length, totalHours, attendedCount: attendedRegs.length }
+        return { club, memberCount, eventCount: clubEvents.length, totalHours, attendedCount: attendedRegs.length, projectCount }
       })
 
       const globalHours = registrations
@@ -95,6 +100,7 @@ export function GlobalAnalytics() {
         members: profiles.filter((p) => (p.role === "member" || p.role === "bod") && p.approved).length,
         events: events.length,
         hours: Math.round(globalHours * 10) / 10,
+        projects: projects.length,
       })
       setLoading(false)
     }
@@ -192,11 +198,12 @@ export function GlobalAnalytics() {
         </div>
 
         {/* Top-level stat cards */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
           <StatCard label="Total Clubs" value={loading ? "—" : totals.clubs} sublabel="Across Singapore" icon={Building2} />
           <StatCard label="Total Members" value={loading ? "—" : totals.members} sublabel="Approved accounts" icon={Users} />
           <StatCard label="Total Events" value={loading ? "—" : totals.events} sublabel="All time" icon={Calendar} />
           <StatCard label="Hours Logged" value={loading ? "—" : totals.hours} sublabel="All clubs combined" icon={Clock} />
+          <StatCard label="Projects" value={loading ? "—" : totals.projects} sublabel="Showcase entries" icon={Sparkles} />
         </div>
 
         {/* Tabs (advisor sees Overview + My Club Members; rotarian sees Overview only) */}
@@ -275,6 +282,7 @@ export function GlobalAnalytics() {
                         <th className="px-4 py-3 text-xs font-semibold text-[#898a8d] uppercase tracking-wide">Type</th>
                         <th className="px-4 py-3 text-xs font-semibold text-[#898a8d] uppercase tracking-wide text-right">Members</th>
                         <th className="px-4 py-3 text-xs font-semibold text-[#898a8d] uppercase tracking-wide text-right">Events</th>
+                        <th className="px-4 py-3 text-xs font-semibold text-[#898a8d] uppercase tracking-wide text-right">Projects</th>
                         <th className="px-4 py-3 text-xs font-semibold text-[#898a8d] uppercase tracking-wide text-right">Hours</th>
                         <th className="px-4 py-3 text-xs font-semibold text-[#898a8d] uppercase tracking-wide text-right">Attended</th>
                       </tr>
@@ -301,6 +309,7 @@ export function GlobalAnalytics() {
                             </td>
                             <td className="px-4 py-3 text-right text-[#54565a]">{s.memberCount}</td>
                             <td className="px-4 py-3 text-right text-[#54565a]">{s.eventCount}</td>
+                            <td className="px-4 py-3 text-right text-[#54565a]">{s.projectCount || "—"}</td>
                             <td className="px-4 py-3 text-right font-semibold text-[#17458f]">{fmtHours(s.totalHours)}</td>
                             <td className="px-4 py-3 text-right text-[#54565a]">{s.attendedCount || "—"}</td>
                           </tr>

@@ -32,6 +32,10 @@ import { ClubStats } from "@/pages/dashboard/bod/ClubStats"
 import { VolunteerQueue } from "@/pages/dashboard/coordinator/VolunteerQueue"
 import { HourTracking } from "@/pages/dashboard/coordinator/HourTracking"
 import { AuditLog } from "@/pages/dashboard/rotarian/AuditLog"
+import { ProjectShowcase } from "@/pages/dashboard/showcase/ProjectShowcase"
+import { ProjectDetail } from "@/pages/dashboard/showcase/ProjectDetail"
+import { CreateShowcaseProject } from "@/pages/dashboard/showcase/CreateShowcaseProject"
+import { EditShowcaseProject } from "@/pages/dashboard/showcase/EditShowcaseProject"
 
 export default function App() {
   return (
@@ -337,6 +341,74 @@ export default function App() {
             element={
               <ProtectedRoute allowedRoles={["rotarian"]}>
                 <AuditLog />
+              </ProtectedRoute>
+            }
+          />
+
+          {/* Project Showcase — shared detail + BOD management */}
+          <Route
+            path="/dashboard/showcase/:projectId"
+            element={
+              <ProtectedRoute>
+                <ProjectDetail />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/dashboard/bod/showcase/create"
+            element={
+              <ProtectedRoute allowedRoles={["bod"]}>
+                <CreateShowcaseProject />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/dashboard/bod/showcase/:projectId/edit"
+            element={
+              <ProtectedRoute allowedRoles={["bod"]}>
+                <EditShowcaseProject />
+              </ProtectedRoute>
+            }
+          />
+
+          {/* Project Showcase feed — per role */}
+          <Route
+            path="/dashboard/member/showcase"
+            element={
+              <ProtectedRoute allowedRoles={["member"]}>
+                <ProjectShowcase />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/dashboard/bod/showcase"
+            element={
+              <ProtectedRoute allowedRoles={["bod"]}>
+                <ProjectShowcase />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/dashboard/coordinator/showcase"
+            element={
+              <ProtectedRoute allowedRoles={["coordinator"]}>
+                <ProjectShowcase />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/dashboard/advisor/showcase"
+            element={
+              <ProtectedRoute allowedRoles={["advisor"]}>
+                <ProjectShowcase />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/dashboard/rotarian/showcase"
+            element={
+              <ProtectedRoute allowedRoles={["rotarian"]}>
+                <ProjectShowcase />
               </ProtectedRoute>
             }
           />

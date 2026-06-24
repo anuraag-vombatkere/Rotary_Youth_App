@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom"
 import {
   LayoutDashboard, Calendar, Clock, BarChart2, Search,
   UserCheck, FileText, Shield, User, Plus, LogOut,
-  ClipboardList, TrendingUp, Menu, X,
+  ClipboardList, TrendingUp, Menu, X, Sparkles,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { useAuth } from "@/context/AuthContext"
@@ -35,6 +35,7 @@ const ROLE_NAV: Record<Role, NavItemDef[]> = {
   member: [
     { label: "Dashboard", icon: LayoutDashboard, path: "/dashboard/member" },
     { label: "Events", icon: Calendar, path: "/dashboard/member/events" },
+    { label: "Project Showcase", icon: Sparkles, path: "/dashboard/member/showcase" },
     { label: "My Hours", icon: Clock, path: "/dashboard/member/hours" },
     { label: "Profile", icon: User, path: "/dashboard/member/profile" },
   ],
@@ -42,6 +43,7 @@ const ROLE_NAV: Record<Role, NavItemDef[]> = {
     { label: "Dashboard", icon: LayoutDashboard, path: "/dashboard/bod" },
     { label: "Events", icon: Calendar, path: "/dashboard/bod/events" },
     { label: "Create Event", icon: Plus, path: "/dashboard/bod/create-event" },
+    { label: "Project Showcase", icon: Sparkles, path: "/dashboard/bod/showcase" },
     { label: "Club Members", icon: UserCheck, path: "/dashboard/bod/club-members" },
     { label: "My Hours", icon: Clock, path: "/dashboard/bod/hours" },
     { label: "Club Stats", icon: BarChart2, path: "/dashboard/bod/stats" },
@@ -50,6 +52,7 @@ const ROLE_NAV: Record<Role, NavItemDef[]> = {
   coordinator: [
     { label: "Dashboard", icon: LayoutDashboard, path: "/dashboard/coordinator" },
     { label: "My Events", icon: Calendar, path: "/dashboard/coordinator/events" },
+    { label: "Project Showcase", icon: Sparkles, path: "/dashboard/coordinator/showcase" },
     { label: "Volunteer Queue", icon: ClipboardList, path: "/dashboard/coordinator/queue" },
     { label: "Hour Tracking", icon: TrendingUp, path: "/dashboard/coordinator/hours" },
     { label: "Profile", icon: User, path: "/dashboard/coordinator/profile" },
@@ -57,6 +60,7 @@ const ROLE_NAV: Record<Role, NavItemDef[]> = {
   advisor: [
     { label: "Dashboard", icon: LayoutDashboard, path: "/dashboard/advisor" },
     { label: "All Events", icon: Calendar, path: "/dashboard/advisor/events" },
+    { label: "Project Showcase", icon: Sparkles, path: "/dashboard/advisor/showcase" },
     { label: "Club Members", icon: UserCheck, path: "/dashboard/advisor/club-members" },
     { label: "Club Stats", icon: BarChart2, path: "/dashboard/advisor/stats" },
     { label: "Analytics", icon: BarChart2, path: "/dashboard/advisor/analytics" },
@@ -66,6 +70,7 @@ const ROLE_NAV: Record<Role, NavItemDef[]> = {
   rotarian: [
     { label: "Dashboard", icon: LayoutDashboard, path: "/dashboard/rotarian" },
     { label: "All Events", icon: Calendar, path: "/dashboard/rotarian/events" },
+    { label: "Project Showcase", icon: Sparkles, path: "/dashboard/rotarian/showcase" },
     { label: "Analytics", icon: BarChart2, path: "/dashboard/rotarian/analytics" },
     { label: "Member Search", icon: Search, path: "/dashboard/rotarian/search" },
     { label: "Approvals", icon: Shield, path: "/dashboard/rotarian/advisor-approvals" },

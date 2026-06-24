@@ -40,3 +40,30 @@ export interface Registration {
   checkin_time: string | null
   checkout_time: string | null
 }
+
+export type ProjectStatus = "ongoing" | "completed"
+export type ProjectMediaType = "image" | "video"
+
+export interface Project {
+  id: string
+  title: string
+  description: string
+  beneficiary_details: string
+  status: ProjectStatus
+  volunteers_count: number
+  hours_contributed: number
+  beneficiaries_count: number
+  club_id: string
+  created_by: string
+  created_at: string
+  updated_at: string
+}
+
+export interface ProjectMedia {
+  id: string
+  project_id: string
+  storage_path: string
+  media_type: ProjectMediaType
+  display_order: number
+  created_at: string
+}

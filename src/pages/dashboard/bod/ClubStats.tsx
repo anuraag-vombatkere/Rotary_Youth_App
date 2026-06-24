@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react"
-import { Users, Calendar, Clock, TrendingUp } from "lucide-react"
+import { Users, Calendar, Clock, TrendingUp, Sparkles } from "lucide-react"
 import { DashboardLayout, StatCard } from "@/layouts/DashboardLayout"
 import { useAuth } from "@/context/AuthContext"
 import { supabase } from "@/lib/supabase"
@@ -18,6 +18,14 @@ type RecentEvent = {
   hours_allocated: number | null
 }
 
+type RecentProject = {
+  id: string
+  title: string
+  status: string
+  volunteers_count: number
+  hours_contributed: number
+}
+
 function formatDate(iso: string) {
   return new Date(iso).toLocaleDateString("en-SG", {
     day: "numeric", month: "short", year: "numeric",
@@ -29,8 +37,10 @@ export function ClubStats() {
   const [memberCount, setMemberCount] = useState(0)
   const [eventCount, setEventCount] = useState(0)
   const [totalHours, setTotalHours] = useState(0)
+  const [projectCount, setProjectCount] = useState(0)
   const [topMembers, setTopMembers] = useState<TopMember[]>([])
   const [recentEvents, setRecentEvents] = useState<RecentEvent[]>([])
+  const [recentProjects, setRecentProjects] = useState<RecentProject[]>([])
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -39,7 +49,7 @@ export function ClubStats() {
 
     async function load() {
       // Fetch members and hosted events in parallel
-      const [membersRes, eventsRes] = await Promise.all([
+      const [membersRes, eventsRes, projectsRes] = await Promise.all([
         // Get all approved members/BOD in this club (with names for top-members list)
         supabase
           .from("profiles")
@@ -53,14 +63,22 @@ export function ClubStats() {
           .select("id, title, event_date, hours_allocated")
           .eq("host_club_id", clubId)
           .order("event_date", { ascending: false }),
+        supabase
+          .from("projects")
+          .select("id, title, status, volunteers_count, hours_contributed")
+          .eq("club_id", clubId)
+          .order("created_at", { ascending: false }),
       ])
 
       const members: { id: string; full_name: string }[] = membersRes.data ?? []
       const events: { id: string; title: string; event_date: string; hours_allocated: number | null }[] = eventsRes.data ?? []
+      const projects = (projectsRes.data ?? []) as RecentProject[]
 
       setMemberCount(membersRes.count ?? 0)
       setEventCount(events.length)
       setRecentEvents(events.slice(0, 5) as RecentEvent[])
+      setProjectCount(projects.length)
+      setRecentProjects(projects.slice(0, 5))
 
       // Hours are attributed to the volunteer's club, not the hosting club.
       // Query registrations by member IDs so cross-club attendance counts correctly.
@@ -109,9 +127,10 @@ export function ClubStats() {
           <p className="text-sm text-[#898a8d] mt-1">Overview of your club's volunteer activity</p>
         </div>
 
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
           <StatCard label="Members" value={memberCount} sublabel="Approved" icon={Users} />
           <StatCard label="Events Hosted" value={eventCount} sublabel="All time" icon={Calendar} />
+          <StatCard label="Projects" value={projectCount} sublabel="Showcase entries" icon={Sparkles} />
           <StatCard label="Total Hours" value={totalHours} sublabel="By your members" icon={Clock} />
           <StatCard
             label="Avg Hours / Member"
@@ -182,6 +201,47 @@ export function ClubStats() {
               </ul>
             )}
           </div>
+        </div>
+
+        {/* Recent projects */}
+        <div className="bg-white rounded-xl border border-[#d6d1ca] shadow-sm overflow-hidden">
+          <div className="px-5 py-4 border-b border-[#d6d1ca] flex items-center gap-2">
+            <Sparkles size={15} className="text-[#f7a81b]" />
+            <h2 className="text-sm font-semibold text-[#54565a]">Recent Projects</h2>
+          </div>
+          {loading ? (
+            <div className="p-4 space-y-2">
+              {[1, 2, 3].map((i) => <div key={i} className="h-10 bg-[#17458f]/10 rounded animate-pulse" />)}
+            </div>
+          ) : recentProjects.length === 0 ? (
+            <div className="px-5 py-10 text-center text-sm text-[#898a8d]">No projects showcased yet</div>
+          ) : (
+            <ul className="divide-y divide-gray-50">
+              {recentProjects.map((p) => (
+                <li key={p.id} className="flex items-center gap-3 px-5 py-3">
+                  <div className="w-8 h-8 rounded-lg bg-[#f7a81b]/10 flex items-center justify-center flex-shrink-0">
+                    <Sparkles size={14} className="text-[#f7a81b]" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium text-[#54565a] truncate">{p.title}</p>
+                    <p className="text-xs text-[#898a8d]">
+                      {p.volunteers_count} volunteer{p.volunteers_count !== 1 ? "s" : ""}
+                      {p.hours_contributed > 0 ? ` · ${p.hours_contributed}h` : ""}
+                    </p>
+                  </div>
+                  <span
+                    className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
+                      p.status === "completed"
+                        ? "bg-[#009739]/10 text-[#009739]"
+                        : "bg-[#0067c8]/10 text-[#0067c8]"
+                    }`}
+                  >
+                    {p.status === "completed" ? "Completed" : "Ongoing"}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       </div>
     </DashboardLayout>

@@ -1,9 +1,10 @@
 import { useState, useEffect, useCallback } from "react"
 import {
-  Search, User, Calendar, Clock, ChevronRight, BarChart2, X, Building2, ChevronDown,
+  Search, User, Calendar, Clock, ChevronRight, BarChart2, X, Building2,
 } from "lucide-react"
 import { DashboardLayout } from "@/layouts/DashboardLayout"
 import { Input } from "@/components/ui/input"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { supabase, isSupabaseConfigured } from "@/lib/supabase"
 import type { RegistrationStatus } from "@/types"
 
@@ -320,57 +321,43 @@ export function MemberSearch() {
                 )}
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                {(
-                  [
-                    {
-                      value: roleFilter,
-                      onChange: (v: string) => setRoleFilter(v),
-                      options: [
-                        { value: "all", label: "All Roles" },
-                        { value: "member", label: "Interactor / Rotaractor" },
-                        { value: "bod", label: "BOD" },
-                        { value: "coordinator", label: "Coordinator" },
-                        { value: "advisor", label: "Teacher Advisor" },
-                        { value: "rotarian", label: "Rotarian" },
-                      ],
-                    },
-                    {
-                      value: clubTypeFilter,
-                      onChange: (v: string) => { setClubTypeFilter(v); setClubFilter("all") },
-                      options: [
-                        { value: "all", label: "All Types" },
-                        { value: "Interact", label: "Interact" },
-                        { value: "Rotaract", label: "Rotaract" },
-                        { value: "Rotary", label: "Rotary" },
-                      ],
-                    },
-                    {
-                      value: clubFilter,
-                      onChange: (v: string) => setClubFilter(v),
-                      options: [
-                        { value: "all", label: "All Clubs" },
-                        ...clubsForType.map((name) => ({ value: name, label: name })),
-                      ],
-                    },
-                  ] as { value: string; onChange: (v: string) => void; options: { value: string; label: string }[] }[]
-                ).map((filter, i) => (
-                  <div key={i} className="relative">
-                    <select
-                      value={filter.value}
-                      onChange={(e) => filter.onChange(e.target.value)}
-                      className={`w-full appearance-none h-10 sm:h-8 pl-3 pr-7 text-sm sm:text-xs rounded-lg border cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#17458f]/20 focus:border-[#17458f] transition-colors ${
-                        filter.value !== "all"
-                          ? "border-[#17458f] bg-[#17458f]/5 text-[#17458f] font-medium"
-                          : "border-[#d0cfcd] bg-white text-[#898a8d]"
-                      }`}
-                    >
-                      {filter.options.map((o) => (
-                        <option key={o.value} value={o.value}>{o.label}</option>
-                      ))}
-                    </select>
-                    <ChevronDown size={11} className={`absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none ${filter.value !== "all" ? "text-[#17458f]" : "text-[#898a8d]"}`} />
-                  </div>
-                ))}
+                <Select value={roleFilter} onValueChange={(v) => setRoleFilter(v)}>
+                  <SelectTrigger className="h-10 sm:h-8 text-sm sm:text-xs">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Roles</SelectItem>
+                    <SelectItem value="member">Interactor / Rotaractor</SelectItem>
+                    <SelectItem value="bod">BOD</SelectItem>
+                    <SelectItem value="coordinator">Coordinator</SelectItem>
+                    <SelectItem value="advisor">Teacher Advisor</SelectItem>
+                    <SelectItem value="rotarian">Rotarian</SelectItem>
+                  </SelectContent>
+                </Select>
+
+                <Select value={clubTypeFilter} onValueChange={(v) => { setClubTypeFilter(v); setClubFilter("all") }}>
+                  <SelectTrigger className="h-10 sm:h-8 text-sm sm:text-xs">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Types</SelectItem>
+                    <SelectItem value="Interact">Interact</SelectItem>
+                    <SelectItem value="Rotaract">Rotaract</SelectItem>
+                    <SelectItem value="Rotary">Rotary</SelectItem>
+                  </SelectContent>
+                </Select>
+
+                <Select value={clubFilter} onValueChange={(v) => setClubFilter(v)}>
+                  <SelectTrigger className="h-10 sm:h-8 text-sm sm:text-xs">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Clubs</SelectItem>
+                    {clubsForType.map((name) => (
+                      <SelectItem key={name} value={name}>{name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
             </div>
 
