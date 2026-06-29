@@ -36,6 +36,7 @@ import { ProjectShowcase } from "@/pages/dashboard/showcase/ProjectShowcase"
 import { ProjectDetail } from "@/pages/dashboard/showcase/ProjectDetail"
 import { CreateShowcaseProject } from "@/pages/dashboard/showcase/CreateShowcaseProject"
 import { EditShowcaseProject } from "@/pages/dashboard/showcase/EditShowcaseProject"
+import { CalendarPage } from "@/pages/dashboard/CalendarPage"
 
 export default function App() {
   return (
@@ -99,6 +100,14 @@ export default function App() {
 
           {/* Events feed — available to all approved roles */}
           <Route
+            path="/dashboard/member/calendar"
+            element={
+              <ProtectedRoute allowedRoles={["member"]}>
+                <CalendarPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
             path="/dashboard/member/events"
             element={
               <ProtectedRoute allowedRoles={["member"]}>
@@ -111,6 +120,14 @@ export default function App() {
             element={
               <ProtectedRoute>
                 <CoordinatorQueue />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/dashboard/bod/calendar"
+            element={
+              <ProtectedRoute allowedRoles={["bod"]}>
+                <CalendarPage />
               </ProtectedRoute>
             }
           />
@@ -139,6 +156,14 @@ export default function App() {
             }
           />
           <Route
+            path="/dashboard/coordinator/calendar"
+            element={
+              <ProtectedRoute allowedRoles={["coordinator"]}>
+                <CalendarPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
             path="/dashboard/coordinator/events"
             element={
               <ProtectedRoute allowedRoles={["coordinator"]}>
@@ -147,10 +172,26 @@ export default function App() {
             }
           />
           <Route
+            path="/dashboard/advisor/calendar"
+            element={
+              <ProtectedRoute allowedRoles={["advisor"]}>
+                <CalendarPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
             path="/dashboard/advisor/events"
             element={
               <ProtectedRoute allowedRoles={["advisor"]}>
                 <EventFeed />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/dashboard/rotarian/calendar"
+            element={
+              <ProtectedRoute allowedRoles={["rotarian"]}>
+                <CalendarPage />
               </ProtectedRoute>
             }
           />

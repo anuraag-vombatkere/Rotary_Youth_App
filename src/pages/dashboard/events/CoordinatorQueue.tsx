@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react"
 import { Link, useNavigate, useParams } from "react-router-dom"
-import { ArrowLeft, Calendar, Check, Clock, UserCheck, UserX, X } from "lucide-react"
+import { ArrowLeft, Calendar, Check, Clock, Search, UserCheck, UserX, X } from "lucide-react"
 import { supabase } from "@/lib/supabase"
 import { DashboardLayout } from "@/layouts/DashboardLayout"
 import { useAuth } from "@/context/AuthContext"
@@ -96,6 +96,7 @@ export function CoordinatorQueue() {
   const [loading, setLoading] = useState(true)
   const [notFound, setNotFound] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
+  const [searchTerm, setSearchTerm] = useState("")
 
   // Per-row time edit state (coordinator only)
   const [timeEdits, setTimeEdits] = useState<Record<string, { checkin: string; checkout: string }>>({})
@@ -351,12 +352,23 @@ export function CoordinatorQueue() {
     )
   }
 
-  const pending = registrations.filter((r) => r.status === "pending")
-  const attendees = registrations.filter((r) =>
+  const filterRegistrations = (list: RegistrationRow[]) => {
+    const term = searchTerm.toLowerCase().trim()
+    if (!term) return list
+    return list.filter((reg) => {
+      const name = reg.profiles?.full_name?.toLowerCase() ?? ""
+      const email = reg.profiles?.email?.toLowerCase() ?? ""
+      const club = reg.profiles?.clubs?.club_name?.toLowerCase() ?? ""
+      return name.includes(term) || email.includes(term) || club.includes(term)
+    })
+  }
+
+  const pending = filterRegistrations(registrations.filter((r) => r.status === "pending"))
+  const attendees = filterRegistrations(registrations.filter((r) =>
     r.status === "approved" || r.status === "attended" || r.status === "absent"
-  )
-  const denied = registrations.filter((r) => r.status === "denied")
-  const cancellations = registrations.filter((r) => r.status === "cancellation_requested")
+  ))
+  const denied = filterRegistrations(registrations.filter((r) => r.status === "denied"))
+  const cancellations = filterRegistrations(registrations.filter((r) => r.status === "cancellation_requested"))
 
   // Full management view for coordinator and BOD of host club
   return (
@@ -387,8 +399,8 @@ export function CoordinatorQueue() {
           </div>
         )}
 
-        {/* Tabs */}
-        <div className="flex bg-[#17458f]/10 rounded-lg p-1 gap-1 w-fit">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex bg-[#17458f]/10 rounded-lg p-1 gap-1 w-fit">
           <button
             onClick={() => setTab("pending")}
             className={`px-4 py-1.5 text-sm font-medium rounded-md transition-colors ${
@@ -428,6 +440,17 @@ export function CoordinatorQueue() {
               </span>
             )}
           </button>
+          </div>
+
+          <div className="relative w-full sm:w-72">
+            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#898a8d]" />
+            <input
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Search attendee"
+              className="w-full h-10 pl-9 pr-3 text-sm border border-[#d0cfcd] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#17458f]/20 focus:border-[#17458f]"
+            />
+          </div>
         </div>
 
         {/* Pending tab */}

@@ -13,7 +13,9 @@ import type { Club, ClubType, Role } from "@/types"
 
 const signUpSchema = z
   .object({
-    full_name: z.string().min(2, "Name must be at least 2 characters").max(100),
+    first_name: z.string().trim().min(2, "First name must be at least 2 characters").max(100),
+    last_name: z.string().trim().min(2, "Last name must be at least 2 characters").max(100),
+    prefix: z.string().optional(),
     email: z.string().email("Invalid email address"),
     password: z.string().min(8, "Password must be at least 8 characters"),
     confirm_password: z.string(),
@@ -26,6 +28,7 @@ const signUpSchema = z
   })
 
 type SignUpValues = z.infer<typeof signUpSchema>
+type PendingSignUpValues = SignUpValues & { full_name: string }
 
 type RoleOption = { key: string; role: Role; label: string; clubType: ClubType | null }
 
@@ -95,7 +98,7 @@ export function SignUp() {
   const [clubsError, setClubsError] = useState<string | null>(null)
 
   const [step, setStep] = useState<Step>("form")
-  const [pendingValues, setPendingValues] = useState<SignUpValues | null>(null)
+  const [pendingValues, setPendingValues] = useState<PendingSignUpValues | null>(null)
 
   const [formError, setFormError] = useState<string | null>(null)
   const [formSubmitting, setFormSubmitting] = useState(false)
@@ -116,7 +119,7 @@ export function SignUp() {
     formState: { errors },
   } = useForm<SignUpValues>({
     resolver: zodResolver(signUpSchema),
-    defaultValues: { role: "member" },
+    defaultValues: { first_name: "", last_name: "", prefix: "", email: "", password: "", confirm_password: "", club_id: "", role: "member" },
   })
 
   useEffect(() => {
@@ -147,7 +150,12 @@ export function SignUp() {
     setSelectedOptionKey(key)
     setValue("role", opt.role, { shouldValidate: true })
     setValue("club_id", "", { shouldValidate: false })
+    setValue("prefix", "", { shouldValidate: false })
     setAdvisorClubType(null)
+  }
+
+  function buildDisplayName(values: SignUpValues) {
+    return [values.prefix, values.first_name, values.last_name].filter(Boolean).join(" ").trim()
   }
 
   function handleAdvisorTypeChange(type: "Interact" | "Rotaract") {
@@ -168,11 +176,12 @@ export function SignUp() {
   async function onFormSubmit(values: SignUpValues) {
     setFormSubmitting(true)
     setFormError(null)
-    const res = await edgeFetch("send-signup-otp", { email: values.email, name: values.full_name })
+    const fullName = buildDisplayName(values)
+    const res = await edgeFetch("send-signup-otp", { email: values.email, name: fullName })
     const data = await res.json()
     setFormSubmitting(false)
     if (!res.ok) { setFormError(data.error ?? "Failed to send verification code. Please try again."); return }
-    setPendingValues(values)
+    setPendingValues({ ...values, full_name: fullName })
     setOtp("")
     setOtpError(null)
     startResendCooldown()
@@ -384,10 +393,34 @@ export function SignUp() {
             )}
 
             <form onSubmit={handleSubmit(onFormSubmit)} className="space-y-4">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label htmlFor="first_name" className="text-[#54565a]">First name</Label>
+                  <Input id="first_name" placeholder="Jane" className="h-11" {...register("first_name")} />
+                  {errors.first_name && <p className="text-xs text-[#e02927]">{errors.first_name.message}</p>}
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="last_name" className="text-[#54565a]">Last name</Label>
+                  <Input id="last_name" placeholder="Tan" className="h-11" {...register("last_name")} />
+                  {errors.last_name && <p className="text-xs text-[#e02927]">{errors.last_name.message}</p>}
+                </div>
+              </div>
+
               <div className="space-y-1.5">
-                <Label htmlFor="full_name" className="text-[#54565a]">Full name</Label>
-                <Input id="full_name" placeholder="Jane Tan" className="h-11" {...register("full_name")} />
-                {errors.full_name && <p className="text-xs text-[#e02927]">{errors.full_name.message}</p>}
+                <Label htmlFor="prefix" className="text-[#54565a]">Title</Label>
+                <Select value={watch("prefix") || undefined} onValueChange={(value) => setValue("prefix", value, { shouldValidate: true })}>
+                  <SelectTrigger id="prefix" className="h-11">
+                    <SelectValue placeholder="Select a title" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Professor">Professor</SelectItem>
+                    <SelectItem value="Doctor">Doctor</SelectItem>
+                    <SelectItem value="Mr">Mr</SelectItem>
+                    <SelectItem value="Ms">Ms</SelectItem>
+                    <SelectItem value="Mrs">Mrs</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
 
               <div className="space-y-1.5">

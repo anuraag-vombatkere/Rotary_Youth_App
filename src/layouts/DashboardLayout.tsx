@@ -34,6 +34,7 @@ const ROLE_BADGE: Record<Role, string> = {
 const ROLE_NAV: Record<Role, NavItemDef[]> = {
   member: [
     { label: "Dashboard", icon: LayoutDashboard, path: "/dashboard/member" },
+    { label: "Calendar", icon: Calendar, path: "/dashboard/member/calendar" },
     { label: "Events", icon: Calendar, path: "/dashboard/member/events" },
     { label: "Project Showcase", icon: Sparkles, path: "/dashboard/member/showcase" },
     { label: "My Hours", icon: Clock, path: "/dashboard/member/hours" },
@@ -41,6 +42,7 @@ const ROLE_NAV: Record<Role, NavItemDef[]> = {
   ],
   bod: [
     { label: "Dashboard", icon: LayoutDashboard, path: "/dashboard/bod" },
+    { label: "Calendar", icon: Calendar, path: "/dashboard/bod/calendar" },
     { label: "Events", icon: Calendar, path: "/dashboard/bod/events" },
     { label: "Create Event", icon: Plus, path: "/dashboard/bod/create-event" },
     { label: "Project Showcase", icon: Sparkles, path: "/dashboard/bod/showcase" },
@@ -51,6 +53,7 @@ const ROLE_NAV: Record<Role, NavItemDef[]> = {
   ],
   coordinator: [
     { label: "Dashboard", icon: LayoutDashboard, path: "/dashboard/coordinator" },
+    { label: "Calendar", icon: Calendar, path: "/dashboard/coordinator/calendar" },
     { label: "My Events", icon: Calendar, path: "/dashboard/coordinator/events" },
     { label: "Project Showcase", icon: Sparkles, path: "/dashboard/coordinator/showcase" },
     { label: "Volunteer Queue", icon: ClipboardList, path: "/dashboard/coordinator/queue" },
@@ -59,6 +62,7 @@ const ROLE_NAV: Record<Role, NavItemDef[]> = {
   ],
   advisor: [
     { label: "Dashboard", icon: LayoutDashboard, path: "/dashboard/advisor" },
+    { label: "Calendar", icon: Calendar, path: "/dashboard/advisor/calendar" },
     { label: "All Events", icon: Calendar, path: "/dashboard/advisor/events" },
     { label: "Project Showcase", icon: Sparkles, path: "/dashboard/advisor/showcase" },
     { label: "Club Members", icon: UserCheck, path: "/dashboard/advisor/club-members" },
@@ -69,6 +73,7 @@ const ROLE_NAV: Record<Role, NavItemDef[]> = {
   ],
   rotarian: [
     { label: "Dashboard", icon: LayoutDashboard, path: "/dashboard/rotarian" },
+    { label: "Calendar", icon: Calendar, path: "/dashboard/rotarian/calendar" },
     { label: "All Events", icon: Calendar, path: "/dashboard/rotarian/events" },
     { label: "Project Showcase", icon: Sparkles, path: "/dashboard/rotarian/showcase" },
     { label: "Analytics", icon: BarChart2, path: "/dashboard/rotarian/analytics" },

@@ -67,6 +67,8 @@ function EventCard({
   onRegister,
   onCancel,
   onCancellationRequested,
+  hasFeedback,
+  onFeedbackSubmitted,
 }: {
   event: EventRow
   myRegistrationStatus: RegistrationStatus | null
@@ -77,6 +79,8 @@ function EventCard({
   onRegister: (eventId: string, registrationId: string) => void
   onCancel: (eventId: string) => void
   onCancellationRequested: (eventId: string) => void
+  hasFeedback: boolean
+  onFeedbackSubmitted: (eventId: string) => void
 }) {
   const { profile } = useAuth()
   const navigate = useNavigate()
@@ -89,8 +93,17 @@ function EventCard({
   const [cancelReason, setCancelReason] = useState("")
   const [isSubmittingCancel, setIsSubmittingCancel] = useState(false)
   const [cancelError, setCancelError] = useState<string | null>(null)
+  const [showFeedbackModal, setShowFeedbackModal] = useState(false)
+  const [feedbackLearnings, setFeedbackLearnings] = useState("")
+  const [feedbackMessage, setFeedbackMessage] = useState("")
+  const [isSubmittingFeedback, setIsSubmittingFeedback] = useState(false)
+  const [feedbackError, setFeedbackError] = useState<string | null>(null)
 
-  const isPast = new Date(event.event_date) < new Date()
+  const eventDate = new Date(event.event_date)
+  const isPast = eventDate < new Date()
+  const feedbackDeadline = new Date(eventDate.getTime() + 7 * 24 * 60 * 60 * 1000)
+  const feedbackWindowOpen = isPast && new Date() <= feedbackDeadline
+  const feedbackEligible = isPast && (myRegistrationStatus === "approved" || myRegistrationStatus === "attended") && feedbackWindowOpen
   const canManage = profile?.role === "bod" && profile?.club_id === event.host_club_id
   const isCoordinator = !!profile && profile.id === event.coordinator_id
 
@@ -153,6 +166,28 @@ function EventCard({
       setCancelReason("")
       onCancellationRequested(event.id)
     }
+  }
+
+  async function handleSubmitFeedback() {
+    if (!profile || (!feedbackLearnings.trim() && !feedbackMessage.trim())) return
+    setFeedbackError(null)
+    setIsSubmittingFeedback(true)
+    const { error } = await supabase.from("event_feedback").insert({
+      event_id: event.id,
+      volunteer_id: profile.id,
+      learnings: feedbackLearnings.trim(),
+      feedback: feedbackMessage.trim(),
+    })
+    setIsSubmittingFeedback(false)
+    if (error) {
+      console.error("Feedback submission failed:", error)
+      setFeedbackError(error.message)
+      return
+    }
+    setShowFeedbackModal(false)
+    setFeedbackLearnings("")
+    setFeedbackMessage("")
+    onFeedbackSubmitted(event.id)
   }
 
   return (
@@ -359,6 +394,16 @@ function EventCard({
                 <span className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-[#009739]/10 text-[#009739] border border-[#009739]/30">
                   Registered ✓
                 </span>
+                {feedbackEligible ? (
+                  <button
+                    onClick={() => setShowFeedbackModal(true)}
+                    className="text-[11px] font-medium text-[#0067c8] hover:underline underline-offset-2"
+                  >
+                    Share feedback
+                  </button>
+                ) : isPast && !hasFeedback ? (
+                  <span className="text-[11px] font-medium text-[#898a8d]">Feedback closed</span>
+                ) : null}
                 <button
                   onClick={() => setShowCancelModal(true)}
                   className="text-[11px] text-[#898a8d] hover:text-[#e02927] transition-colors underline underline-offset-2"
@@ -376,9 +421,25 @@ function EventCard({
                 </p>
               </div>
             ) : myRegistrationStatus === "attended" ? (
-              <span className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-[#0067c8]/10 text-[#17458f] border border-[#0067c8]/30">
-                Attended ✓
-              </span>
+              <div className="flex flex-col items-end gap-1.5">
+                <span className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-[#0067c8]/10 text-[#17458f] border border-[#0067c8]/30">
+                  Attended ✓
+                </span>
+                {isPast && (
+                  hasFeedback ? (
+                    <span className="text-[11px] font-medium text-[#009739]">Feedback submitted ✓</span>
+                  ) : feedbackEligible ? (
+                    <button
+                      onClick={() => setShowFeedbackModal(true)}
+                      className="text-[11px] font-medium text-[#0067c8] hover:underline underline-offset-2"
+                    >
+                      Share feedback
+                    </button>
+                  ) : (
+                    <span className="text-[11px] font-medium text-[#898a8d]">Feedback closed</span>
+                  )
+                )}
+              </div>
             ) : myRegistrationStatus === "absent" ? (
               <span className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-white text-[#898a8d] border border-[#d0cfcd]">
                 Absent
@@ -391,6 +452,61 @@ function EventCard({
           </div>
         ) : null}
       </div>
+
+      {/* Feedback modal */}
+      {showFeedbackModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          onClick={(e) => { if (e.target === e.currentTarget) { setShowFeedbackModal(false); setFeedbackLearnings(""); setFeedbackMessage(""); setFeedbackError(null) } }}
+        >
+          <div className="bg-white rounded-xl shadow-xl w-full max-w-lg p-6 space-y-4">
+            <div>
+              <h2 className="text-base font-bold text-[#17458f]">Event feedback</h2>
+              <p className="text-sm text-[#898a8d] mt-1">Share what you learned and your overall feedback for <span className="font-semibold text-[#54565a]">{event.title}</span>.</p>
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-[#898a8d]">What did you learn?</label>
+              <textarea
+                value={feedbackLearnings}
+                onChange={(e) => setFeedbackLearnings(e.target.value)}
+                placeholder="Share the key lessons or takeaways from the event…"
+                rows={4}
+                className="w-full px-3 py-2 text-sm border border-[#d0cfcd] rounded-lg resize-none focus:outline-none focus:ring-2 focus:ring-[#17458f]/20 focus:border-[#17458f] transition-colors"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-[#898a8d]">Feedback</label>
+              <textarea
+                value={feedbackMessage}
+                onChange={(e) => setFeedbackMessage(e.target.value)}
+                placeholder="Tell us what went well or what could be improved…"
+                rows={4}
+                className="w-full px-3 py-2 text-sm border border-[#d0cfcd] rounded-lg resize-none focus:outline-none focus:ring-2 focus:ring-[#17458f]/20 focus:border-[#17458f] transition-colors"
+              />
+            </div>
+            {feedbackError && (
+              <p className="text-xs text-[#e02927] bg-[#e02927]/10 border border-[#e02927]/30 rounded-lg px-3 py-2">
+                {feedbackError}
+              </p>
+            )}
+            <div className="flex gap-2 justify-end pt-1">
+              <button
+                onClick={() => { setShowFeedbackModal(false); setFeedbackLearnings(""); setFeedbackMessage(""); setFeedbackError(null) }}
+                className="text-sm px-4 py-2 rounded-lg border border-[#d0cfcd] text-[#898a8d] hover:bg-[#17458f]/5 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleSubmitFeedback}
+                disabled={isSubmittingFeedback || (!feedbackLearnings.trim() && !feedbackMessage.trim())}
+                className="text-sm font-semibold px-4 py-2 rounded-lg bg-[#17458f] text-white hover:bg-[#0067c8] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+              >
+                {isSubmittingFeedback ? "Submitting…" : "Submit feedback"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Cancellation request modal */}
       {showCancelModal && (
@@ -447,6 +563,7 @@ export function EventFeed() {
   const { profile } = useAuth()
   const [events, setEvents] = useState<EventRow[]>([])
   const [myRegistrations, setMyRegistrations] = useState<Map<string, { id: string; status: RegistrationStatus }>>(new Map())
+  const [feedbackSubmittedEventIds, setFeedbackSubmittedEventIds] = useState<Set<string>>(new Set())
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [filter, setFilter] = useState<FilterTab>("upcoming")
@@ -454,7 +571,7 @@ export function EventFeed() {
 
   useEffect(() => {
     async function load() {
-      const [eventsResult, regsResult] = await Promise.all([
+      const [eventsResult, regsResult, feedbackResult] = await Promise.all([
         supabase
           .from("events")
           .select("*, clubs!host_club_id(club_name, club_type), coordinator:profiles!coordinator_id(id, full_name, email)")
@@ -465,6 +582,9 @@ export function EventFeed() {
               .select("id, event_id, status")
               .eq("volunteer_id", profile.id)
           : Promise.resolve({ data: [] as { id: string; event_id: string; status: string }[], error: null }),
+        profile
+          ? supabase.from("event_feedback").select("event_id").eq("volunteer_id", profile.id)
+          : Promise.resolve({ data: [] as { event_id: string }[], error: null }),
       ])
 
       if (eventsResult.error) {
@@ -479,6 +599,12 @@ export function EventFeed() {
           map.set(r.event_id, { id: r.id, status: r.status as RegistrationStatus })
         }
         setMyRegistrations(map)
+      }
+
+      if (feedbackResult.error && feedbackResult.error.code !== "42P01") {
+        console.error("Feedback lookup failed:", feedbackResult.error)
+      } else if (feedbackResult.data) {
+        setFeedbackSubmittedEventIds(new Set(feedbackResult.data.map((item) => item.event_id)))
       }
 
       setLoading(false)
@@ -517,6 +643,10 @@ export function EventFeed() {
       if (existing) next.set(eventId, { ...existing, status: "cancellation_requested" })
       return next
     })
+  }
+
+  function handleFeedbackSubmitted(eventId: string) {
+    setFeedbackSubmittedEventIds((prev) => new Set(prev).add(eventId))
   }
 
   const now = new Date()
@@ -625,6 +755,8 @@ export function EventFeed() {
                 onRegister={handleRegister}
                 onCancel={handleCancel}
                 onCancellationRequested={handleCancellationRequested}
+                hasFeedback={feedbackSubmittedEventIds.has(event.id)}
+                onFeedbackSubmitted={handleFeedbackSubmitted}
               />
             ))}
           </div>
