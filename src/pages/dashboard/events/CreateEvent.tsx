@@ -12,6 +12,8 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { useAuth } from "@/context/AuthContext"
+import { CollaboratingClubsPicker } from "@/components/events/CollaboratingClubsPicker"
+import type { Club } from "@/types"
 
 const schema = z
   .object({
@@ -46,6 +48,8 @@ export function CreateEvent() {
   const { profile } = useAuth()
   const navigate = useNavigate()
   const [coordinators, setCoordinators] = useState<Coordinator[]>([])
+  const [clubs, setClubs] = useState<Club[]>([])
+  const [collabClubIds, setCollabClubIds] = useState<string[]>([])
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
 
@@ -69,46 +73,69 @@ export function CreateEvent() {
   const registrationOpen = watch("registration_open")
 
   useEffect(() => {
+    supabase
+      .from("clubs")
+      .select("id, club_name, club_type")
+      .order("club_name")
+      .then(({ data }) => setClubs((data ?? []) as Club[]))
+  }, [])
+
+  useEffect(() => {
     if (!profile?.club_id) return
     async function fetchMembers() {
       const result = await supabase
         .from("profiles")
         .select("id, full_name, role")
-        .eq("club_id", profile!.club_id)
+        .in("club_id", [profile!.club_id, ...collabClubIds])
         .in("role", ["member", "bod"])
         .eq("approved", true)
         .order("full_name")
       setCoordinators((result.data ?? []) as Coordinator[])
     }
     fetchMembers()
-  }, [profile?.club_id])
+  }, [profile?.club_id, collabClubIds])
 
   async function onSubmit(values: FormValues) {
     if (!profile) return
     setIsSubmitting(true)
     setSubmitError(null)
 
-    const { error } = await supabase.from("events").insert({
-      title: values.title,
-      description: values.description,
-      event_date: new Date(values.event_date).toISOString(),
-      host_club_id: profile.club_id,
-      coordinator_id: values.coordinator_id || null,
-      is_public: values.is_public,
-      hours_allocated: values.hours_allocated,
-      registration_open: values.registration_open,
-      registration_deadline: values.registration_deadline
-        ? new Date(values.registration_deadline).toISOString()
-        : null,
-    })
+    const { data: created, error } = await supabase
+      .from("events")
+      .insert({
+        title: values.title,
+        description: values.description,
+        event_date: new Date(values.event_date).toISOString(),
+        host_club_id: profile.club_id,
+        coordinator_id: values.coordinator_id || null,
+        is_public: values.is_public,
+        hours_allocated: values.hours_allocated,
+        registration_open: values.registration_open,
+        registration_deadline: values.registration_deadline
+          ? new Date(values.registration_deadline).toISOString()
+          : null,
+      })
+      .select("id")
+      .single()
 
-    setIsSubmitting(false)
-
-    if (error) {
-      setSubmitError(error.message)
+    if (error || !created) {
+      setIsSubmitting(false)
+      setSubmitError(error?.message ?? "Failed to create event")
       return
     }
 
+    if (collabClubIds.length > 0) {
+      const { error: collabError } = await supabase
+        .from("event_collaborating_clubs")
+        .insert(collabClubIds.map((club_id) => ({ event_id: created.id, club_id })))
+      if (collabError) {
+        setIsSubmitting(false)
+        setSubmitError(collabError.message)
+        return
+      }
+    }
+
+    setIsSubmitting(false)
     navigate("/dashboard/bod/events")
   }
 
@@ -224,6 +251,14 @@ export function CreateEvent() {
               <p className="text-xs text-[#898a8d]">No approved members or BOD found in your club yet.</p>
             )}
           </div>
+
+          {/* Collaborating clubs */}
+          <CollaboratingClubsPicker
+            clubs={clubs}
+            hostClubId={profile?.club_id}
+            selected={collabClubIds}
+            onChange={setCollabClubIds}
+          />
 
           {/* Visibility */}
           <div className="space-y-2">

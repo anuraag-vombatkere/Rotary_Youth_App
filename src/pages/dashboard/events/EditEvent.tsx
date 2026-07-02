@@ -12,6 +12,8 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { useAuth } from "@/context/AuthContext"
+import { CollaboratingClubsPicker } from "@/components/events/CollaboratingClubsPicker"
+import type { Club } from "@/types"
 
 const schema = z
   .object({
@@ -58,6 +60,9 @@ export function EditEvent() {
   const [isBod, setIsBod] = useState(false)
   const [hostClubId, setHostClubId] = useState<string | null>(null)
   const [coordinators, setCoordinators] = useState<Coordinator[]>([])
+  const [clubs, setClubs] = useState<Club[]>([])
+  const [collabClubIds, setCollabClubIds] = useState<string[]>([])
+  const [originalCollabClubIds, setOriginalCollabClubIds] = useState<string[]>([])
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -84,6 +89,14 @@ export function EditEvent() {
     : profile?.role === "coordinator"
     ? "/dashboard/coordinator/events"
     : "/dashboard/member/events"
+
+  useEffect(() => {
+    supabase
+      .from("clubs")
+      .select("id, club_name, club_type")
+      .order("club_name")
+      .then(({ data }) => setClubs((data ?? []) as Club[]))
+  }, [])
 
   useEffect(() => {
     if (!eventId || !profile) return
@@ -119,11 +132,19 @@ export function EditEvent() {
       setIsBod(bodAccess)
       setHostClubId(event.host_club_id)
 
-      // Load coordinators from the event's host club (not current user's club)
+      const { data: collabRows } = await supabase
+        .from("event_collaborating_clubs")
+        .select("club_id")
+        .eq("event_id", eventId)
+      const collabIds = (collabRows ?? []).map((r: { club_id: string }) => r.club_id)
+      setCollabClubIds(collabIds)
+      setOriginalCollabClubIds(collabIds)
+
+      // Load coordinators from the event's host club plus any collaborating clubs
       const { data: coords } = await supabase
         .from("profiles")
         .select("id, full_name, role")
-        .eq("club_id", event.host_club_id)
+        .in("club_id", [event.host_club_id, ...collabIds])
         .in("role", ["member", "bod"])
         .eq("approved", true)
         .order("full_name")
@@ -174,13 +195,42 @@ export function EditEvent() {
       : supabase.from("events").update(updatePayload).eq("id", eventId).eq("coordinator_id", profile.id)
 
     const { error } = await query
-    setIsSubmitting(false)
 
     if (error) {
+      setIsSubmitting(false)
       setSubmitError(error.message)
       return
     }
 
+    if (isBod) {
+      const added = collabClubIds.filter((id) => !originalCollabClubIds.includes(id))
+      const removed = originalCollabClubIds.filter((id) => !collabClubIds.includes(id))
+
+      if (added.length > 0) {
+        const { error: addError } = await supabase
+          .from("event_collaborating_clubs")
+          .insert(added.map((club_id) => ({ event_id: eventId, club_id })))
+        if (addError) {
+          setIsSubmitting(false)
+          setSubmitError(addError.message)
+          return
+        }
+      }
+      if (removed.length > 0) {
+        const { error: removeError } = await supabase
+          .from("event_collaborating_clubs")
+          .delete()
+          .eq("event_id", eventId)
+          .in("club_id", removed)
+        if (removeError) {
+          setIsSubmitting(false)
+          setSubmitError(removeError.message)
+          return
+        }
+      }
+    }
+
+    setIsSubmitting(false)
     navigate(backPath)
   }
 
@@ -337,6 +387,16 @@ export function EditEvent() {
                 </SelectContent>
               </Select>
             </div>
+          )}
+
+          {/* Collaborating clubs — only BOD can edit */}
+          {isBod && (
+            <CollaboratingClubsPicker
+              clubs={clubs}
+              hostClubId={hostClubId ?? undefined}
+              selected={collabClubIds}
+              onChange={setCollabClubIds}
+            />
           )}
 
           {/* Visibility */}

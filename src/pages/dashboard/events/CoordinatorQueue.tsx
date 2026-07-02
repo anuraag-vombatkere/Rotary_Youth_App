@@ -39,7 +39,23 @@ type EventInfo = {
   coordinator_id: string | null
 }
 
-type Tab = "pending" | "attendees" | "cancellations"
+type BodMember = {
+  id: string
+  full_name: string
+  email: string
+  clubs: { club_name: string; club_type: string } | null
+  isBod: boolean
+  isCoordinator: boolean
+  registration: {
+    id: string
+    status: RegistrationStatus
+    checkin_time: string | null
+    checkout_time: string | null
+    hours_clocked: number | null
+  } | null
+}
+
+type Tab = "pending" | "attendees" | "cancellations" | "bod"
 
 const STATUS_ORDER: Record<RegistrationStatus, number> = {
   pending: 0, approved: 1, attended: 2, absent: 3, denied: 4, cancellation_requested: 5,
@@ -105,13 +121,22 @@ export function CoordinatorQueue() {
   const [markingAbsent, setMarkingAbsent] = useState<Record<string, boolean>>({})
   const [markedPresent, setMarkedPresent] = useState<Record<string, boolean>>({})
 
+  // Team Hours tab (BOD + assigned coordinator) — keyed by profile id (not registration id,
+  // since a registration row may not exist yet until the first present/absent action is taken)
+  const [bodMembers, setBodMembers] = useState<BodMember[]>([])
+  const [bodTimeEdits, setBodTimeEdits] = useState<Record<string, { checkin: string; checkout: string }>>({})
+  const [bodSavingHours, setBodSavingHours] = useState<Record<string, boolean>>({})
+  const [bodTimeErrors, setBodTimeErrors] = useState<Record<string, string>>({})
+  const [bodMarkingAbsent, setBodMarkingAbsent] = useState<Record<string, boolean>>({})
+  const [bodMarkedPresent, setBodMarkedPresent] = useState<Record<string, boolean>>({})
+
   const eventsPath = `/dashboard/${profile?.role ?? "member"}/events`
 
   useEffect(() => {
     if (!eventId || !profile) return
 
     async function load() {
-      const [eventResult, regsResult] = await Promise.all([
+      const [eventResult, regsResult, collabResult] = await Promise.all([
         supabase
           .from("events")
           .select("id, title, event_date, hours_allocated, host_club_id, coordinator_id")
@@ -122,6 +147,10 @@ export function CoordinatorQueue() {
           .select("id, status, checkin_time, checkout_time, hours_clocked, cancellation_reason, profiles!volunteer_id(id, full_name, email, role, clubs!club_id(club_name, club_type))")
           .eq("event_id", eventId)
           .order("created_at"),
+        supabase
+          .from("event_collaborating_clubs")
+          .select("club_id")
+          .eq("event_id", eventId),
       ])
 
       if (eventResult.error || !eventResult.data) {
@@ -136,8 +165,10 @@ export function CoordinatorQueue() {
       }
 
       const ev = eventResult.data as EventInfo
+      // Host club + any collaborating clubs — BOD of any of these can manage attendees, same as the host club
+      const clubIds = [ev.host_club_id, ...(collabResult.data ?? []).map((r: { club_id: string }) => r.club_id)]
       const isCoordinator = ev.coordinator_id === profile.id
-      const isBod = profile.role === "bod" && profile.club_id === ev.host_club_id
+      const isBod = profile.role === "bod" && clubIds.includes(profile.club_id)
 
       if (!isCoordinator && !isBod) {
         navigate(eventsPath, { replace: true })
@@ -157,6 +188,81 @@ export function CoordinatorQueue() {
         }
       }
       setTimeEdits(edits)
+
+      // Team Hours — BOD of the host club + any collaborating clubs, plus the assigned
+      // coordinator (who may not be BOD), all auto-listed with no registration required.
+      type ProfileRow = { id: string; full_name: string; email: string; clubs: { club_name: string; club_type: string } | null }
+
+      const { data: bodProfiles } = await supabase
+        .from("profiles")
+        .select("id, full_name, email, clubs!club_id(club_name, club_type)")
+        .eq("role", "bod")
+        .eq("approved", true)
+        .in("club_id", clubIds)
+        .order("full_name")
+
+      const bodIdSet = new Set((bodProfiles ?? []).map((p: { id: string }) => p.id))
+      const profileMap = new Map<string, ProfileRow>()
+      for (const p of (bodProfiles ?? []) as ProfileRow[]) profileMap.set(p.id, p)
+
+      if (ev.coordinator_id && !profileMap.has(ev.coordinator_id)) {
+        const { data: coordProfile } = await supabase
+          .from("profiles")
+          .select("id, full_name, email, clubs!club_id(club_name, club_type)")
+          .eq("id", ev.coordinator_id)
+          .single()
+        if (coordProfile) profileMap.set(coordProfile.id, coordProfile as ProfileRow)
+      }
+
+      const teamIds = Array.from(profileMap.keys())
+      const teamRegsResult = teamIds.length > 0
+        ? await supabase
+            .from("registrations")
+            .select("id, volunteer_id, status, checkin_time, checkout_time, hours_clocked")
+            .eq("event_id", eventId)
+            .in("volunteer_id", teamIds)
+        : { data: [] }
+
+      type TeamRegRow = { id: string; volunteer_id: string; status: RegistrationStatus; checkin_time: string | null; checkout_time: string | null; hours_clocked: number | null }
+      const teamRegsByVolunteer = new Map<string, TeamRegRow>()
+      for (const r of (teamRegsResult.data ?? []) as TeamRegRow[]) {
+        teamRegsByVolunteer.set(r.volunteer_id, r)
+      }
+
+      const members: BodMember[] = teamIds
+        .map((id) => {
+          const p = profileMap.get(id)!
+          const reg = teamRegsByVolunteer.get(id)
+          return {
+            id: p.id,
+            full_name: p.full_name,
+            email: p.email,
+            clubs: p.clubs,
+            isBod: bodIdSet.has(id),
+            isCoordinator: ev.coordinator_id === id,
+            registration: reg
+              ? {
+                  id: reg.id,
+                  status: reg.status,
+                  checkin_time: reg.checkin_time,
+                  checkout_time: reg.checkout_time,
+                  hours_clocked: reg.hours_clocked,
+                }
+              : null,
+          }
+        })
+        .sort((a, b) => a.full_name.localeCompare(b.full_name))
+      setBodMembers(members)
+
+      const bodEdits: Record<string, { checkin: string; checkout: string }> = {}
+      for (const m of members) {
+        bodEdits[m.id] = {
+          checkin: m.registration?.checkin_time ? toDatetimeLocal(m.registration.checkin_time) : "",
+          checkout: m.registration?.checkout_time ? toDatetimeLocal(m.registration.checkout_time) : "",
+        }
+      }
+      setBodTimeEdits(bodEdits)
+
       setLoading(false)
     }
 
@@ -326,6 +432,111 @@ export function CoordinatorQueue() {
     )
   }
 
+  // BOD Hours — a BOD member has no registration row until the first action, so every write
+  // upserts on the (event_id, volunteer_id) unique constraint instead of insert-then-update.
+  async function handleMarkAbsentBod(bodId: string) {
+    if (!event) return
+    setActionError(null)
+    setBodMarkingAbsent((prev) => ({ ...prev, [bodId]: true }))
+    const { data, error } = await supabase
+      .from("registrations")
+      .upsert(
+        { event_id: event.id, volunteer_id: bodId, status: "absent", hours_clocked: 0, checkin_time: null, checkout_time: null },
+        { onConflict: "event_id,volunteer_id" }
+      )
+      .select("id, status, checkin_time, checkout_time, hours_clocked")
+      .single()
+    setBodMarkingAbsent((prev) => ({ ...prev, [bodId]: false }))
+    if (error || !data) { setActionError(error?.message ?? "Failed to mark absent"); return }
+    setBodMembers((prev) =>
+      prev.map((m) => m.id === bodId ? { ...m, registration: data as BodMember["registration"] } : m)
+    )
+    setBodMarkedPresent((prev) => { const n = { ...prev }; delete n[bodId]; return n })
+  }
+
+  async function handleUndoAbsentBod(bodId: string) {
+    if (!event) return
+    const { data, error } = await supabase
+      .from("registrations")
+      .upsert(
+        { event_id: event.id, volunteer_id: bodId, status: "approved", hours_clocked: null, checkin_time: null, checkout_time: null },
+        { onConflict: "event_id,volunteer_id" }
+      )
+      .select("id, status, checkin_time, checkout_time, hours_clocked")
+      .single()
+    if (error || !data) { setActionError(error?.message ?? "Failed to undo"); return }
+    setBodMembers((prev) =>
+      prev.map((m) => m.id === bodId ? { ...m, registration: data as BodMember["registration"] } : m)
+    )
+  }
+
+  async function handleLogHoursBod(bodId: string) {
+    const edit = bodTimeEdits[bodId]
+    if (!edit?.checkin || !edit?.checkout || !event) return
+
+    const checkinMs = new Date(edit.checkin).getTime()
+    const checkoutMs = new Date(edit.checkout).getTime()
+    const eventStartMs = new Date(event.event_date).getTime()
+    const eventEndMs = eventStartMs + event.hours_allocated * 60 * 60 * 1000
+
+    if (checkinMs < eventStartMs) {
+      setBodTimeErrors((prev) => ({
+        ...prev,
+        [bodId]: `Check-in cannot be before the event starts (${formatTime(event.event_date)}).`,
+      }))
+      return
+    }
+
+    if (checkoutMs <= checkinMs) {
+      setBodTimeErrors((prev) => ({ ...prev, [bodId]: "Check-out must be after check-in." }))
+      return
+    }
+
+    if (checkoutMs > eventEndMs) {
+      setBodTimeErrors((prev) => ({
+        ...prev,
+        [bodId]: `Check-out cannot be after the event ends (${formatTime(new Date(eventEndMs).toISOString())}).`,
+      }))
+      return
+    }
+
+    const hours = Math.round(((checkoutMs - checkinMs) / (1000 * 60 * 60)) * 10) / 10
+
+    if (hours > event.hours_allocated) {
+      setBodTimeErrors((prev) => ({
+        ...prev,
+        [bodId]: `Logged hours (${hours} hrs) cannot exceed the allocated ${event.hours_allocated} hrs.`,
+      }))
+      return
+    }
+
+    setBodTimeErrors((prev) => ({ ...prev, [bodId]: "" }))
+    setBodSavingHours((prev) => ({ ...prev, [bodId]: true }))
+
+    const { data, error } = await supabase
+      .from("registrations")
+      .upsert(
+        {
+          event_id: event.id,
+          volunteer_id: bodId,
+          checkin_time: new Date(edit.checkin).toISOString(),
+          checkout_time: new Date(edit.checkout).toISOString(),
+          hours_clocked: hours,
+          status: "attended",
+        },
+        { onConflict: "event_id,volunteer_id" }
+      )
+      .select("id, status, checkin_time, checkout_time, hours_clocked")
+      .single()
+
+    setBodSavingHours((prev) => ({ ...prev, [bodId]: false }))
+    if (error || !data) { setActionError(error?.message ?? "Failed to log hours"); return }
+
+    setBodMembers((prev) =>
+      prev.map((m) => m.id === bodId ? { ...m, registration: data as BodMember["registration"] } : m)
+    )
+  }
+
   if (loading) {
     return (
       <DashboardLayout>
@@ -369,6 +580,17 @@ export function CoordinatorQueue() {
   ))
   const denied = filterRegistrations(registrations.filter((r) => r.status === "denied"))
   const cancellations = filterRegistrations(registrations.filter((r) => r.status === "cancellation_requested"))
+
+  const bodFiltered = (() => {
+    const term = searchTerm.toLowerCase().trim()
+    if (!term) return bodMembers
+    return bodMembers.filter((m) => {
+      const name = m.full_name.toLowerCase()
+      const email = m.email.toLowerCase()
+      const club = m.clubs?.club_name?.toLowerCase() ?? ""
+      return name.includes(term) || email.includes(term) || club.includes(term)
+    })
+  })()
 
   // Full management view for coordinator and BOD of host club
   return (
@@ -437,6 +659,19 @@ export function CoordinatorQueue() {
             {cancellations.length > 0 && (
               <span className="ml-1.5 bg-[#e02927]/15 text-[#e02927] text-[10px] font-bold px-1.5 py-0.5 rounded-full">
                 {cancellations.length}
+              </span>
+            )}
+          </button>
+          <button
+            onClick={() => setTab("bod")}
+            className={`px-4 py-1.5 text-sm font-medium rounded-md transition-colors ${
+              tab === "bod" ? "bg-white text-[#17458f] shadow-sm" : "text-[#898a8d] hover:text-[#54565a]"
+            }`}
+          >
+            Team Hours
+            {bodMembers.length > 0 && (
+              <span className="ml-1.5 bg-[#901f93]/15 text-[#901f93] text-[10px] font-bold px-1.5 py-0.5 rounded-full">
+                {bodMembers.length}
               </span>
             )}
           </button>
@@ -825,6 +1060,216 @@ export function CoordinatorQueue() {
                             )}
                             <button
                               onClick={() => handleLogHours(reg.id)}
+                              disabled={!canLog || isSaving}
+                              className="text-xs font-semibold px-4 py-1.5 rounded-lg bg-[#17458f] text-white hover:bg-[#0067c8] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                            >
+                              {isSaving ? "Saving…" : isAttended ? "Update hours" : "Log hours"}
+                            </button>
+                          </div>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                )
+              })
+            })()}
+          </div>
+        )}
+
+        {/* Team Hours tab — BOD of the hosting club(s) + the assigned coordinator */}
+        {tab === "bod" && (
+          <div className="space-y-3">
+            {bodFiltered.length === 0 ? (
+              <div className="text-center py-12 bg-white rounded-xl border border-[#d6d1ca]">
+                <p className="text-[#898a8d] text-sm">No BOD or coordinator found for the hosting club(s)</p>
+              </div>
+            ) : (() => {
+              const eventStartLocal = toDatetimeLocal(event.event_date)
+              const eventEndLocal = toDatetimeLocal(
+                new Date(new Date(event.event_date).getTime() + event.hours_allocated * 3600 * 1000).toISOString()
+              )
+              const today = new Date()
+              const eventDate = new Date(event.event_date)
+              const isEventDay =
+                today.getFullYear() === eventDate.getFullYear() &&
+                today.getMonth() === eventDate.getMonth() &&
+                today.getDate() === eventDate.getDate()
+              return bodFiltered.map((m) => {
+                const reg = m.registration
+                const isAbsent = reg?.status === "absent"
+                const isAttended = reg?.status === "attended"
+                const isPresent = isAttended || bodMarkedPresent[m.id]
+
+                const edit = bodTimeEdits[m.id] ?? { checkin: "", checkout: "" }
+                const isSaving = bodSavingHours[m.id] ?? false
+                const isMarkingAbsent = bodMarkingAbsent[m.id] ?? false
+                const timeError = bodTimeErrors[m.id] ?? ""
+                const canLog = !!edit.checkin && !!edit.checkout
+
+                let previewHours: number | null = null
+                if (canLog) {
+                  const diff = new Date(edit.checkout).getTime() - new Date(edit.checkin).getTime()
+                  if (diff > 0) previewHours = Math.round((diff / (1000 * 60 * 60)) * 10) / 10
+                }
+
+                return (
+                  <div
+                    key={m.id}
+                    className={`bg-white rounded-xl border shadow-sm p-5 space-y-3 transition-opacity ${
+                      isAbsent ? "border-[#d6d1ca] opacity-60" : "border-[#d6d1ca]"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold text-[#54565a]">{m.full_name}</p>
+                        <p className="text-xs text-[#898a8d]">{m.email}</p>
+                        <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
+                          {m.clubs?.club_name && (
+                            <span className="text-xs text-[#17458f]">{m.clubs.club_name}</span>
+                          )}
+                          {m.isBod && (
+                            <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[#901f93]/10 text-[#901f93]">BOD</span>
+                          )}
+                          {m.isCoordinator && (
+                            <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[#f7a81b]/15 text-[#17458f]">Coordinator</span>
+                          )}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2 flex-wrap justify-end flex-shrink-0">
+                        {isAttended && reg?.hours_clocked != null && (
+                          <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-[#f7a81b]/15 text-[#17458f]">
+                            {reg.hours_clocked} hrs
+                          </span>
+                        )}
+                        {isAbsent && (
+                          <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-white text-[#898a8d] border border-[#d0cfcd]">
+                            0 hrs
+                          </span>
+                        )}
+                        <span
+                          className={`text-xs font-semibold px-2.5 py-1 rounded-full ${
+                            isAttended
+                              ? "bg-[#0067c8]/10 text-[#17458f] border border-[#0067c8]/30"
+                              : isAbsent
+                              ? "bg-[#e02927]/10 text-[#e02927] border border-[#e02927]/30"
+                              : isPresent
+                              ? "bg-[#009739]/10 text-[#009739] border border-[#009739]/30"
+                              : "bg-[#f7a81b]/10 text-[#f7a81b] border border-[#f7a81b]/30"
+                          }`}
+                        >
+                          {isAttended
+                            ? "Attended ✓"
+                            : isAbsent
+                            ? "Absent"
+                            : isPresent
+                            ? "Present"
+                            : "Awaiting attendance"}
+                        </span>
+                      </div>
+                    </div>
+
+                    {isAbsent && (
+                      <p className="text-xs text-[#898a8d]">
+                        Marked absent — no volunteer hours recorded.{" "}
+                        <button onClick={() => handleUndoAbsentBod(m.id)} className="text-[#0067c8] hover:underline">
+                          Undo
+                        </button>
+                      </p>
+                    )}
+
+                    {!reg && !bodMarkedPresent[m.id] && (
+                      isEventDay ? (
+                        <div className="flex items-center gap-3 pt-1">
+                          <p className="text-xs text-[#898a8d] mr-auto">Mark attendance:</p>
+                          <button
+                            onClick={() => setBodMarkedPresent((prev) => ({ ...prev, [m.id]: true }))}
+                            className="inline-flex items-center gap-1.5 text-xs font-semibold px-4 py-2 rounded-lg bg-[#009739] text-white hover:bg-[#009739] transition-colors"
+                          >
+                            <UserCheck size={13} />
+                            Present
+                          </button>
+                          <button
+                            onClick={() => handleMarkAbsentBod(m.id)}
+                            disabled={isMarkingAbsent}
+                            className="inline-flex items-center gap-1.5 text-xs font-semibold px-4 py-2 rounded-lg border border-[#e02927]/30 text-[#e02927] hover:bg-[#e02927] hover:text-white disabled:opacity-50 transition-colors"
+                          >
+                            <UserX size={13} />
+                            {isMarkingAbsent ? "Saving…" : "Absent"}
+                          </button>
+                        </div>
+                      ) : (
+                        <p className="text-xs text-[#898a8d] pt-1">
+                          Attendance can only be marked on the day of the event ({formatDate(event.event_date)}).
+                        </p>
+                      )
+                    )}
+
+                    {isPresent && (
+                      <>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                          <div className="space-y-1">
+                            <label className="text-xs text-[#898a8d] font-medium flex items-center gap-1">
+                              <Clock size={11} />
+                              Check-in time
+                            </label>
+                            <input
+                              type="datetime-local"
+                              value={edit.checkin}
+                              min={eventStartLocal}
+                              max={eventEndLocal}
+                              onChange={(e) =>
+                                setBodTimeEdits((prev) => ({
+                                  ...prev,
+                                  [m.id]: { ...prev[m.id], checkin: e.target.value },
+                                }))
+                              }
+                              className="w-full px-3 py-1.5 text-sm border border-[#d0cfcd] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#17458f]/20 focus:border-[#17458f] transition-colors"
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <label className="text-xs text-[#898a8d] font-medium flex items-center gap-1">
+                              <Clock size={11} />
+                              Check-out time
+                            </label>
+                            <input
+                              type="datetime-local"
+                              value={edit.checkout}
+                              min={edit.checkin || eventStartLocal}
+                              max={eventEndLocal}
+                              onChange={(e) =>
+                                setBodTimeEdits((prev) => ({
+                                  ...prev,
+                                  [m.id]: { ...prev[m.id], checkout: e.target.value },
+                                }))
+                              }
+                              className="w-full px-3 py-1.5 text-sm border border-[#d0cfcd] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#17458f]/20 focus:border-[#17458f] transition-colors"
+                            />
+                          </div>
+                        </div>
+
+                        {timeError && <p className="text-xs text-[#e02927]">{timeError}</p>}
+
+                        <div className="flex items-center justify-between">
+                          {previewHours != null && !timeError ? (
+                            <p className="text-xs text-[#898a8d]">
+                              Calculated:{" "}
+                              <span className="font-semibold text-[#17458f]">{previewHours} hrs</span>
+                            </p>
+                          ) : (
+                            <span />
+                          )}
+                          <div className="flex items-center gap-2">
+                            {!isAttended && (
+                              <button
+                                onClick={() => handleMarkAbsentBod(m.id)}
+                                disabled={isMarkingAbsent}
+                                className="text-xs text-[#e02927] hover:text-[#e02927] hover:underline disabled:opacity-50"
+                              >
+                                Mark absent instead
+                              </button>
+                            )}
+                            <button
+                              onClick={() => handleLogHoursBod(m.id)}
                               disabled={!canLog || isSaving}
                               className="text-xs font-semibold px-4 py-1.5 rounded-lg bg-[#17458f] text-white hover:bg-[#0067c8] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                             >

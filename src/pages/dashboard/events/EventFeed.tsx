@@ -21,6 +21,7 @@ type EventRow = {
   registration_deadline: string | null
   created_at: string
   clubs: { club_name: string; club_type: string } | null
+  event_collaborating_clubs: { club_id: string; clubs: { club_name: string; club_type: string } | null }[]
 }
 
 type FilterTab = "upcoming" | "past" | "all"
@@ -106,6 +107,10 @@ function EventCard({
   const feedbackEligible = isPast && (myRegistrationStatus === "approved" || myRegistrationStatus === "attended") && feedbackWindowOpen
   const canManage = profile?.role === "bod" && profile?.club_id === event.host_club_id
   const isCoordinator = !!profile && profile.id === event.coordinator_id
+  const isCollabBod =
+    !canManage &&
+    profile?.role === "bod" &&
+    event.event_collaborating_clubs?.some((c) => c.club_id === profile?.club_id)
 
   async function handleDelete() {
     setIsDeleting(true)
@@ -207,6 +212,14 @@ function EventCard({
         >
           {event.clubs?.club_name ?? "Unknown Club"}
         </span>
+        {event.event_collaborating_clubs?.filter((c) => c.clubs).map((c, i) => (
+          <span
+            key={i}
+            className="text-xs font-medium px-2.5 py-0.5 rounded-full bg-[#f7a81b]/15 text-[#17458f]"
+          >
+            + {c.clubs!.club_name}
+          </span>
+        ))}
         <span
           className={`text-xs font-medium px-2.5 py-0.5 rounded-full ${
             event.is_public ? "bg-[#009739]/15 text-[#009739]" : "bg-white text-[#898a8d]"
@@ -360,6 +373,17 @@ function EventCard({
                 Edit
               </button>
             </div>
+          </div>
+        ) : isCollabBod ? (
+          /* Collaborating club's BOD — manage attendees only; event edit/registration toggle stays with the host club */
+          <div className="flex items-center justify-end">
+            <button
+              onClick={() => navigate(`/dashboard/coordinator-queue/${event.id}`)}
+              className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-2 sm:py-1.5 rounded-lg bg-[#f7a81b] text-[#17458f] hover:bg-[#f7a81b]/90 transition-colors"
+            >
+              <ClipboardList size={12} />
+              Manage Attendees
+            </button>
           </div>
         ) : (profile?.role === "member" || profile?.role === "bod") ? (
           /* Member / BOD registration row */
@@ -574,7 +598,7 @@ export function EventFeed() {
       const [eventsResult, regsResult, feedbackResult] = await Promise.all([
         supabase
           .from("events")
-          .select("*, clubs!host_club_id(club_name, club_type), coordinator:profiles!coordinator_id(id, full_name, email)")
+          .select("*, clubs!host_club_id(club_name, club_type), coordinator:profiles!coordinator_id(id, full_name, email), event_collaborating_clubs(club_id, clubs!club_id(club_name, club_type))")
           .order("event_date", { ascending: true }),
         profile
           ? supabase

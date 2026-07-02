@@ -10,13 +10,19 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import type { Club, ClubType, Role } from "@/types"
+import { isSchoolEmail } from "@/lib/emailValidation"
 
 const signUpSchema = z
   .object({
     first_name: z.string().trim().min(2, "First name must be at least 2 characters").max(100),
     last_name: z.string().trim().min(2, "Last name must be at least 2 characters").max(100),
     prefix: z.string().optional(),
-    email: z.string().email("Invalid email address"),
+    email: z
+      .string()
+      .email("Invalid email address")
+      .refine((v) => !isSchoolEmail(v), {
+        message: "School/MOE email addresses aren't allowed — please use a personal email address.",
+      }),
     password: z.string().min(8, "Password must be at least 8 characters"),
     confirm_password: z.string(),
     club_id: z.string().min(1, "Please select your club"),
