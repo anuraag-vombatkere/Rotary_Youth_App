@@ -16,6 +16,7 @@ export interface Profile {
   role: Role
   approved: boolean
   club_type?: ClubType | null
+  is_youth_services_director?: boolean
 }
 
 export interface Event {

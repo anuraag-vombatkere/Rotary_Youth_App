@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react"
-import { Users, Calendar, Shield, Clock, BarChart2, Search, ClipboardList, ArrowRight } from "lucide-react"
+import { Users, Calendar, Shield, Clock, BarChart2, Search, ClipboardList, ArrowRight, Star } from "lucide-react"
 import { Link } from "react-router-dom"
 import { DashboardLayout, StatCard } from "@/layouts/DashboardLayout"
 import { useAuth } from "@/context/AuthContext"
@@ -95,6 +95,7 @@ export function RotarianDashboard() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {[
             { label: "Pending Approvals", description: "Approve or deny advisor and rotarian accounts", to: "/dashboard/rotarian/advisor-approvals", icon: Shield },
+            { label: "My Rotary Club", description: "Assign your club's Youth Services Director", to: "/dashboard/rotarian/club-members", icon: Star },
             { label: "Global Analytics", description: "Platform-wide stats, hours, and club breakdown", to: "/dashboard/rotarian/analytics", icon: BarChart2 },
             { label: "Member Search", description: "Look up any member's full participation history", to: "/dashboard/rotarian/search", icon: Search },
             { label: "Audit Log", description: "View all users across every club and role", to: "/dashboard/rotarian/audit", icon: ClipboardList },

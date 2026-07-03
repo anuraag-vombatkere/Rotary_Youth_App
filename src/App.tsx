@@ -17,6 +17,7 @@ import { CreateEvent } from "@/pages/dashboard/events/CreateEvent"
 import { EditEvent } from "@/pages/dashboard/events/EditEvent"
 import { CoordinatorQueue } from "@/pages/dashboard/events/CoordinatorQueue"
 import { PendingApprovals } from "@/pages/dashboard/rotarian/PendingApprovals"
+import { RotarianClubMembers } from "@/pages/dashboard/rotarian/ClubMembers"
 import { BodApprovals } from "@/pages/dashboard/advisor/BodApprovals"
 import { ClubDirectory } from "@/pages/dashboard/advisor/ClubDirectory"
 import { BodClubMembers } from "@/pages/dashboard/bod/ClubMembers"
@@ -209,6 +210,14 @@ export default function App() {
             element={
               <ProtectedRoute allowedRoles={["rotarian"]}>
                 <PendingApprovals />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/dashboard/rotarian/club-members"
+            element={
+              <ProtectedRoute allowedRoles={["rotarian"]}>
+                <RotarianClubMembers />
               </ProtectedRoute>
             }
           />

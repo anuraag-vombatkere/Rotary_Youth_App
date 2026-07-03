@@ -2,6 +2,7 @@ import { useState, useEffect } from "react"
 import { ChevronDown, Check, X, Shield, Mail, Building2, Users } from "lucide-react"
 import { supabase } from "@/lib/supabase"
 import { DashboardLayout } from "@/layouts/DashboardLayout"
+import { useAuth } from "@/context/AuthContext"
 import type { Role, ClubType } from "@/types"
 
 async function sendApprovalEmail(
@@ -25,6 +26,7 @@ type PendingProfile = {
   email: string
   role: Role
   approved: boolean
+  club_id: string
   clubs: { club_name: string; club_type: ClubType } | null
 }
 
@@ -47,27 +49,47 @@ function formatDate(iso: string) {
 type ActionState = "idle" | "approving" | "denying" | "done-approved" | "done-denied"
 
 export function PendingApprovals() {
+  const { profile } = useAuth()
   const [profiles, setProfiles] = useState<PendingProfile[]>([])
+  const [sponsoredClubIds, setSponsoredClubIds] = useState<Set<string>>(new Set())
+  const [clubHasYsd, setClubHasYsd] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [expanded, setExpanded] = useState<Record<string, boolean>>({})
   const [actionState, setActionState] = useState<Record<string, ActionState>>({})
 
   useEffect(() => {
-    async function load() {
-      const { data, error } = await supabase
-        .from("profiles")
-        .select("id, full_name, email, role, approved, clubs!club_id(club_name, club_type)")
-        .eq("approved", false)
-        .in("role", ["advisor", "rotarian"])
-        .order("role")
+    if (!profile?.club_id) return
 
-      if (error) { setError(error.message); setLoading(false); return }
-      setProfiles((data ?? []) as PendingProfile[])
+    async function load() {
+      const [pendingRes, sponsorshipsRes, ysdRes] = await Promise.all([
+        supabase
+          .from("profiles")
+          .select("id, full_name, email, role, approved, club_id, clubs!club_id(club_name, club_type)")
+          .eq("approved", false)
+          .in("role", ["advisor", "rotarian"])
+          .order("role"),
+        supabase
+          .from("club_sponsorships")
+          .select("sponsored_club_id")
+          .eq("rotary_club_id", profile!.club_id),
+        supabase
+          .from("profiles")
+          .select("id", { count: "exact", head: true })
+          .eq("club_id", profile!.club_id)
+          .eq("role", "rotarian")
+          .eq("approved", true)
+          .eq("is_youth_services_director", true),
+      ])
+
+      if (pendingRes.error) { setError(pendingRes.error.message); setLoading(false); return }
+      setProfiles((pendingRes.data ?? []) as PendingProfile[])
+      setSponsoredClubIds(new Set((sponsorshipsRes.data ?? []).map((s) => s.sponsored_club_id)))
+      setClubHasYsd((ysdRes.count ?? 0) > 0)
       setLoading(false)
     }
     load()
-  }, [])
+  }, [profile?.club_id])
 
   function toggleExpand(id: string) {
     setExpanded((prev) => ({ ...prev, [id]: !prev[id] }))
@@ -113,8 +135,15 @@ export function PendingApprovals() {
     }, 1200)
   }
 
-  const advisorPending = profiles.filter((p) => p.role === "advisor")
-  const rotarianPending = profiles.filter((p) => p.role === "rotarian")
+  const amIYsd = !!profile?.is_youth_services_director
+  const canApproveAdvisors = amIYsd || !clubHasYsd
+
+  const advisorPending = profiles.filter(
+    (p) => p.role === "advisor" && sponsoredClubIds.has(p.club_id) && canApproveAdvisors
+  )
+  const rotarianPending = profiles.filter(
+    (p) => p.role === "rotarian" && p.club_id === profile?.club_id
+  )
 
   function renderSection(title: string, items: PendingProfile[], icon: React.ElementType) {
     const Icon = icon
@@ -267,7 +296,8 @@ export function PendingApprovals() {
         <div>
           <h1 className="text-2xl font-bold text-[#17458f]">Pending Approvals</h1>
           <p className="text-sm text-[#898a8d] mt-1">
-            Review and approve Teacher Advisor and Rotarian account requests
+            Rotarian requests from your own club, and Teacher Advisor requests for schools your
+            club sponsors {amIYsd ? "(you are the Youth Services Director)" : ""}
           </p>
         </div>
 

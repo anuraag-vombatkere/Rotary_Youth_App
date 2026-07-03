@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom"
 import {
   LayoutDashboard, Calendar, Clock, BarChart2, Search,
   UserCheck, FileText, Shield, User, Plus, LogOut,
-  ClipboardList, TrendingUp, Menu, X, Sparkles,
+  ClipboardList, TrendingUp, Menu, X, Sparkles, Star,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { useAuth } from "@/context/AuthContext"
@@ -79,6 +79,7 @@ const ROLE_NAV: Record<Role, NavItemDef[]> = {
     { label: "Analytics", icon: BarChart2, path: "/dashboard/rotarian/analytics" },
     { label: "Member Search", icon: Search, path: "/dashboard/rotarian/search" },
     { label: "Approvals", icon: Shield, path: "/dashboard/rotarian/advisor-approvals" },
+    { label: "My Rotary Club", icon: Star, path: "/dashboard/rotarian/club-members" },
     { label: "Audit Log", icon: FileText, path: "/dashboard/rotarian/audit" },
     { label: "Profile", icon: User, path: "/dashboard/rotarian/profile" },
   ],

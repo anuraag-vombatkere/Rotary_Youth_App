@@ -1,6 +1,6 @@
 # Rotary Youth App — CLAUDE.md
 
-Centralized volunteer management platform for the Interact Coordinating Committee (ICC) Singapore and Rotary Advisory Board. Connects 26 Interact + 3 Rotaract + 2 Rotary clubs across Singapore (31 total).
+Centralized volunteer management platform for the Interact Coordinating Committee (ICC) Singapore and Rotary Advisory Board. Connects 26 Interact + 3 Rotaract + 13 Rotary clubs across Singapore (42 total).
 
 ---
 
@@ -37,7 +37,7 @@ Use these exact hex values via Tailwind's arbitrary value syntax. Never use gene
 
 | DB Role | Display Name | Description |
 |---|---|---|
-| `rotarian` | Super Admin (Rotary Singapore Master Administrator) | Highest authority. Global read/write/delete across all clubs. Manages chapters, audits all users, controls system settings. Not selectable on sign-up. |
+| `rotarian` | Super Admin (Rotary Singapore Master Administrator) | Highest authority. Global read/write/delete across all clubs. Manages chapters, audits all users, controls system settings. Not selectable on sign-up. One Rotarian per Rotary club can additionally be flagged as **Youth Services Director (YSD)** — see below. |
 | `advisor` | Rotarian Advisor / Teacher Advisor | Adult mentor at club level. Dispute resolution, manual hour overrides, club administration, moderation. Approve/reject BOD accounts. |
 | `bod` | BOD (Board of Directors) | Youth leaders. Create/edit/cancel events, assign coordinators, promote members to BOD, transition alumni, broadcast announcements. Not selectable on sign-up — assigned internally. |
 | `coordinator` | On-Ground Project Coordinator | Project-specific role assigned by BOD. Log volunteer start/stop times, review and finalise hours for a specific event. Not selectable on sign-up — assigned internally. |
@@ -59,10 +59,18 @@ Only these four roles are shown on the sign-up page (no Super Admin, BOD, or Coo
 
 - `member` → requires Advisor or BOD approval (migration `000013` removed auto-approve)
 - `bod` → requires Advisor approval (email sent via Resend)
-- `advisor` → requires Rotarian approval (email sent via Resend)
-- `rotarian` → manually activated by an existing Rotarian only
+- `advisor` → requires approval from the **Youth Services Director (YSD)** of the Rotary club sponsoring the advisor's Interact/Rotaract club (see `club_sponsorships` below). Falls back to any Rotarian in that sponsoring club if no YSD has been assigned yet. Email sent via Resend.
+- `rotarian` → manually activated by an existing Rotarian **from the same Rotary club only**
 - `coordinator` → assigned by BOD (not self-selected)
 - `alumni` → transitioned by BOD from outgoing BOD members
+
+### Youth Services Director (YSD) & Club Sponsorships
+
+- Rotary clubs sponsor Interact/Rotaract clubs, tracked in the `club_sponsorships` table (`rotary_club_id` → `sponsored_club_id`, both FK to `clubs`).
+- Any Rotarian can view/manage sponsorships (Rotarian-only write RLS); read is open to all authenticated users.
+- Each Rotary club can flag one of its approved Rotarian members as `is_youth_services_director` (boolean on `profiles`) via `/dashboard/rotarian/club-members` (`RotarianClubMembers` component). Assigning a new YSD unassigns the previous one client-side (two sequential updates).
+- Only the YSD (or, if none assigned yet, any Rotarian in that club) can approve/deny a Teacher Advisor sign-up for a school sponsored by their Rotary club — enforced via RLS helpers `get_sponsor_rotary_club_id()`, `club_has_ysd()`, `am_i_ysd()` (migration `000035`) and policies in migration `000036`.
+- Rotarian-approves-Rotarian is now scoped to the same club (`club_id = get_my_club_id()`), not global — migration `000036` replaced the old any-rotarian-approves-any-rotarian policy.
 
 ---
 
@@ -94,6 +102,15 @@ registration_status:  pending | approved | denied | attended | absent
 | club_id | UUID | FK → clubs |
 | role | user_role enum | default `member` |
 | approved | Boolean | default `false` |
+| is_youth_services_director | Boolean | default `false` — added migration 000034; meaningful only when `role = 'rotarian'` |
+
+**club_sponsorships** — added migration 000035
+| Column | Type | Notes |
+|---|---|---|
+| id | UUID PK | `uuid_generate_v4()` |
+| rotary_club_id | UUID | FK → clubs (the sponsoring Rotary club) |
+| sponsored_club_id | UUID | FK → clubs (the Interact/Rotaract club it sponsors) |
+| created_at | Timestamptz | default `now()` |
 
 **events**
 | Column | Type | Notes |
@@ -140,12 +157,15 @@ RLS enabled, no public policies — only accessible via service role in Edge Fun
 - `get_my_role()` — helper used in RLS policies
 - `get_my_club_id()` — helper used in RLS policies
 - `is_approved()` — helper used in RLS policies
+- `get_sponsor_rotary_club_id(p_club_id)` — returns the Rotary club sponsoring a given Interact/Rotaract club, or null (migration `000035`)
+- `club_has_ysd(p_rotary_club_id)` — true if that Rotary club already has an approved YSD assigned (migration `000035`)
+- `am_i_ysd()` — true if the current user is their own club's YSD (migration `000035`)
 
-All four functions are `SECURITY DEFINER` with `SET search_path = ''` (migration `000005`). Always use fully-qualified names (`public.profiles`, `public.user_role`, etc.) inside any new security-definer functions.
+All functions above are `SECURITY DEFINER` with `SET search_path = ''` (migration `000005` for the first three, `000035` for the YSD/sponsorship helpers). Always use fully-qualified names (`public.profiles`, `public.user_role`, etc.) inside any new security-definer functions.
 
 ### RLS Summary
 
-All four tables have RLS enabled. Policies enforce:
+All tables have RLS enabled. Policies enforce:
 - Users always see their own profile and registrations
 - Members see public events + their club's internal events
 - BOD can create events for their own club
@@ -155,7 +175,9 @@ All four tables have RLS enabled. Policies enforce:
 - Advisors approve/deny members + BOD from their own club; can promote approved members to BOD
 - BOD can approve/deny new interactor sign-ups from their own club; can also UPDATE registrations (approve/deny applicants, mark attendance, log hours) for events hosted by their club
 - BOD can read registrations where the volunteer belongs to their club, even for events hosted by other clubs (needed for cross-club hour attribution in ClubStats)
-- Rotarians approve Advisor and Rotarian accounts
+- Rotarians approve/deny Rotarian accounts **only from their own Rotary club** (migration `000036`, replacing the old any-rotarian-approves-any-rotarian policy)
+- Rotarians approve/deny Teacher Advisor accounts only if they are the YSD of the sponsoring Rotary club (or, absent a YSD, any Rotarian in that club) — migration `000036`
+- `club_sponsorships` is readable by all authenticated users; only Rotarians can insert/update/delete sponsorship rows (migration `000035`)
 
 ---
 
@@ -192,9 +214,9 @@ Set Edge Function secrets via: `supabase secrets set RESEND_API_KEY=your_key`
 
 ---
 
-## Clubs (full list — migration 000008 + 000011)
+## Clubs (full list — migrations 000008, 000011, 000031)
 
-Seeded via `supabase/migrations/20260615000008_update_clubs_complete.sql` (26 Interact + 3 Rotaract) and `000011` (2 Rotary). Apply in the Supabase SQL Editor.
+Seeded via `supabase/migrations/20260615000008_update_clubs_complete.sql` (26 Interact + 3 Rotaract), `000011` (Rotary Club of Singapore + Marina City), and `000031` (remaining 11 Rotary clubs). Apply in the Supabase SQL Editor.
 
 **Interact (26)**
 - Anglo-Chinese Junior College
@@ -229,9 +251,20 @@ Seeded via `supabase/migrations/20260615000008_update_clubs_complete.sql` (26 In
 - Rotaract Club of Singapore City
 - Rotaract Club of Bukit Gombak
 
-**Rotary (2)**
+**Rotary (13)**
 - Rotary Club of Singapore
 - Rotary Club of Marina City
+- Rotary Club of Changi
+- Rotary Club of Suntec City
+- Rotary Club of Novena
+- Rotary Club of Kampong Gelam
+- Rotary Club of Tanglin
+- Rotary Club of Singapore West
+- Rotary Club of Jurong Town
+- Rotary Club of Singapore Heartlands
+- Rotary Club of Pandan Valley
+- Rotary Club of Raffles City
+- Rotary Club of Singapore East
 
 ---
 
@@ -271,7 +304,8 @@ Seeded via `supabase/migrations/20260615000008_update_clubs_complete.sql` (26 In
 | `src/pages/ResetPassword.tsx` | Password reset landing page. Listens for `PASSWORD_RECOVERY` auth event, verifies link within 3 s, shows new-password form, redirects to `/login` on success. |
 | `src/pages/dashboard/analytics/GlobalAnalytics.tsx` | Feature 11. Global stats (clubs/members/events/hours), top-5 clubs bar chart, full club breakdown table. Advisor gets a second "My Club Members" tab with per-member hours + attendance rate. |
 | `src/pages/dashboard/search/MemberSearch.tsx` | Feature 12. Search all approved members by name/email/club. Click to open a sticky detail panel showing participation history, total hours, attendance rate. Available to advisor + rotarian. |
-| `src/pages/dashboard/rotarian/PendingApprovals.tsx` | Feature 10. Lists unapproved `advisor` and `rotarian` profiles. Approve/deny with Resend email notification. |
+| `src/pages/dashboard/rotarian/PendingApprovals.tsx` | Feature 10. Lists unapproved `advisor` and `rotarian` profiles (via the read-all RLS policy), then filters client-side to only the rows the current Rotarian can actually act on: same-club Rotarians, and advisors whose club's sponsor matches the current user's club (only if they're the YSD, or no YSD is assigned yet). RLS (migration `000036`) is the real enforcement; the client filter just keeps the list relevant. Approve/deny with Resend email notification. |
+| `src/pages/dashboard/rotarian/ClubMembers.tsx` (`RotarianClubMembers`) | Lists approved Rotarians in the current user's own Rotary club; lets any of them assign/remove the `is_youth_services_director` flag on one member at a time (assigning unassigns the previous YSD via a second update). Route: `/dashboard/rotarian/club-members`. |
 | `src/pages/dashboard/rotarian/AuditLog.tsx` | Audit Log page for Rotarian. Read-only table of all users in the system — searchable and filterable by role/club/approval status. |
 | `src/pages/dashboard/profile/ProfileCard.tsx` | Shared profile form component. Editable full_name, read-only email/role/club, inline password change (verifies current password via `signInWithPassword` before `updateUser`). Danger Zone: two-step delete account (type "DELETE" to confirm) — deletes own registrations + profile then signs out. |
 | `src/pages/dashboard/profile/MemberProfile.tsx` | Member profile page. Shows total hours + events attended stat cards + ProfileCard. |
@@ -310,6 +344,11 @@ Seeded via `supabase/migrations/20260615000008_update_clubs_complete.sql` (26 In
 | `supabase/migrations/20260620000019_otp_verifications.sql` | Creates `otp_verifications` table for sign-up email OTP. No public RLS — service role only via Edge Functions. |
 | `supabase/migrations/20260621000019_bod_manage_registrations.sql` | RLS policy: BOD can UPDATE registrations for events hosted by their own club (approve/deny applicants, mark attendance, log hours). Note: file timestamp is `20260621` despite same `000019` sequence number as `otp_verifications` — both must be applied. |
 | `supabase/migrations/20260621000021_bod_read_member_registrations.sql` | RLS policy: BOD can read registrations where the volunteer belongs to their club, even for events hosted by other clubs — required for ClubStats to correctly attribute hours. |
+| `supabase/migrations/20260703000031_rotary_clubs_full_list.sql` | Adds the remaining Rotary clubs (Changi, Suntec City, Novena, Kampong Gelam, Tanglin, Singapore West, Jurong Town, Singapore Heartlands, Pandan Valley, Raffles City, Singapore East) beyond the original Singapore + Marina City. |
+| `supabase/migrations/20260703000034_youth_services_director.sql` | Adds `is_youth_services_director` boolean to `profiles` (default `false`). |
+| `supabase/migrations/20260703000035_club_sponsorships.sql` | Creates `club_sponsorships` table (`rotary_club_id` → `sponsored_club_id`) with RLS (authenticated read, Rotarian-only write). Adds security-definer helpers `get_sponsor_rotary_club_id()`, `club_has_ysd()`, `am_i_ysd()`. |
+| `supabase/migrations/20260703000036_ysd_approval_flow.sql` | Drops the old any-rotarian-approves-any-advisor/rotarian policies. Adds: Rotarian approve/deny same-club Rotarian only; Rotarian approve/deny Advisor only if YSD of the sponsoring club (or no YSD assigned yet). |
+| `supabase/migrations/20260703000037_seed_interact_club_sponsorships.sql` | Seeds `club_sponsorships` for all 26 Interact clubs -> their sponsoring Rotary club, matched by `club_name`. Rotaract club sponsorships are not yet seeded — pending the user's mapping. |
 | `SETUP_AUTH.md` | Setup guide for Supabase auth, migrations, and testing. |
 | `public/rotary-logo.webp` | Official Rotary International logo. Used as `<img>` in auth pages. |
 
@@ -339,3 +378,4 @@ Notes / current state:
 - Global Analytics (`/dashboard/advisor/analytics`, `/dashboard/rotarian/analytics`) shows cross-club stat cards, top-5 hours bar chart, and a full club breakdown table. Advisors also see a "My Club Members" tab with per-member hours, events registered/attended, and attendance rate.
 - Member Search (`/dashboard/advisor/search`, `/dashboard/rotarian/search`) lists all approved users across all clubs; selecting one opens a sticky detail panel with full participation history and summary stats.
 - Coordinator RLS (migrations 000016, 000017) now lets the assigned coordinator edit and delete their own event. The approved-profile read policy (migration 000015) lets any authenticated user see basic info on approved profiles — needed for event card coordinator names and coordinator queue member details.
+- **Youth Services Director (YSD) + club sponsorships (migrations 000034–000037, not yet applied to Supabase as of 2026-07-03):** Rotary clubs now sponsor specific Interact/Rotaract clubs via `club_sponsorships`. Each Rotary club can designate one approved Rotarian as YSD (`/dashboard/rotarian/club-members`). Advisor sign-up approval now routes to that YSD specifically (falling back to any Rotarian in the sponsoring club if no YSD is set), and Rotarian-approves-Rotarian is now scoped to same-club only — both previously open to any Rotarian platform-wide. Migration `000037` seeds sponsorships for all 26 Interact clubs. **Still pending:** the 3 Rotaract clubs' sponsoring Rotary clubs still need to be seeded in a follow-up migration once the user provides that mapping.
