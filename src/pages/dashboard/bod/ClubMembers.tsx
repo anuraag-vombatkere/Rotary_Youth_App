@@ -14,12 +14,12 @@ type MemberProfile = {
 }
 
 type Tab = "pending" | "members" | "bod"
-type ActionState = "idle" | "approving" | "denying" | "done-approved" | "done-denied"
+type ActionState = "idle" | "approving" | "denying" | "promoting" | "done-approved" | "done-denied" | "done-promoted"
 
-async function sendEmail(email: string, name: string, decision: "approved" | "denied") {
+async function sendEmail(email: string, name: string, decision: "approved" | "denied" | "promoted") {
   try {
     await supabase.functions.invoke("send-approval-email", {
-      body: { email, name, decision, role: "member" },
+      body: { email, name, decision, role: decision === "promoted" ? "bod" : "member" },
     })
   } catch {
     // non-blocking
@@ -88,6 +88,18 @@ export function BodClubMembers() {
     setActionState((prev) => ({ ...prev, [m.id]: "done-denied" }))
     setTimeout(() => {
       setProfiles((prev) => prev.filter((x) => x.id !== m.id))
+      setActionState((prev) => ({ ...prev, [m.id]: "idle" }))
+    }, 1200)
+  }
+
+  async function handlePromote(m: MemberProfile) {
+    setActionState((prev) => ({ ...prev, [m.id]: "promoting" }))
+    const { error } = await supabase.from("profiles").update({ role: "bod" }).eq("id", m.id)
+    if (error) { setError(error.message); setActionState((prev) => ({ ...prev, [m.id]: "idle" })); return }
+    await sendEmail(m.email, m.full_name, "promoted")
+    setActionState((prev) => ({ ...prev, [m.id]: "done-promoted" }))
+    setTimeout(() => {
+      setProfiles((prev) => prev.map((x) => x.id === m.id ? { ...x, role: "bod" } : x))
       setActionState((prev) => ({ ...prev, [m.id]: "idle" }))
     }, 1200)
   }
@@ -184,6 +196,8 @@ export function BodClubMembers() {
 
   function renderMemberRow(m: MemberProfile) {
     const isBod = m.role === "bod"
+    const state = actionState[m.id] ?? "idle"
+    const isDonePromoted = state === "done-promoted"
     return (
       <div
         key={m.id}
@@ -200,6 +214,19 @@ export function BodClubMembers() {
           </span>
           {isBod && (
             <span className="text-xs font-semibold px-2 py-0.5 rounded-full border bg-[#901f93]/10 text-[#901f93] border-[#901f93]/30">BOD</span>
+          )}
+          {!isBod && isDonePromoted && (
+            <span className="text-xs font-semibold text-[#901f93] bg-[#901f93]/10 border border-[#901f93]/30 px-2.5 py-1 rounded-full">Promoted ✓</span>
+          )}
+          {!isBod && !isDonePromoted && (
+            <button
+              onClick={() => handlePromote(m)}
+              disabled={state === "promoting"}
+              className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border border-[#901f93]/30 text-[#901f93] hover:bg-[#901f93] hover:text-white disabled:opacity-50 transition-colors"
+            >
+              <Shield size={12} />
+              {state === "promoting" ? "Promoting…" : "Promote to BOD"}
+            </button>
           )}
         </div>
       </div>
