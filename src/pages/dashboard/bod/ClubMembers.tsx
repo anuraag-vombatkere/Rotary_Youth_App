@@ -201,14 +201,16 @@ export function BodClubMembers() {
     return (
       <div
         key={m.id}
-        className="bg-white rounded-xl border border-[#d6d1ca] shadow-sm px-5 py-4 flex items-center gap-3"
+        className="bg-white rounded-xl border border-[#d6d1ca] shadow-sm px-5 py-4 flex flex-col sm:flex-row sm:items-center gap-3"
       >
-        <Avatar name={m.full_name} />
-        <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold text-[#54565a] truncate">{m.full_name}</p>
-          <p className="text-xs text-[#898a8d] truncate">{m.email}</p>
+        <div className="flex items-center gap-3 min-w-0">
+          <Avatar name={m.full_name} />
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold text-[#54565a] truncate">{m.full_name}</p>
+            <p className="text-xs text-[#898a8d] truncate">{m.email}</p>
+          </div>
         </div>
-        <div className="flex items-center gap-1.5 flex-shrink-0">
+        <div className="flex items-center gap-1.5 flex-wrap sm:flex-shrink-0 sm:ml-auto">
           <span className="text-xs font-semibold px-2.5 py-1 rounded-full border bg-[#0067c8]/10 text-[#0067c8] border-[#0067c8]/30">
             {profile?.club_type === "Rotaract" ? "Rotaractor" : "Interactor"}
           </span>

@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react"
 import { Link } from "react-router-dom"
+import { Mail } from "lucide-react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
@@ -313,7 +314,7 @@ export function SignUp() {
           <div className="w-full max-w-md">
             <div className="mb-6 text-center">
               <div className="w-14 h-14 rounded-full bg-[#f7a81b]/10 border border-[#f7a81b]/20 flex items-center justify-center mx-auto mb-4">
-                <span className="text-2xl">📧</span>
+                <Mail size={24} className="text-[#f7a81b]" />
               </div>
               <h2 className="text-2xl font-bold text-[#17458f]">Check your email</h2>
               <p className="text-sm text-[#898a8d] mt-1">

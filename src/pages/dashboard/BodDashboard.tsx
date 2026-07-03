@@ -8,15 +8,47 @@ import { supabase } from "@/lib/supabase"
 export function BodDashboard() {
   const { profile } = useAuth()
   const [clubName, setClubName] = useState<string | null>(null)
+  const [eventsCreated, setEventsCreated] = useState(0)
+  const [activeEvents, setActiveEvents] = useState(0)
+  const [clubMembers, setClubMembers] = useState(0)
+  const [pendingApprovals, setPendingApprovals] = useState(0)
 
   useEffect(() => {
     if (!profile?.club_id) return
+    const clubId = profile.club_id
+
     supabase
       .from("clubs")
       .select("club_name")
-      .eq("id", profile.club_id)
+      .eq("id", clubId)
       .single()
       .then(({ data }) => setClubName(data?.club_name ?? null))
+
+    supabase
+      .from("events")
+      .select("id, event_date", { count: "exact" })
+      .eq("host_club_id", clubId)
+      .then(({ data, count }) => {
+        setEventsCreated(count ?? 0)
+        const now = Date.now()
+        setActiveEvents((data ?? []).filter((e) => new Date(e.event_date).getTime() >= now).length)
+      })
+
+    supabase
+      .from("profiles")
+      .select("id", { count: "exact", head: true })
+      .eq("club_id", clubId)
+      .eq("approved", true)
+      .in("role", ["member", "bod"])
+      .then(({ count }) => setClubMembers(count ?? 0))
+
+    supabase
+      .from("profiles")
+      .select("id", { count: "exact", head: true })
+      .eq("club_id", clubId)
+      .eq("approved", false)
+      .eq("role", "member")
+      .then(({ count }) => setPendingApprovals(count ?? 0))
   }, [profile?.club_id])
 
   return (
@@ -41,10 +73,10 @@ export function BodDashboard() {
 
         {/* Stats */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <StatCard label="Events Created" value="0" sublabel="All time" icon={Calendar} />
-          <StatCard label="Active Events" value="0" sublabel="Ongoing" icon={BarChart2} />
-          <StatCard label="Club Members" value="0" sublabel="In your club" icon={Users} />
-          <StatCard label="Pending Approvals" value="0" sublabel="Awaiting your review" icon={UserCheck} />
+          <StatCard label="Events Created" value={String(eventsCreated)} sublabel="All time" icon={Calendar} />
+          <StatCard label="Active Events" value={String(activeEvents)} sublabel="Upcoming" icon={BarChart2} />
+          <StatCard label="Club Members" value={String(clubMembers)} sublabel="In your club" icon={Users} />
+          <StatCard label="Pending Approvals" value={String(pendingApprovals)} sublabel="Awaiting your review" icon={UserCheck} />
         </div>
 
         {/* Quick links */}
