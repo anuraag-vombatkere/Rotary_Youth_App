@@ -14,6 +14,24 @@ type EventCalendarItem = {
   clubs: { club_name: string; club_type: string } | null
 }
 
+type IltsEventRow = {
+  id: string
+  title: string
+  event_date: string
+  num_days: number
+  election_day_number: number | null
+}
+
+type CalendarItem = {
+  id: string
+  title: string
+  date: Date
+  kind: "event" | "ilts"
+  is_public?: boolean
+  clubName?: string
+  dayLabel?: string
+}
+
 function formatMonthLabel(date: Date) {
   return date.toLocaleDateString("en-SG", { month: "long", year: "numeric" })
 }
@@ -44,28 +62,65 @@ function getVisibleEventsForRole(events: EventCalendarItem[], profile: { role: R
   })
 }
 
+function expandIltsDays(iltsEvents: IltsEventRow[]): CalendarItem[] {
+  return iltsEvents.flatMap((ilts) => {
+    const items: CalendarItem[] = []
+    for (let day = 1; day <= ilts.num_days; day += 1) {
+      const date = new Date(ilts.event_date)
+      date.setDate(date.getDate() + (day - 1))
+      items.push({
+        id: `ilts-${ilts.id}-day${day}`,
+        title: ilts.title,
+        date,
+        kind: "ilts",
+        dayLabel: ilts.num_days > 1 ? `Day ${day} of ${ilts.num_days}${day === ilts.election_day_number ? " · Election" : ""}` : ilts.election_day_number ? "Election Day" : undefined,
+      })
+    }
+    return items
+  })
+}
+
 export function CalendarPage() {
   const { profile } = useAuth()
   const [events, setEvents] = useState<EventCalendarItem[]>([])
+  const [iltsEvents, setIltsEvents] = useState<IltsEventRow[]>([])
   const [loading, setLoading] = useState(true)
   const [currentMonth, setCurrentMonth] = useState(new Date())
   const [selectedDate, setSelectedDate] = useState<Date | null>(new Date())
 
   useEffect(() => {
     async function load() {
-      const { data, error } = await supabase
-        .from("events")
-        .select("id, title, event_date, host_club_id, is_public, clubs!host_club_id(club_name, club_type)")
-        .order("event_date", { ascending: true })
+      const [eventsRes, iltsRes] = await Promise.all([
+        supabase
+          .from("events")
+          .select("id, title, event_date, host_club_id, is_public, clubs!host_club_id(club_name, club_type)")
+          .order("event_date", { ascending: true }),
+        supabase
+          .from("ilts_events")
+          .select("id, title, event_date, num_days, election_day_number")
+          .order("event_date", { ascending: true }),
+      ])
 
-      if (!error) setEvents((data ?? []) as EventCalendarItem[])
+      if (!eventsRes.error) setEvents((eventsRes.data ?? []) as EventCalendarItem[])
+      if (!iltsRes.error) setIltsEvents((iltsRes.data ?? []) as IltsEventRow[])
       setLoading(false)
     }
 
     load()
   }, [])
 
-  const visibleEvents = useMemo(() => getVisibleEventsForRole(events, profile), [events, profile])
+  const visibleEvents = useMemo(() => {
+    const clubEventItems: CalendarItem[] = getVisibleEventsForRole(events, profile).map((event) => ({
+      id: event.id,
+      title: event.title,
+      date: new Date(event.event_date),
+      kind: "event",
+      is_public: event.is_public,
+      clubName: event.clubs?.club_name,
+    }))
+    const iltsItems = profile ? expandIltsDays(iltsEvents) : []
+    return [...clubEventItems, ...iltsItems].sort((a, b) => a.date.getTime() - b.date.getTime())
+  }, [events, iltsEvents, profile])
 
   const monthStart = new Date(currentMonth.getFullYear(), currentMonth.getMonth(), 1)
   const monthEnd = new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 0)
@@ -80,15 +135,15 @@ export function CalendarPage() {
 
   const selectedDayEvents = useMemo(() => {
     if (!selectedDate) return []
-    return visibleEvents.filter((event) => isSameDay(new Date(event.event_date), selectedDate))
+    return visibleEvents.filter((item) => isSameDay(item.date, selectedDate))
   }, [selectedDate, visibleEvents])
 
   const dayEventsMap = useMemo(() => {
-    const map = new Map<string, EventCalendarItem[]>()
-    for (const event of visibleEvents) {
-      const dayKey = getLocalDateKey(new Date(event.event_date))
+    const map = new Map<string, CalendarItem[]>()
+    for (const item of visibleEvents) {
+      const dayKey = getLocalDateKey(item.date)
       const existing = map.get(dayKey) ?? []
-      existing.push(event)
+      existing.push(item)
       map.set(dayKey, existing)
     }
     return map
@@ -157,9 +212,15 @@ export function CalendarPage() {
                     {dayEvents.length > 0 && <span className="text-[10px] font-semibold text-[#17458f]">{dayEvents.length}</span>}
                   </div>
                   <div className="mt-2 space-y-1">
-                    {dayEvents.slice(0, 2).map((event) => (
-                      <div key={event.id} className="text-[10px] rounded bg-[#17458f]/10 text-[#17458f] px-1.5 py-0.5 truncate">
-                        {event.title}
+                    {dayEvents.slice(0, 2).map((item) => (
+                      <div
+                        key={item.id}
+                        className={`text-[10px] rounded px-1.5 py-0.5 truncate ${
+                          item.kind === "ilts" ? "bg-[#f7a81b]/20 text-[#17458f] font-semibold" : "bg-[#17458f]/10 text-[#17458f]"
+                        }`}
+                      >
+                        {item.kind === "ilts" ? "ILTS · " : ""}
+                        {item.title}
                       </div>
                     ))}
                   </div>
@@ -183,24 +244,32 @@ export function CalendarPage() {
             <div className="text-sm text-[#898a8d]">No events on this date.</div>
           ) : (
             <div className="space-y-3">
-              {selectedDayEvents.map((event) => (
-                <div key={event.id} className="rounded-xl border border-[#d6d1ca] p-3">
+              {selectedDayEvents.map((item) => (
+                <div key={item.id} className="rounded-xl border border-[#d6d1ca] p-3">
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <p className="text-sm font-semibold text-[#54565a]">{event.title}</p>
-                      <div className="flex items-center gap-1.5 text-xs text-[#898a8d] mt-1">
-                        <Clock size={12} />
-                        <span>{new Date(event.event_date).toLocaleTimeString("en-SG", { hour: "2-digit", minute: "2-digit" })}</span>
-                      </div>
+                      <p className="text-sm font-semibold text-[#54565a]">{item.title}</p>
+                      {item.kind === "ilts" ? (
+                        item.dayLabel && <p className="text-xs text-[#0067c8] font-medium mt-1">{item.dayLabel}</p>
+                      ) : (
+                        <div className="flex items-center gap-1.5 text-xs text-[#898a8d] mt-1">
+                          <Clock size={12} />
+                          <span>{item.date.toLocaleTimeString("en-SG", { hour: "2-digit", minute: "2-digit" })}</span>
+                        </div>
+                      )}
                     </div>
-                    <span className={`text-[10px] font-semibold px-2 py-1 rounded-full ${event.is_public ? "bg-[#009739]/10 text-[#009739]" : "bg-[#f7a81b]/10 text-[#17458f]"}`}>
-                      {event.is_public ? "Public" : "Club only"}
-                    </span>
+                    {item.kind === "ilts" ? (
+                      <span className="text-[10px] font-semibold px-2 py-1 rounded-full bg-[#f7a81b]/20 text-[#17458f]">ILTS</span>
+                    ) : (
+                      <span className={`text-[10px] font-semibold px-2 py-1 rounded-full ${item.is_public ? "bg-[#009739]/10 text-[#009739]" : "bg-[#f7a81b]/10 text-[#17458f]"}`}>
+                        {item.is_public ? "Public" : "Club only"}
+                      </span>
+                    )}
                   </div>
-                  {event.clubs?.club_name && (
+                  {item.clubName && (
                     <div className="flex items-center gap-1.5 text-xs text-[#898a8d] mt-2">
                       <MapPin size={12} />
-                      <span>{event.clubs.club_name}</span>
+                      <span>{item.clubName}</span>
                     </div>
                   )}
                 </div>
