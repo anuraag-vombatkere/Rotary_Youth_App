@@ -3,6 +3,7 @@ import { ChevronDown, Check, X, Users, Mail, Building2 } from "lucide-react"
 import { supabase } from "@/lib/supabase"
 import { DashboardLayout } from "@/layouts/DashboardLayout"
 import { useAuth } from "@/context/AuthContext"
+import { getInitials } from "@/lib/utils"
 
 type PendingMember = {
   id: string
@@ -128,7 +129,7 @@ export function PendingMembers() {
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <div className="w-9 h-9 rounded-full bg-[#17458f]/10 flex items-center justify-center text-[#17458f] font-bold text-sm flex-shrink-0">
-                        {m.full_name.split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2)}
+                        {getInitials(m.full_name)}
                       </div>
                       <div className="min-w-0">
                         <p className="text-sm font-semibold text-[#54565a] truncate">{m.full_name}</p>

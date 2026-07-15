@@ -18,6 +18,11 @@ import { EditEvent } from "@/pages/dashboard/events/EditEvent"
 import { CoordinatorQueue } from "@/pages/dashboard/events/CoordinatorQueue"
 import { PendingApprovals } from "@/pages/dashboard/rotarian/PendingApprovals"
 import { RotarianClubMembers } from "@/pages/dashboard/rotarian/ClubMembers"
+import { IccMembers } from "@/pages/dashboard/rotarian/IccMembers"
+import { Ilts } from "@/pages/dashboard/ilts/Ilts"
+import { CreateIlts } from "@/pages/dashboard/ilts/CreateIlts"
+import { IltsAttendance } from "@/pages/dashboard/ilts/IltsAttendance"
+import { IltsElection } from "@/pages/dashboard/ilts/IltsElection"
 import { BodApprovals } from "@/pages/dashboard/advisor/BodApprovals"
 import { ClubDirectory } from "@/pages/dashboard/advisor/ClubDirectory"
 import { BodClubMembers } from "@/pages/dashboard/bod/ClubMembers"
@@ -218,6 +223,48 @@ export default function App() {
             element={
               <ProtectedRoute allowedRoles={["rotarian"]}>
                 <RotarianClubMembers />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/dashboard/rotarian/icc-members"
+            element={
+              <ProtectedRoute allowedRoles={["rotarian"]}>
+                <IccMembers />
+              </ProtectedRoute>
+            }
+          />
+
+          {/* ILTS — shared across all roles, gating happens in-component */}
+          <Route
+            path="/dashboard/ilts"
+            element={
+              <ProtectedRoute>
+                <Ilts />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/dashboard/ilts/create"
+            element={
+              <ProtectedRoute>
+                <CreateIlts />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/dashboard/ilts/:eventId"
+            element={
+              <ProtectedRoute>
+                <IltsAttendance />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/dashboard/ilts/:eventId/election"
+            element={
+              <ProtectedRoute>
+                <IltsElection />
               </ProtectedRoute>
             }
           />

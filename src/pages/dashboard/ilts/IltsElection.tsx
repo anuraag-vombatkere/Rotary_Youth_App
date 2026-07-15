@@ -1,0 +1,297 @@
+import { useState, useEffect, useCallback } from "react"
+import { Link, useParams } from "react-router-dom"
+import { ArrowLeft, Vote, Plus, CheckCircle2 } from "lucide-react"
+import { supabase } from "@/lib/supabase"
+import { DashboardLayout } from "@/layouts/DashboardLayout"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { useAuth } from "@/context/AuthContext"
+import { VoteBarChart } from "@/components/ilts/VoteBarChart"
+import type { IltsEvent, IltsElectionRole, IltsCandidate } from "@/types"
+
+type CandidateWithProfile = IltsCandidate & {
+  profiles: { full_name: string; clubs: { club_name: string } | null } | null
+}
+
+type RoleWithCandidates = IltsElectionRole & { candidates: CandidateWithProfile[] }
+
+const INTERACTOR_ROLES = ["member", "bod", "coordinator"]
+
+export function IltsElection() {
+  const { profile } = useAuth()
+  const { eventId } = useParams<{ eventId: string }>()
+  const [event, setEvent] = useState<IltsEvent | null>(null)
+  const [roles, setRoles] = useState<RoleWithCandidates[]>([])
+  const [voteCounts, setVoteCounts] = useState<Record<string, Map<string, number>>>({})
+  const [myVotes, setMyVotes] = useState<Record<string, string>>({})
+  const [attendedAnyDay, setAttendedAnyDay] = useState(false)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [newRoleTitle, setNewRoleTitle] = useState("")
+  const [newRoleDesc, setNewRoleDesc] = useState("")
+  const [addingRole, setAddingRole] = useState(false)
+  const [pendingAction, setPendingAction] = useState<string | null>(null)
+  const [selectedCandidate, setSelectedCandidate] = useState<Record<string, string>>({})
+
+  const load = useCallback(async () => {
+    if (!eventId || !profile) return
+    setLoading(true)
+
+    const [
+      { data: eventData, error: eventError },
+      { data: attendanceData },
+      { data: rolesData, error: rolesError },
+    ] = await Promise.all([
+      supabase.from("ilts_events").select("*").eq("id", eventId).single(),
+      supabase
+        .from("ilts_attendance")
+        .select("status")
+        .eq("ilts_event_id", eventId)
+        .eq("volunteer_id", profile.id),
+      supabase
+        .from("ilts_election_roles")
+        .select(
+          "*, ilts_candidates(id, role_id, candidate_id, created_at, profiles!candidate_id(full_name, clubs!club_id(club_name)))"
+        )
+        .eq("ilts_event_id", eventId)
+        .order("created_at"),
+    ])
+
+    if (eventError) { setError(eventError.message); setLoading(false); return }
+    if (rolesError) { setError(rolesError.message); setLoading(false); return }
+
+    setEvent(eventData as IltsEvent)
+    setAttendedAnyDay((attendanceData ?? []).some((a) => a.status === "present"))
+
+    const rolesList = ((rolesData ?? []) as unknown as (IltsElectionRole & { ilts_candidates: CandidateWithProfile[] })[]).map(
+      (r) => ({ ...r, candidates: r.ilts_candidates ?? [] })
+    )
+    setRoles(rolesList)
+
+    const { data: voteData } = await supabase
+      .from("ilts_votes")
+      .select("role_id, candidate_id")
+      .eq("voter_id", profile.id)
+    const myVoteMap: Record<string, string> = {}
+    for (const v of voteData ?? []) myVoteMap[v.role_id] = v.candidate_id
+    setMyVotes(myVoteMap)
+
+    const countsEntries = await Promise.all(
+      rolesList.map(async (r) => {
+        const { data } = await supabase.rpc("ilts_vote_counts", { p_role_id: r.id })
+        const map = new Map<string, number>()
+        for (const row of (data ?? []) as { candidate_id: string; votes: number }[]) {
+          map.set(row.candidate_id, Number(row.votes))
+        }
+        return [r.id, map] as const
+      })
+    )
+    setVoteCounts(Object.fromEntries(countsEntries))
+
+    setLoading(false)
+  }, [eventId, profile])
+
+  useEffect(() => { load() }, [load])
+
+  async function handleAddRole(e: React.FormEvent) {
+    e.preventDefault()
+    if (!eventId || !profile || !newRoleTitle.trim()) return
+    setAddingRole(true)
+    const { error } = await supabase.from("ilts_election_roles").insert({
+      ilts_event_id: eventId,
+      title: newRoleTitle.trim(),
+      description: newRoleDesc.trim(),
+      created_by: profile.id,
+    })
+    setAddingRole(false)
+    if (error) { setError(error.message); return }
+    setNewRoleTitle("")
+    setNewRoleDesc("")
+    load()
+  }
+
+  async function handleRun(roleId: string) {
+    if (!profile) return
+    setPendingAction(`${roleId}-run`)
+    const { error } = await supabase.from("ilts_candidates").insert({ role_id: roleId, candidate_id: profile.id })
+    setPendingAction(null)
+    if (error) { setError(error.message); return }
+    load()
+  }
+
+  async function handleVote(roleId: string) {
+    const candidateRowId = selectedCandidate[roleId]
+    if (!profile || !candidateRowId) return
+    setPendingAction(`${roleId}-vote`)
+    const { error } = await supabase
+      .from("ilts_votes")
+      .insert({ role_id: roleId, voter_id: profile.id, candidate_id: candidateRowId })
+    setPendingAction(null)
+    if (error) { setError(error.message); return }
+    load()
+  }
+
+  const canRun = !!(profile && INTERACTOR_ROLES.includes(profile.role))
+  const canAddRole = profile?.role === "rotarian"
+
+  return (
+    <DashboardLayout>
+      <div className="p-4 sm:p-6 max-w-3xl mx-auto space-y-6">
+        <div>
+          <Link
+            to="/dashboard/ilts"
+            className="inline-flex items-center gap-1.5 text-sm text-[#898a8d] hover:text-[#17458f] mb-4 transition-colors"
+          >
+            <ArrowLeft size={14} />
+            Back to ILTS
+          </Link>
+          {loading ? (
+            <div className="h-8 w-64 bg-[#17458f]/10 rounded animate-pulse" />
+          ) : event ? (
+            <>
+              <h1 className="text-2xl font-bold text-[#17458f] flex items-center gap-2">
+                <Vote size={22} className="text-[#f7a81b]" /> {event.title} — ICC Election
+              </h1>
+              <p className="text-sm text-[#898a8d] mt-1">
+                {event.election_day_number != null
+                  ? `Election Day: Day ${event.election_day_number}`
+                  : "No election day configured for this ILTS"}
+              </p>
+            </>
+          ) : null}
+        </div>
+
+        {error && (
+          <div className="bg-[#e02927]/10 border border-[#e02927]/30 rounded-lg px-4 py-3 text-sm text-[#e02927]">{error}</div>
+        )}
+
+        {!loading && !attendedAnyDay && (
+          <div className="bg-[#f7a81b]/10 border border-[#f7a81b]/30 rounded-lg px-4 py-3 text-sm text-[#17458f]">
+            Only interactors marked present on at least one day of ILTS can run for a role or vote. You can still view results below.
+          </div>
+        )}
+
+        {!loading && event?.election_day_number == null ? (
+          <div className="text-center py-16 bg-white rounded-xl border border-[#d6d1ca] shadow-sm">
+            <Vote size={28} className="text-[#b1b1b1] mx-auto mb-3" />
+            <p className="font-semibold text-[#54565a]">No election configured for this ILTS</p>
+          </div>
+        ) : (
+          <>
+            {canAddRole && (
+              <form
+                onSubmit={handleAddRole}
+                className="bg-white rounded-xl border border-[#d6d1ca] shadow-sm p-5 space-y-3"
+              >
+                <Label className="text-[#54565a] font-medium">Add an election role</Label>
+                <div className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-2">
+                  <Input
+                    placeholder="e.g. ICC Chairperson"
+                    value={newRoleTitle}
+                    onChange={(e) => setNewRoleTitle(e.target.value)}
+                  />
+                  <Input
+                    placeholder="Description (optional)"
+                    value={newRoleDesc}
+                    onChange={(e) => setNewRoleDesc(e.target.value)}
+                  />
+                  <Button type="submit" disabled={addingRole || !newRoleTitle.trim()} className="h-10">
+                    <Plus size={14} className="mr-1" /> {addingRole ? "Adding…" : "Add role"}
+                  </Button>
+                </div>
+              </form>
+            )}
+
+            {loading ? (
+              <div className="space-y-3">
+                {[1, 2].map((i) => <div key={i} className="h-40 bg-[#17458f]/10 rounded-xl animate-pulse" />)}
+              </div>
+            ) : roles.length === 0 ? (
+              <div className="text-center py-16 bg-white rounded-xl border border-[#d6d1ca] shadow-sm">
+                <p className="font-semibold text-[#54565a]">No roles have been added yet</p>
+                <p className="text-sm text-[#898a8d] mt-1">
+                  {canAddRole ? "Add a role above to get started." : "Check back once a Rotarian sets up the election roles."}
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {roles.map((role) => {
+                  const iAmCandidate = role.candidates.some((c) => c.candidate_id === profile?.id)
+                  const myVoteCandidateId = myVotes[role.id]
+                  const votedCandidate = role.candidates.find((c) => c.id === myVoteCandidateId)
+                  const votes = voteCounts[role.id] ?? new Map()
+                  const isRunning = pendingAction === `${role.id}-run`
+                  const isVoting = pendingAction === `${role.id}-vote`
+
+                  return (
+                    <div key={role.id} className="bg-white rounded-xl border border-[#d6d1ca] shadow-sm p-5 space-y-4">
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <p className="font-semibold text-[#17458f]">{role.title}</p>
+                          {role.description && <p className="text-xs text-[#898a8d] mt-0.5">{role.description}</p>}
+                        </div>
+                        {canRun && attendedAnyDay && !iAmCandidate && (
+                          <button
+                            onClick={() => handleRun(role.id)}
+                            disabled={isRunning}
+                            className="flex-shrink-0 text-xs font-semibold px-3.5 py-1.5 rounded-lg border border-[#17458f]/30 text-[#17458f] hover:bg-[#17458f]/5 disabled:opacity-50 transition-colors"
+                          >
+                            {isRunning ? "Submitting…" : "Run for this role"}
+                          </button>
+                        )}
+                      </div>
+
+                      <VoteBarChart
+                        candidates={role.candidates.map((c) => ({
+                          id: c.id,
+                          full_name: c.profiles?.full_name ?? "Unknown",
+                          clubName: c.profiles?.clubs?.club_name,
+                        }))}
+                        votes={votes}
+                      />
+
+                      {attendedAnyDay && role.candidates.length > 0 && (
+                        votedCandidate ? (
+                          <div className="flex items-center gap-1.5 text-xs font-semibold text-[#009739] pt-2 border-t border-[#d6d1ca]/60">
+                            <CheckCircle2 size={14} /> You voted for {votedCandidate.profiles?.full_name}
+                          </div>
+                        ) : (
+                          <div className="pt-3 border-t border-[#d6d1ca]/60 space-y-2">
+                            <div className="space-y-1.5">
+                              {role.candidates.map((c) => (
+                                <label
+                                  key={c.id}
+                                  className="flex items-center gap-2 text-sm text-[#54565a] cursor-pointer"
+                                >
+                                  <input
+                                    type="radio"
+                                    name={`vote-${role.id}`}
+                                    checked={selectedCandidate[role.id] === c.id}
+                                    onChange={() => setSelectedCandidate((prev) => ({ ...prev, [role.id]: c.id }))}
+                                  />
+                                  {c.profiles?.full_name ?? "Unknown"}
+                                </label>
+                              ))}
+                            </div>
+                            <Button
+                              onClick={() => handleVote(role.id)}
+                              disabled={isVoting || !selectedCandidate[role.id]}
+                              className="h-9"
+                            >
+                              {isVoting ? "Casting vote…" : "Cast Vote"}
+                            </Button>
+                          </div>
+                        )
+                      )}
+                    </div>
+                  )
+                })}
+              </div>
+            )}
+          </>
+        )}
+      </div>
+    </DashboardLayout>
+  )
+}

@@ -6,6 +6,7 @@ import { DashboardLayout } from "@/layouts/DashboardLayout"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { supabase, isSupabaseConfigured } from "@/lib/supabase"
+import { getInitials } from "@/lib/utils"
 import type { RegistrationStatus } from "@/types"
 
 type MemberRow = {
@@ -119,12 +120,7 @@ function MemberDetail({ member, onClose }: { member: MemberRow; onClose: () => v
         </button>
         <div className="flex items-center gap-3">
           <div className="w-12 h-12 rounded-full bg-[#f7a81b] flex items-center justify-center text-[#17458f] font-bold text-lg flex-shrink-0">
-            {member.full_name
-              .split(" ")
-              .map((n) => n[0])
-              .join("")
-              .toUpperCase()
-              .slice(0, 2)}
+            {getInitials(member.full_name)}
           </div>
           <div className="min-w-0">
             <p className="text-white font-bold text-base truncate">{member.full_name}</p>
@@ -409,12 +405,7 @@ export function MemberSearch() {
                         }`}
                       >
                         <div className="w-9 h-9 rounded-full bg-[#17458f]/10 flex items-center justify-center text-[#17458f] font-bold text-xs flex-shrink-0">
-                          {m.full_name
-                            .split(" ")
-                            .map((n) => n[0])
-                            .join("")
-                            .toUpperCase()
-                            .slice(0, 2)}
+                          {getInitials(m.full_name)}
                         </div>
                         <div className="flex-1 min-w-0">
                           <p className="text-sm font-semibold text-[#54565a] truncate">{m.full_name}</p>

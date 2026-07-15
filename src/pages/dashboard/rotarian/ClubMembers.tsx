@@ -3,6 +3,7 @@ import { Star, Users, Mail } from "lucide-react"
 import { supabase } from "@/lib/supabase"
 import { DashboardLayout } from "@/layouts/DashboardLayout"
 import { useAuth } from "@/context/AuthContext"
+import { getInitials } from "@/lib/utils"
 
 type RotarianMember = {
   id: string
@@ -15,7 +16,7 @@ type RotarianMember = {
 type ActionState = "idle" | "assigning"
 
 function Avatar({ name }: { name: string }) {
-  const initials = name.split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2)
+  const initials = getInitials(name)
   return (
     <div className="w-9 h-9 rounded-full bg-[#17458f]/10 flex items-center justify-center text-[#17458f] font-bold text-sm flex-shrink-0">
       {initials}

@@ -17,6 +17,7 @@ export interface Profile {
   approved: boolean
   club_type?: ClubType | null
   is_youth_services_director?: boolean
+  is_icc?: boolean
 }
 
 export interface Event {
@@ -67,4 +68,59 @@ export interface ProjectMedia {
   media_type: ProjectMediaType
   display_order: number
   created_at: string
+}
+
+export type IltsRegistrationStatus = "registered" | "present" | "absent"
+
+export interface IltsEvent {
+  id: string
+  title: string
+  description: string
+  event_date: string
+  registration_open: boolean
+  registration_deadline: string | null
+  created_by: string | null
+  created_at: string
+  num_days: number
+  election_day_number: number | null
+}
+
+export interface IltsRegistration {
+  id: string
+  ilts_event_id: string
+  volunteer_id: string
+  status: IltsRegistrationStatus
+  created_at: string
+}
+
+export type IltsAttendanceStatus = "present" | "absent"
+
+export interface IltsAttendanceRecord {
+  id: string
+  ilts_event_id: string
+  volunteer_id: string
+  day_number: number
+  status: IltsAttendanceStatus
+  created_at: string
+}
+
+export interface IltsElectionRole {
+  id: string
+  ilts_event_id: string
+  title: string
+  description: string
+  created_by: string | null
+  created_at: string
+}
+
+export interface IltsCandidate {
+  id: string
+  role_id: string
+  candidate_id: string
+  created_at: string
+}
+
+export interface IltsVoteCount {
+  candidate_id: string
+  votes: number
 }

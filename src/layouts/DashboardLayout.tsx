@@ -4,8 +4,9 @@ import {
   LayoutDashboard, Calendar, Clock, BarChart2, Search,
   UserCheck, FileText, Shield, User, Plus, LogOut,
   ClipboardList, TrendingUp, Menu, X, Sparkles, Star,
+  GraduationCap, Users,
 } from "lucide-react"
-import { cn } from "@/lib/utils"
+import { cn, getInitials } from "@/lib/utils"
 import { useAuth } from "@/context/AuthContext"
 import type { Role } from "@/types"
 
@@ -37,6 +38,7 @@ const ROLE_NAV: Record<Role, NavItemDef[]> = {
     { label: "Calendar", icon: Calendar, path: "/dashboard/member/calendar" },
     { label: "Events", icon: Calendar, path: "/dashboard/member/events" },
     { label: "Project Showcase", icon: Sparkles, path: "/dashboard/member/showcase" },
+    { label: "ILTS", icon: GraduationCap, path: "/dashboard/ilts" },
     { label: "My Hours", icon: Clock, path: "/dashboard/member/hours" },
     { label: "Profile", icon: User, path: "/dashboard/member/profile" },
   ],
@@ -47,6 +49,7 @@ const ROLE_NAV: Record<Role, NavItemDef[]> = {
     { label: "Create Event", icon: Plus, path: "/dashboard/bod/create-event" },
     { label: "Project Showcase", icon: Sparkles, path: "/dashboard/bod/showcase" },
     { label: "Club Members", icon: UserCheck, path: "/dashboard/bod/club-members" },
+    { label: "ILTS", icon: GraduationCap, path: "/dashboard/ilts" },
     { label: "My Hours", icon: Clock, path: "/dashboard/bod/hours" },
     { label: "Club Stats", icon: BarChart2, path: "/dashboard/bod/stats" },
     { label: "Profile", icon: User, path: "/dashboard/bod/profile" },
@@ -58,6 +61,7 @@ const ROLE_NAV: Record<Role, NavItemDef[]> = {
     { label: "Project Showcase", icon: Sparkles, path: "/dashboard/coordinator/showcase" },
     { label: "Volunteer Queue", icon: ClipboardList, path: "/dashboard/coordinator/queue" },
     { label: "Hour Tracking", icon: TrendingUp, path: "/dashboard/coordinator/hours" },
+    { label: "ILTS", icon: GraduationCap, path: "/dashboard/ilts" },
     { label: "Profile", icon: User, path: "/dashboard/coordinator/profile" },
   ],
   advisor: [
@@ -69,6 +73,7 @@ const ROLE_NAV: Record<Role, NavItemDef[]> = {
     { label: "Club Stats", icon: BarChart2, path: "/dashboard/advisor/stats" },
     { label: "Analytics", icon: BarChart2, path: "/dashboard/advisor/analytics" },
     { label: "Member Search", icon: Search, path: "/dashboard/advisor/search" },
+    { label: "ILTS", icon: GraduationCap, path: "/dashboard/ilts" },
     { label: "Profile", icon: User, path: "/dashboard/advisor/profile" },
   ],
   rotarian: [
@@ -80,18 +85,10 @@ const ROLE_NAV: Record<Role, NavItemDef[]> = {
     { label: "Member Search", icon: Search, path: "/dashboard/rotarian/search" },
     { label: "Approvals", icon: Shield, path: "/dashboard/rotarian/advisor-approvals" },
     { label: "My Rotary Club", icon: Star, path: "/dashboard/rotarian/club-members" },
+    { label: "ILTS", icon: GraduationCap, path: "/dashboard/ilts" },
     { label: "Audit Log", icon: FileText, path: "/dashboard/rotarian/audit" },
     { label: "Profile", icon: User, path: "/dashboard/rotarian/profile" },
   ],
-}
-
-function getInitials(name: string) {
-  return name
-    .split(" ")
-    .map((n) => n[0])
-    .join("")
-    .toUpperCase()
-    .slice(0, 2)
 }
 
 export function StatCard({
@@ -176,7 +173,10 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
 
   const role = profile?.role ?? "member"
-  const navItems = ROLE_NAV[role]
+  const navItems =
+    role === "rotarian" && profile?.is_youth_services_director
+      ? [...ROLE_NAV.rotarian, { label: "Manage ICC", icon: Users, path: "/dashboard/rotarian/icc-members" }]
+      : ROLE_NAV[role]
 
   async function handleSignOut() {
     await signOut()

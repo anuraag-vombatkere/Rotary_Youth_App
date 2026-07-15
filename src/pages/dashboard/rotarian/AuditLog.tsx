@@ -2,6 +2,7 @@ import { useState, useEffect } from "react"
 import { Search, Users, CheckCircle2, XCircle, ChevronDown } from "lucide-react"
 import { DashboardLayout } from "@/layouts/DashboardLayout"
 import { supabase } from "@/lib/supabase"
+import { getInitials } from "@/lib/utils"
 import type { Role, ClubType } from "@/types"
 
 type UserRow = {
@@ -208,7 +209,7 @@ export function AuditLog() {
                       <td className="px-5 py-3.5">
                         <div className="flex items-center gap-2.5">
                           <div className="w-7 h-7 rounded-full bg-[#17458f]/10 flex items-center justify-center text-[#17458f] font-bold text-[10px] flex-shrink-0">
-                            {u.full_name.split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2)}
+                            {getInitials(u.full_name)}
                           </div>
                           <span className="font-medium text-[#54565a]">{u.full_name}</span>
                         </div>

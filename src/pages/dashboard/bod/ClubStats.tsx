@@ -3,6 +3,7 @@ import { Users, Calendar, Clock, TrendingUp, Sparkles } from "lucide-react"
 import { DashboardLayout, StatCard } from "@/layouts/DashboardLayout"
 import { useAuth } from "@/context/AuthContext"
 import { supabase } from "@/lib/supabase"
+import { getInitials } from "@/lib/utils"
 
 type TopMember = {
   id: string
@@ -158,7 +159,7 @@ export function ClubStats() {
                   <li key={m.id} className="flex items-center gap-3 px-5 py-3">
                     <span className="w-5 text-xs font-bold text-[#898a8d] text-center">{i + 1}</span>
                     <div className="w-8 h-8 rounded-full bg-[#17458f]/10 flex items-center justify-center text-[#17458f] font-bold text-xs flex-shrink-0">
-                      {m.full_name.split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2)}
+                      {getInitials(m.full_name)}
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-medium text-[#54565a] truncate">{m.full_name}</p>
