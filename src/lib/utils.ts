@@ -5,10 +5,16 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
 
-// Some users type a pronoun tag into their full name at sign-up, e.g.
-// "Alex Tan (they/them)". Strip a trailing "(...)" chunk for display.
+const HONORIFIC_PREFIX = /^(mr|mrs|ms|miss|mx|dr|prof|sir|madam)\.?\s+/i
+
+// Some users type a pronoun/honorific into their full name at sign-up, either
+// as a leading title ("Mr John Tan") or a trailing tag ("Alex Tan (they/them)").
+// Strip both for display.
 export function stripPronounTag(fullName: string): string {
-  return fullName.replace(/\s*\([^)]*\)\s*$/, "").trim()
+  return fullName
+    .replace(/\s*\([^)]*\)\s*$/, "")
+    .replace(HONORIFIC_PREFIX, "")
+    .trim()
 }
 
 // First + last name initials only — ignores middle names and any trailing

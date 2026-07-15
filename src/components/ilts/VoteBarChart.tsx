@@ -1,10 +1,17 @@
 import { Crown } from "lucide-react"
+import { getInitials } from "@/lib/utils"
 
 type Candidate = {
   id: string
   full_name: string
   clubName?: string | null
 }
+
+const RANK_BADGE = [
+  "bg-[#f7a81b] text-[#17458f]",
+  "bg-[#17458f]/15 text-[#17458f]",
+  "bg-[#17458f]/10 text-[#17458f]",
+]
 
 export function VoteBarChart({
   candidates,
@@ -14,7 +21,6 @@ export function VoteBarChart({
   votes: Map<string, number>
 }) {
   const totalVotes = Array.from(votes.values()).reduce((sum, v) => sum + v, 0)
-  const maxVotes = Math.max(1, ...candidates.map((c) => votes.get(c.id) ?? 0))
   const sorted = [...candidates].sort((a, b) => (votes.get(b.id) ?? 0) - (votes.get(a.id) ?? 0))
   const leaderVotes = sorted.length > 0 ? votes.get(sorted[0].id) ?? 0 : 0
   const hasLeader = leaderVotes > 0 && sorted.filter((c) => (votes.get(c.id) ?? 0) === leaderVotes).length === 1
@@ -24,36 +30,41 @@ export function VoteBarChart({
   }
 
   return (
-    <div className="space-y-2.5">
-      {sorted.map((c) => {
-        const count = votes.get(c.id) ?? 0
-        const pct = Math.round((count / maxVotes) * 100)
-        const isLeader = hasLeader && count === leaderVotes
+    <div>
+      <div className="divide-y divide-[#d6d1ca]/60">
+        {sorted.map((c, i) => {
+          const count = votes.get(c.id) ?? 0
+          const pct = totalVotes > 0 ? Math.round((count / totalVotes) * 100) : 0
+          const isLeader = hasLeader && count === leaderVotes
 
-        return (
-          <div key={c.id} className="space-y-1">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 min-w-0">
-                {isLeader && <Crown size={12} className="text-[#f7a81b] flex-shrink-0" />}
-                <span className="text-sm font-medium text-[#54565a] truncate">{c.full_name}</span>
-                {c.clubName && <span className="text-xs text-[#898a8d] truncate">· {c.clubName}</span>}
-              </div>
-              <span className="text-xs font-semibold text-[#17458f] flex-shrink-0 tabular-nums">
-                {count} vote{count !== 1 ? "s" : ""}
-              </span>
-            </div>
-            <div className="h-7 rounded-full bg-[#17458f]/8 relative overflow-hidden">
+          return (
+            <div key={c.id} className="flex items-center gap-3 py-2.5">
               <div
-                className={`h-full rounded-full bg-[#17458f] transition-all duration-500 ease-out ${
-                  isLeader ? "ring-2 ring-[#f7a81b] ring-inset" : ""
+                className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-bold flex-shrink-0 ${
+                  RANK_BADGE[i] ?? "bg-[#f2f0ed] text-[#898a8d]"
                 }`}
-                style={{ width: `${Math.max(pct, count > 0 ? 4 : 0)}%` }}
-              />
+              >
+                {i + 1}
+              </div>
+              <div className="w-8 h-8 rounded-full bg-[#17458f]/10 flex items-center justify-center text-[#17458f] font-bold text-[11px] flex-shrink-0">
+                {getInitials(c.full_name)}
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-sm font-semibold text-[#54565a] truncate">{c.full_name}</span>
+                  {isLeader && <Crown size={13} className="text-[#f7a81b] flex-shrink-0" />}
+                </div>
+                {c.clubName && <p className="text-xs text-[#898a8d] truncate">{c.clubName}</p>}
+              </div>
+              <div className="text-right flex-shrink-0">
+                <p className="text-sm font-bold text-[#17458f] tabular-nums">{count}</p>
+                <p className="text-[10px] text-[#898a8d] tabular-nums">{pct}%</p>
+              </div>
             </div>
-          </div>
-        )
-      })}
-      <p className="text-xs text-[#898a8d] pt-1">{totalVotes} total vote{totalVotes !== 1 ? "s" : ""} cast</p>
+          )
+        })}
+      </div>
+      <p className="text-xs text-[#898a8d] pt-2.5">{totalVotes} total vote{totalVotes !== 1 ? "s" : ""} cast</p>
     </div>
   )
 }

@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react"
 import { Link, useParams } from "react-router-dom"
-import { ArrowLeft, Vote, Plus, CheckCircle2 } from "lucide-react"
+import { ArrowLeft, Vote, Plus, CheckCircle2, Trophy } from "lucide-react"
 import { supabase } from "@/lib/supabase"
 import { DashboardLayout } from "@/layouts/DashboardLayout"
 import { Button } from "@/components/ui/button"
@@ -17,6 +17,7 @@ type CandidateWithProfile = IltsCandidate & {
 type RoleWithCandidates = IltsElectionRole & { candidates: CandidateWithProfile[] }
 
 const INTERACTOR_ROLES = ["member", "bod", "coordinator"]
+type Tab = "vote" | "leaderboard"
 
 export function IltsElection() {
   const { profile } = useAuth()
@@ -33,6 +34,7 @@ export function IltsElection() {
   const [addingRole, setAddingRole] = useState(false)
   const [pendingAction, setPendingAction] = useState<string | null>(null)
   const [selectedCandidate, setSelectedCandidate] = useState<Record<string, string>>({})
+  const [tab, setTab] = useState<Tab>("vote")
 
   const load = useCallback(async () => {
     if (!eventId || !profile) return
@@ -134,6 +136,8 @@ export function IltsElection() {
 
   const canRun = !!(profile && INTERACTOR_ROLES.includes(profile.role))
   const canAddRole = profile?.role === "rotarian"
+  const canVote = attendedAnyDay || !!profile?.is_icc || profile?.role === "rotarian"
+  const myCandidacyRole = roles.find((r) => r.candidates.some((c) => c.candidate_id === profile?.id))
 
   return (
     <DashboardLayout>
@@ -166,7 +170,7 @@ export function IltsElection() {
           <div className="bg-[#e02927]/10 border border-[#e02927]/30 rounded-lg px-4 py-3 text-sm text-[#e02927]">{error}</div>
         )}
 
-        {!loading && !attendedAnyDay && (
+        {!loading && !canVote && (
           <div className="bg-[#f7a81b]/10 border border-[#f7a81b]/30 rounded-lg px-4 py-3 text-sm text-[#17458f]">
             Only interactors marked present on at least one day of ILTS can run for a role or vote. You can still view results below.
           </div>
@@ -179,7 +183,26 @@ export function IltsElection() {
           </div>
         ) : (
           <>
-            {canAddRole && (
+            <div className="flex items-center gap-1.5">
+              <button
+                onClick={() => setTab("vote")}
+                className={`text-sm font-semibold px-4 py-2 rounded-lg transition-colors ${
+                  tab === "vote" ? "bg-[#17458f] text-white" : "bg-white border border-[#d6d1ca] text-[#54565a] hover:border-[#17458f]/40"
+                }`}
+              >
+                Vote
+              </button>
+              <button
+                onClick={() => setTab("leaderboard")}
+                className={`inline-flex items-center gap-1.5 text-sm font-semibold px-4 py-2 rounded-lg transition-colors ${
+                  tab === "leaderboard" ? "bg-[#17458f] text-white" : "bg-white border border-[#d6d1ca] text-[#54565a] hover:border-[#17458f]/40"
+                }`}
+              >
+                <Trophy size={14} /> Leaderboard
+              </button>
+            </div>
+
+            {tab === "vote" && canAddRole && (
               <form
                 onSubmit={handleAddRole}
                 className="bg-white rounded-xl border border-[#d6d1ca] shadow-sm p-5 space-y-3"
@@ -214,13 +237,31 @@ export function IltsElection() {
                   {canAddRole ? "Add a role above to get started." : "Check back once a Rotarian sets up the election roles."}
                 </p>
               </div>
+            ) : tab === "leaderboard" ? (
+              <div className="space-y-4">
+                {roles.map((role) => (
+                  <div key={role.id} className="bg-white rounded-xl border border-[#d6d1ca] shadow-sm p-5 space-y-4">
+                    <div>
+                      <p className="font-semibold text-[#17458f]">{role.title}</p>
+                      {role.description && <p className="text-xs text-[#898a8d] mt-0.5">{role.description}</p>}
+                    </div>
+                    <VoteBarChart
+                      candidates={role.candidates.map((c) => ({
+                        id: c.id,
+                        full_name: c.profiles?.full_name ?? "Unknown",
+                        clubName: c.profiles?.clubs?.club_name,
+                      }))}
+                      votes={voteCounts[role.id] ?? new Map()}
+                    />
+                  </div>
+                ))}
+              </div>
             ) : (
               <div className="space-y-4">
                 {roles.map((role) => {
                   const iAmCandidate = role.candidates.some((c) => c.candidate_id === profile?.id)
                   const myVoteCandidateId = myVotes[role.id]
                   const votedCandidate = role.candidates.find((c) => c.id === myVoteCandidateId)
-                  const votes = voteCounts[role.id] ?? new Map()
                   const isRunning = pendingAction === `${role.id}-run`
                   const isVoting = pendingAction === `${role.id}-vote`
 
@@ -231,7 +272,11 @@ export function IltsElection() {
                           <p className="font-semibold text-[#17458f]">{role.title}</p>
                           {role.description && <p className="text-xs text-[#898a8d] mt-0.5">{role.description}</p>}
                         </div>
-                        {canRun && attendedAnyDay && !iAmCandidate && (
+                        {iAmCandidate ? (
+                          <span className="flex-shrink-0 inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-[#009739]/10 text-[#009739] border border-[#009739]/30">
+                            <CheckCircle2 size={13} /> You're running
+                          </span>
+                        ) : canRun && attendedAnyDay && !myCandidacyRole ? (
                           <button
                             onClick={() => handleRun(role.id)}
                             disabled={isRunning}
@@ -239,25 +284,22 @@ export function IltsElection() {
                           >
                             {isRunning ? "Submitting…" : "Run for this role"}
                           </button>
-                        )}
+                        ) : canRun && attendedAnyDay && myCandidacyRole ? (
+                          <span className="flex-shrink-0 text-xs text-[#898a8d]">
+                            Already running for {myCandidacyRole.title}
+                          </span>
+                        ) : null}
                       </div>
 
-                      <VoteBarChart
-                        candidates={role.candidates.map((c) => ({
-                          id: c.id,
-                          full_name: c.profiles?.full_name ?? "Unknown",
-                          clubName: c.profiles?.clubs?.club_name,
-                        }))}
-                        votes={votes}
-                      />
-
-                      {attendedAnyDay && role.candidates.length > 0 && (
+                      {role.candidates.length === 0 ? (
+                        <p className="text-sm text-[#898a8d]">No candidates yet</p>
+                      ) : canVote ? (
                         votedCandidate ? (
-                          <div className="flex items-center gap-1.5 text-xs font-semibold text-[#009739] pt-2 border-t border-[#d6d1ca]/60">
+                          <div className="flex items-center gap-1.5 text-xs font-semibold text-[#009739]">
                             <CheckCircle2 size={14} /> You voted for {votedCandidate.profiles?.full_name}
                           </div>
                         ) : (
-                          <div className="pt-3 border-t border-[#d6d1ca]/60 space-y-2">
+                          <div className="space-y-2">
                             <div className="space-y-1.5">
                               {role.candidates.map((c) => (
                                 <label
@@ -271,6 +313,9 @@ export function IltsElection() {
                                     onChange={() => setSelectedCandidate((prev) => ({ ...prev, [role.id]: c.id }))}
                                   />
                                   {c.profiles?.full_name ?? "Unknown"}
+                                  {c.profiles?.clubs?.club_name && (
+                                    <span className="text-xs text-[#898a8d]">· {c.profiles.clubs.club_name}</span>
+                                  )}
                                 </label>
                               ))}
                             </div>
@@ -283,6 +328,17 @@ export function IltsElection() {
                             </Button>
                           </div>
                         )
+                      ) : (
+                        <div className="space-y-1">
+                          {role.candidates.map((c) => (
+                            <p key={c.id} className="text-sm text-[#54565a]">
+                              {c.profiles?.full_name ?? "Unknown"}
+                              {c.profiles?.clubs?.club_name && (
+                                <span className="text-xs text-[#898a8d]"> · {c.profiles.clubs.club_name}</span>
+                              )}
+                            </p>
+                          ))}
+                        </div>
                       )}
                     </div>
                   )
