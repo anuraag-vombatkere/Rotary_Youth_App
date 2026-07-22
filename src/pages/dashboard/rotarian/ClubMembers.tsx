@@ -48,6 +48,9 @@ export function RotarianClubMembers() {
 
   useEffect(() => { load() }, [load])
 
+  const hasYsd = members.some((m) => m.is_youth_services_director)
+  const canManageYsd = !!profile?.is_youth_services_director || !hasYsd
+
   async function handleAssign(target: RotarianMember) {
     setActionState((prev) => ({ ...prev, [target.id]: "assigning" }))
 
@@ -94,6 +97,7 @@ export function RotarianClubMembers() {
           <p className="text-sm text-[#898a8d] mt-1">
             Assign a Youth Services Director — they alone approve Teacher Advisor sign-ups for
             the Interact/Rotaract clubs your club sponsors.
+            {!canManageYsd && " Only the current Youth Services Director can reassign this role."}
           </p>
         </div>
 
@@ -140,7 +144,7 @@ export function RotarianClubMembers() {
                         Youth Services Director
                       </span>
                     )}
-                    {isYsd ? (
+                    {canManageYsd && (isYsd ? (
                       <button
                         onClick={() => handleUnassign(m)}
                         disabled={state === "assigning"}
@@ -157,7 +161,7 @@ export function RotarianClubMembers() {
                         <Star size={13} />
                         {state === "assigning" ? "Assigning…" : "Make YSD"}
                       </button>
-                    )}
+                    ))}
                   </div>
                 </div>
               )
