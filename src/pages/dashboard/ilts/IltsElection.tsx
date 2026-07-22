@@ -209,7 +209,7 @@ export function IltsElection() {
 
         {!loading && !electionEnabled && (
           <div className="bg-[#898a8d]/10 border border-[#898a8d]/30 rounded-lg px-4 py-3 text-sm text-[#54565a]">
-            Elections are currently closed by a Rotarian. You can still view results below.
+            Elections are currently closed by a member of the Organising Team. You can still view results below.
           </div>
         )}
 
