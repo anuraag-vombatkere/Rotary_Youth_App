@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from "react"
 import { Link, Navigate, useParams } from "react-router-dom"
-import { ArrowLeft, Calendar, Building2, CheckCircle2, XCircle, Search, X, Vote } from "lucide-react"
+import { ArrowLeft, Calendar, Building2, CheckCircle2, XCircle, Search, X, Vote, UserCheck } from "lucide-react"
 import { supabase } from "@/lib/supabase"
 import { DashboardLayout } from "@/layouts/DashboardLayout"
 import { Input } from "@/components/ui/input"
@@ -11,8 +11,11 @@ import type { IltsEvent, IltsAttendanceStatus, IltsAttendanceRecord } from "@/ty
 type Roster = {
   id: string
   volunteer_id: string
+  approved: boolean
   profiles: { full_name: string; email: string; clubs: { club_name: string } | null } | null
 }
+
+type SubTab = "attendance" | "registrations"
 
 function formatDate(iso: string) {
   return new Date(iso).toLocaleString("en-SG", {
@@ -48,6 +51,7 @@ export function IltsAttendance() {
   const [pendingId, setPendingId] = useState<string | null>(null)
   const [query, setQuery] = useState("")
   const [clubFilter, setClubFilter] = useState<string>("all")
+  const [subTab, setSubTab] = useState<SubTab>("attendance")
 
   const canManage = !!(profile?.is_ilts_organiser || profile?.is_youth_services_director)
 
@@ -63,7 +67,7 @@ export function IltsAttendance() {
       supabase.from("ilts_events").select("*").eq("id", eventId).single(),
       supabase
         .from("ilts_registrations")
-        .select("id, volunteer_id, profiles!volunteer_id(full_name, email, clubs!club_id(club_name))")
+        .select("id, volunteer_id, approved, profiles!volunteer_id(full_name, email, clubs!club_id(club_name))")
         .eq("ilts_event_id", eventId)
         .order("created_at"),
       supabase.from("ilts_attendance").select("*").eq("ilts_event_id", eventId),
@@ -114,20 +118,39 @@ export function IltsAttendance() {
     }
   }
 
+  async function handleApproveRegistration(id: string) {
+    setPendingId(id)
+    const { error } = await supabase.from("ilts_registrations").update({ approved: true }).eq("id", id)
+    setPendingId(null)
+    if (error) { setError(error.message); return }
+    setRoster((prev) => prev.map((r) => (r.id === id ? { ...r, approved: true } : r)))
+  }
+
+  async function handleRejectRegistration(id: string) {
+    setPendingId(id)
+    const { error } = await supabase.from("ilts_registrations").delete().eq("id", id)
+    setPendingId(null)
+    if (error) { setError(error.message); return }
+    setRoster((prev) => prev.filter((r) => r.id !== id))
+  }
+
   const statusFor = (volunteerId: string): IltsAttendanceStatus => attendanceByVolunteer.get(volunteerId) ?? "absent"
 
-  const presentCount = roster.filter((r) => statusFor(r.volunteer_id) === "present").length
-  const absentCount = roster.length - presentCount
+  const approvedRoster = roster.filter((r) => r.approved)
+  const pendingRegistrations = roster.filter((r) => !r.approved)
+
+  const presentCount = approvedRoster.filter((r) => statusFor(r.volunteer_id) === "present").length
+  const absentCount = approvedRoster.length - presentCount
 
   const clubOptions = Array.from(
     new Map(
-      roster
+      approvedRoster
         .filter((r) => r.profiles?.clubs?.club_name)
         .map((r) => [r.profiles!.clubs!.club_name, r.profiles!.clubs!.club_name])
     ).values()
   ).sort()
 
-  const filteredRoster = roster.filter((r) => {
+  const filteredRoster = approvedRoster.filter((r) => {
     const term = query.toLowerCase().trim()
     const matchSearch =
       !term ||
@@ -168,6 +191,97 @@ export function IltsAttendance() {
           <div className="bg-[#e02927]/10 border border-[#e02927]/30 rounded-lg px-4 py-3 text-sm text-[#e02927]">{error}</div>
         )}
 
+        <div className="flex items-center gap-1.5">
+          <button
+            onClick={() => setSubTab("attendance")}
+            className={`text-sm font-semibold px-4 py-2 rounded-lg transition-colors ${
+              subTab === "attendance" ? "bg-[#17458f] text-white" : "bg-white border border-[#d6d1ca] text-[#54565a] hover:border-[#17458f]/40"
+            }`}
+          >
+            Attendance
+          </button>
+          <button
+            onClick={() => setSubTab("registrations")}
+            className={`inline-flex items-center gap-1.5 text-sm font-semibold px-4 py-2 rounded-lg transition-colors ${
+              subTab === "registrations" ? "bg-[#17458f] text-white" : "bg-white border border-[#d6d1ca] text-[#54565a] hover:border-[#17458f]/40"
+            }`}
+          >
+            <UserCheck size={14} /> Registrations
+            {pendingRegistrations.length > 0 && (
+              <span
+                className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${
+                  subTab === "registrations" ? "bg-white/20 text-white" : "bg-[#f7a81b]/15 text-[#f7a81b]"
+                }`}
+              >
+                {pendingRegistrations.length}
+              </span>
+            )}
+          </button>
+        </div>
+
+        {subTab === "registrations" ? (
+          <div className="bg-white rounded-xl border border-[#d6d1ca] shadow-sm overflow-hidden">
+            <div className="px-4 py-3 border-b border-[#d6d1ca]/50">
+              <p className="text-xs font-semibold text-[#898a8d] uppercase tracking-wide">
+                {loading
+                  ? "Loading…"
+                  : `${pendingRegistrations.length} pending registration${pendingRegistrations.length !== 1 ? "s" : ""}`}
+              </p>
+            </div>
+            {loading ? (
+              <div className="p-4 space-y-3">
+                {[1, 2].map((i) => (
+                  <div key={i} className="animate-pulse flex items-center gap-3 p-2">
+                    <div className="w-9 h-9 bg-white rounded-full flex-shrink-0" />
+                    <div className="flex-1 space-y-1.5">
+                      <div className="h-3.5 bg-white rounded w-1/2" />
+                      <div className="h-3 bg-white rounded w-1/3" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : pendingRegistrations.length === 0 ? (
+              <div className="p-10 text-center">
+                <p className="text-sm text-[#898a8d]">No pending registrations — everyone who signed up has been reviewed</p>
+              </div>
+            ) : (
+              <div className="divide-y divide-gray-50">
+                {pendingRegistrations.map((r) => (
+                  <div key={r.id} className="px-4 py-3 flex items-center gap-3">
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-semibold text-[#54565a] truncate">
+                        {r.profiles?.full_name ?? "Unknown"}
+                      </p>
+                      <div className="flex items-center gap-1.5 mt-0.5">
+                        <Building2 size={10} className="text-[#898a8d] flex-shrink-0" />
+                        <span className="text-xs text-[#898a8d] truncate">
+                          {r.profiles?.clubs?.club_name ?? "No club"}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2 flex-shrink-0">
+                      <button
+                        onClick={() => handleApproveRegistration(r.id)}
+                        disabled={pendingId === r.id}
+                        className="text-xs font-semibold px-3 py-1.5 rounded-lg border border-[#009739]/30 text-[#009739] hover:bg-[#009739] hover:text-white disabled:opacity-50 transition-colors"
+                      >
+                        Approve
+                      </button>
+                      <button
+                        onClick={() => handleRejectRegistration(r.id)}
+                        disabled={pendingId === r.id}
+                        className="text-xs font-semibold px-3 py-1.5 rounded-lg border border-[#e02927]/30 text-[#e02927] hover:bg-[#e02927] hover:text-white disabled:opacity-50 transition-colors"
+                      >
+                        Reject
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        ) : (
+        <>
         {!loading && days.length > 1 && (
           <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
             {days.map((day) => {
@@ -243,7 +357,7 @@ export function IltsAttendance() {
             <p className="text-xs font-semibold text-[#898a8d] uppercase tracking-wide">
               {loading
                 ? "Loading…"
-                : `${filteredRoster.length} of ${roster.length} registrant${roster.length !== 1 ? "s" : ""}`}
+                : `${filteredRoster.length} of ${approvedRoster.length} approved registrant${approvedRoster.length !== 1 ? "s" : ""}`}
             </p>
           </div>
 
@@ -259,9 +373,9 @@ export function IltsAttendance() {
                 </div>
               ))}
             </div>
-          ) : roster.length === 0 ? (
+          ) : approvedRoster.length === 0 ? (
             <div className="p-10 text-center">
-              <p className="text-sm text-[#898a8d]">No one has registered yet</p>
+              <p className="text-sm text-[#898a8d]">No approved registrants yet</p>
             </div>
           ) : filteredRoster.length === 0 ? (
             <div className="p-10 text-center">
@@ -312,6 +426,8 @@ export function IltsAttendance() {
             </div>
           )}
         </div>
+        </>
+        )}
       </div>
     </DashboardLayout>
   )

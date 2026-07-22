@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react"
 import { Link, useParams } from "react-router-dom"
-import { ArrowLeft, Vote, Plus, CheckCircle2, Trophy, Power } from "lucide-react"
+import { ArrowLeft, Vote, Plus, CheckCircle2, Trophy, Power, ShieldCheck, Clock, XCircle } from "lucide-react"
 import { supabase } from "@/lib/supabase"
 import { DashboardLayout } from "@/layouts/DashboardLayout"
 import { Button } from "@/components/ui/button"
@@ -17,7 +17,13 @@ type CandidateWithProfile = IltsCandidate & {
 type RoleWithCandidates = IltsElectionRole & { candidates: CandidateWithProfile[] }
 
 const INTERACTOR_ROLES = ["member", "bod", "coordinator"]
-type Tab = "vote" | "leaderboard"
+type Tab = "vote" | "leaderboard" | "approval"
+
+const CANDIDACY_STATUS_STYLES: Record<string, string> = {
+  pending: "bg-[#f7a81b]/10 text-[#f7a81b] border-[#f7a81b]/30",
+  approved: "bg-[#009739]/10 text-[#009739] border-[#009739]/30",
+  denied: "bg-[#e02927]/10 text-[#e02927] border-[#e02927]/30",
+}
 
 export function IltsElection() {
   const { profile } = useAuth()
@@ -55,7 +61,7 @@ export function IltsElection() {
       supabase
         .from("ilts_election_roles")
         .select(
-          "*, ilts_candidates(id, role_id, candidate_id, created_at, profiles!candidate_id(full_name, clubs!club_id(club_name)))"
+          "*, ilts_candidates(id, role_id, candidate_id, status, created_at, profiles!candidate_id(full_name, clubs!club_id(club_name)))"
         )
         .eq("ilts_event_id", eventId)
         .order("created_at"),
@@ -123,6 +129,14 @@ export function IltsElection() {
     load()
   }
 
+  async function handleReviewCandidacy(candidateRowId: string, status: "approved" | "denied") {
+    setPendingAction(`${candidateRowId}-review`)
+    const { error } = await supabase.from("ilts_candidates").update({ status }).eq("id", candidateRowId)
+    setPendingAction(null)
+    if (error) { setError(error.message); return }
+    load()
+  }
+
   async function handleVote(roleId: string) {
     const candidateRowId = selectedCandidate[roleId]
     if (!profile || !candidateRowId) return
@@ -143,6 +157,7 @@ export function IltsElection() {
   const canToggleElection = isOrganiser
   const canVote = (attendedAnyDay || isOrganiser || isRotarian) && electionEnabled
   const myCandidacyRole = roles.find((r) => r.candidates.some((c) => c.candidate_id === profile?.id))
+  const pendingCandidacyCount = roles.reduce((n, r) => n + r.candidates.filter((c) => c.status === "pending").length, 0)
 
   async function handleToggleElection() {
     if (!event) return
@@ -243,6 +258,25 @@ export function IltsElection() {
               >
                 <Trophy size={14} /> Leaderboard
               </button>
+              {isOrganiser && (
+                <button
+                  onClick={() => setTab("approval")}
+                  className={`inline-flex items-center gap-1.5 text-sm font-semibold px-4 py-2 rounded-lg transition-colors ${
+                    tab === "approval" ? "bg-[#17458f] text-white" : "bg-white border border-[#d6d1ca] text-[#54565a] hover:border-[#17458f]/40"
+                  }`}
+                >
+                  <ShieldCheck size={14} /> Election Approval
+                  {pendingCandidacyCount > 0 && (
+                    <span
+                      className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${
+                        tab === "approval" ? "bg-white/20 text-white" : "bg-[#f7a81b]/15 text-[#f7a81b]"
+                      }`}
+                    >
+                      {pendingCandidacyCount}
+                    </span>
+                  )}
+                </button>
+              )}
             </div>
 
             {tab === "vote" && canAddRole && (
@@ -289,20 +323,86 @@ export function IltsElection() {
                       {role.description && <p className="text-xs text-[#898a8d] mt-0.5">{role.description}</p>}
                     </div>
                     <VoteBarChart
-                      candidates={role.candidates.map((c) => ({
-                        id: c.id,
-                        full_name: c.profiles?.full_name ?? "Unknown",
-                        clubName: c.profiles?.clubs?.club_name,
-                      }))}
+                      candidates={role.candidates
+                        .filter((c) => c.status === "approved")
+                        .map((c) => ({
+                          id: c.id,
+                          full_name: c.profiles?.full_name ?? "Unknown",
+                          clubName: c.profiles?.clubs?.club_name,
+                        }))}
                       votes={voteCounts[role.id] ?? new Map()}
                     />
+                  </div>
+                ))}
+              </div>
+            ) : tab === "approval" ? (
+              <div className="space-y-4">
+                {roles.map((role) => (
+                  <div key={role.id} className="bg-white rounded-xl border border-[#d6d1ca] shadow-sm p-5 space-y-4">
+                    <div>
+                      <p className="font-semibold text-[#17458f]">{role.title}</p>
+                      {role.description && <p className="text-xs text-[#898a8d] mt-0.5">{role.description}</p>}
+                    </div>
+                    {role.candidates.length === 0 ? (
+                      <p className="text-sm text-[#898a8d]">No candidates yet</p>
+                    ) : (
+                      <div className="space-y-2">
+                        {role.candidates.map((c) => {
+                          const isReviewing = pendingAction === `${c.id}-review`
+                          return (
+                            <div
+                              key={c.id}
+                              className="flex items-center justify-between gap-3 px-3 py-2.5 rounded-lg border border-[#d6d1ca]/60"
+                            >
+                              <div className="min-w-0">
+                                <p className="text-sm font-semibold text-[#54565a] truncate">
+                                  {c.profiles?.full_name ?? "Unknown"}
+                                </p>
+                                {c.profiles?.clubs?.club_name && (
+                                  <p className="text-xs text-[#898a8d] truncate">{c.profiles.clubs.club_name}</p>
+                                )}
+                              </div>
+                              <div className="flex items-center gap-2 flex-shrink-0">
+                                <span
+                                  className={`inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full border capitalize ${CANDIDACY_STATUS_STYLES[c.status]}`}
+                                >
+                                  {c.status === "pending" && <Clock size={10} />}
+                                  {c.status === "approved" && <CheckCircle2 size={10} />}
+                                  {c.status === "denied" && <XCircle size={10} />}
+                                  {c.status}
+                                </span>
+                                {c.status !== "approved" && (
+                                  <button
+                                    onClick={() => handleReviewCandidacy(c.id, "approved")}
+                                    disabled={isReviewing}
+                                    className="text-xs font-semibold px-2.5 py-1 rounded-lg border border-[#009739]/30 text-[#009739] hover:bg-[#009739] hover:text-white disabled:opacity-50 transition-colors"
+                                  >
+                                    Approve
+                                  </button>
+                                )}
+                                {c.status !== "denied" && (
+                                  <button
+                                    onClick={() => handleReviewCandidacy(c.id, "denied")}
+                                    disabled={isReviewing}
+                                    className="text-xs font-semibold px-2.5 py-1 rounded-lg border border-[#e02927]/30 text-[#e02927] hover:bg-[#e02927] hover:text-white disabled:opacity-50 transition-colors"
+                                  >
+                                    Deny
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+                          )
+                        })}
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>
             ) : (
               <div className="space-y-4">
                 {roles.map((role) => {
-                  const iAmCandidate = role.candidates.some((c) => c.candidate_id === profile?.id)
+                  const myCandidacy = role.candidates.find((c) => c.candidate_id === profile?.id)
+                  const approvedCandidates = role.candidates.filter((c) => c.status === "approved")
                   const myVoteCandidateId = myVotes[role.id]
                   const votedCandidate = role.candidates.find((c) => c.id === myVoteCandidateId)
                   const isRunning = pendingAction === `${role.id}-run`
@@ -315,9 +415,13 @@ export function IltsElection() {
                           <p className="font-semibold text-[#17458f]">{role.title}</p>
                           {role.description && <p className="text-xs text-[#898a8d] mt-0.5">{role.description}</p>}
                         </div>
-                        {iAmCandidate ? (
-                          <span className="flex-shrink-0 inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-[#009739]/10 text-[#009739] border border-[#009739]/30">
-                            <CheckCircle2 size={13} /> You're running
+                        {myCandidacy ? (
+                          <span
+                            className={`flex-shrink-0 inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border ${CANDIDACY_STATUS_STYLES[myCandidacy.status]}`}
+                          >
+                            {myCandidacy.status === "pending" && <><Clock size={13} /> Pending approval</>}
+                            {myCandidacy.status === "approved" && <><CheckCircle2 size={13} /> You're running</>}
+                            {myCandidacy.status === "denied" && <><XCircle size={13} /> Not approved to run</>}
                           </span>
                         ) : canRun && attendedAnyDay && !myCandidacyRole ? (
                           <button
@@ -334,8 +438,8 @@ export function IltsElection() {
                         ) : null}
                       </div>
 
-                      {role.candidates.length === 0 ? (
-                        <p className="text-sm text-[#898a8d]">No candidates yet</p>
+                      {approvedCandidates.length === 0 ? (
+                        <p className="text-sm text-[#898a8d]">No approved candidates yet</p>
                       ) : canVote ? (
                         votedCandidate ? (
                           <div className="flex items-center gap-1.5 text-xs font-semibold text-[#009739]">
@@ -344,7 +448,7 @@ export function IltsElection() {
                         ) : (
                           <div className="space-y-2">
                             <div className="space-y-1.5">
-                              {role.candidates.map((c) => (
+                              {approvedCandidates.map((c) => (
                                 <label
                                   key={c.id}
                                   className="flex items-center gap-2 text-sm text-[#54565a] cursor-pointer"
@@ -373,7 +477,7 @@ export function IltsElection() {
                         )
                       ) : (
                         <div className="space-y-1">
-                          {role.candidates.map((c) => (
+                          {approvedCandidates.map((c) => (
                             <p key={c.id} className="text-sm text-[#54565a]">
                               {c.profiles?.full_name ?? "Unknown"}
                               {c.profiles?.clubs?.club_name && (

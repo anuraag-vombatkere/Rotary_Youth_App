@@ -91,6 +91,7 @@ export interface IltsRegistration {
   ilts_event_id: string
   volunteer_id: string
   status: IltsRegistrationStatus
+  approved: boolean
   created_at: string
 }
 
@@ -114,10 +115,13 @@ export interface IltsElectionRole {
   created_at: string
 }
 
+export type IltsCandidateStatus = "pending" | "approved" | "denied"
+
 export interface IltsCandidate {
   id: string
   role_id: string
   candidate_id: string
+  status: IltsCandidateStatus
   created_at: string
 }
 

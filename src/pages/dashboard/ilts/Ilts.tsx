@@ -6,7 +6,7 @@ import { DashboardLayout } from "@/layouts/DashboardLayout"
 import { useAuth } from "@/context/AuthContext"
 import type { IltsEvent, IltsRegistrationStatus } from "@/types"
 
-type MyRegistration = { id: string; status: IltsRegistrationStatus }
+type MyRegistration = { id: string; status: IltsRegistrationStatus; approved: boolean }
 
 function formatDate(iso: string) {
   return new Date(iso).toLocaleString("en-SG", {
@@ -40,14 +40,16 @@ export function Ilts() {
 
     const [{ data: eventData, error: eventError }, { data: regData }] = await Promise.all([
       supabase.from("ilts_events").select("*").order("event_date", { ascending: false }),
-      supabase.from("ilts_registrations").select("id, ilts_event_id, status").eq("volunteer_id", profile.id),
+      supabase.from("ilts_registrations").select("id, ilts_event_id, status, approved").eq("volunteer_id", profile.id),
     ])
 
     if (eventError) { setError(eventError.message); setLoading(false); return }
 
     setEvents((eventData ?? []) as IltsEvent[])
     setMyRegistrations(
-      new Map((regData ?? []).map((r) => [r.ilts_event_id as string, { id: r.id, status: r.status } as MyRegistration]))
+      new Map(
+        (regData ?? []).map((r) => [r.ilts_event_id as string, { id: r.id, status: r.status, approved: r.approved } as MyRegistration])
+      )
     )
     setLoading(false)
   }, [profile])
@@ -60,11 +62,11 @@ export function Ilts() {
     const { data, error } = await supabase
       .from("ilts_registrations")
       .insert({ ilts_event_id: event.id, volunteer_id: profile.id })
-      .select("id, status")
+      .select("id, status, approved")
       .single()
     setPendingId(null)
     if (error) { setError(error.message); return }
-    if (data) setMyRegistrations((prev) => new Map(prev).set(event.id, { id: data.id, status: data.status }))
+    if (data) setMyRegistrations((prev) => new Map(prev).set(event.id, { id: data.id, status: data.status, approved: data.approved }))
   }
 
   async function handleCancel(event: IltsEvent) {
@@ -193,9 +195,15 @@ export function Ilts() {
                         )
                       ) : reg.status === "registered" ? (
                         <div className="flex items-center gap-2">
-                          <span className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-[#009739]/10 text-[#009739] border border-[#009739]/30">
-                            Registered ✓
-                          </span>
+                          {reg.approved ? (
+                            <span className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-[#009739]/10 text-[#009739] border border-[#009739]/30">
+                              Registered ✓
+                            </span>
+                          ) : (
+                            <span className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-[#f7a81b]/10 text-[#f7a81b] border border-[#f7a81b]/30">
+                              Pending approval
+                            </span>
+                          )}
                           <button
                             onClick={() => handleCancel(event)}
                             disabled={isPending}

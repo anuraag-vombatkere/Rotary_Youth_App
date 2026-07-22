@@ -16,6 +16,7 @@ import { isSchoolEmail } from "@/lib/emailValidation"
 const signUpSchema = z
   .object({
     first_name: z.string().trim().min(2, "First name must be at least 2 characters").max(100),
+    middle_name: z.string().trim().max(100).optional(),
     last_name: z.string().trim().min(2, "Last name must be at least 2 characters").max(100),
     prefix: z.string().optional(),
     email: z
@@ -77,10 +78,25 @@ function DesktopPanel() {
       <div className="absolute -top-24 -right-24 w-80 h-80 rounded-full bg-white/5" />
       <div className="absolute -bottom-32 -left-20 w-96 h-96 rounded-full bg-white/5" />
       <div className="absolute top-1/2 right-0 w-48 h-48 rounded-full bg-[#f7a81b]/10 translate-x-1/2 -translate-y-1/2" />
-      <div className="relative z-10 text-center max-w-xs">
-        <img src="/rotary-logo-full.png" alt="Rotary International" className="w-40 mx-auto mb-6 object-contain" />
-        <h1 className="text-3xl font-bold text-white mb-1 tracking-tight">Rotary Youth App</h1>
-        <p className="text-[#f7a81b] font-semibold text-sm uppercase tracking-widest mb-6">ICC Singapore</p>
+      <div className="relative z-10 text-center max-w-xs -translate-y-24">
+        <img src="/rotary-logo-full.png" alt="Rotary International" className="w-48 mx-auto mb-6 object-contain" />
+        <h1 className="text-3xl font-bold text-white mb-4 tracking-tight">Rotary Youth App</h1>
+        <div className="grid grid-cols-2 gap-4">
+          <div className="flex flex-col items-center gap-2">
+            <img src="/interact-logo.png" alt="Interact" className="h-16 object-contain" />
+            <div className="text-center leading-tight">
+              <div className="text-lg font-bold text-[#f7a81b]">26</div>
+              <div className="text-white/60 text-[10px] uppercase tracking-wide">Clubs</div>
+            </div>
+          </div>
+          <div className="flex flex-col items-center gap-2">
+            <img src="/rotaract-logo.png" alt="Rotaract" className="h-16 object-contain" />
+            <div className="text-center leading-tight">
+              <div className="text-lg font-bold text-[#f7a81b]">3</div>
+              <div className="text-white/60 text-[10px] uppercase tracking-wide">Clubs</div>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   )
@@ -93,9 +109,24 @@ function MobileHero() {
       <div className="absolute -top-16 -right-16 w-48 h-48 rounded-full bg-white/5" />
       <div className="absolute -bottom-10 -left-10 w-36 h-36 rounded-full bg-white/5" />
       <div className="absolute top-1/2 right-0 w-28 h-28 rounded-full bg-[#f7a81b]/10 translate-x-1/2 -translate-y-1/2" />
-      <img src="/rotary-logo-full.png" alt="Rotary International" className="relative w-28 mb-4 object-contain" />
+      <img src="/rotary-logo-full.png" alt="Rotary International" className="relative w-36 mb-4 object-contain" />
       <h1 className="relative text-2xl font-bold text-white tracking-tight">Rotary Youth App</h1>
-      <p className="relative text-[#f7a81b] text-xs font-semibold uppercase tracking-widest mt-1">ICC Singapore</p>
+      <div className="relative grid grid-cols-2 gap-4 mt-3 w-full max-w-[240px]">
+        <div className="flex flex-col items-center gap-1.5">
+          <img src="/interact-logo.png" alt="Interact" className="h-12 object-contain" />
+          <div className="text-center leading-tight">
+            <div className="text-xs font-bold text-[#f7a81b]">26</div>
+            <div className="text-white/60 text-[9px] uppercase tracking-wide">Clubs</div>
+          </div>
+        </div>
+        <div className="flex flex-col items-center gap-1.5">
+          <img src="/rotaract-logo.png" alt="Rotaract" className="h-12 object-contain" />
+          <div className="text-center leading-tight">
+            <div className="text-xs font-bold text-[#f7a81b]">3</div>
+            <div className="text-white/60 text-[9px] uppercase tracking-wide">Clubs</div>
+          </div>
+        </div>
+      </div>
     </div>
   )
 }
@@ -126,7 +157,7 @@ export function SignUp() {
     formState: { errors },
   } = useForm<SignUpValues>({
     resolver: zodResolver(signUpSchema),
-    defaultValues: { first_name: "", last_name: "", prefix: "", email: "", password: "", confirm_password: "", club_id: "", role: "member" },
+    defaultValues: { first_name: "", middle_name: "", last_name: "", prefix: "", email: "", password: "", confirm_password: "", club_id: "", role: "member" },
   })
 
   useEffect(() => {
@@ -162,7 +193,7 @@ export function SignUp() {
   }
 
   function buildDisplayName(values: SignUpValues) {
-    return [values.prefix, values.first_name, values.last_name].filter(Boolean).join(" ").trim()
+    return [values.prefix, values.first_name, values.middle_name, values.last_name].filter(Boolean).join(" ").trim()
   }
 
   function handleAdvisorTypeChange(type: "Interact" | "Rotaract") {
@@ -400,20 +431,6 @@ export function SignUp() {
             )}
 
             <form onSubmit={handleSubmit(onFormSubmit)} className="space-y-4">
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div className="space-y-1.5">
-                  <Label htmlFor="first_name" className="text-[#54565a]">First name</Label>
-                  <Input id="first_name" placeholder="Jane" className="h-11" {...register("first_name")} />
-                  {errors.first_name && <p className="text-xs text-[#e02927]">{errors.first_name.message}</p>}
-                </div>
-
-                <div className="space-y-1.5">
-                  <Label htmlFor="last_name" className="text-[#54565a]">Last name</Label>
-                  <Input id="last_name" placeholder="Tan" className="h-11" {...register("last_name")} />
-                  {errors.last_name && <p className="text-xs text-[#e02927]">{errors.last_name.message}</p>}
-                </div>
-              </div>
-
               <div className="space-y-1.5">
                 <Label htmlFor="prefix" className="text-[#54565a]">Title</Label>
                 <Select value={watch("prefix") || undefined} onValueChange={(value) => setValue("prefix", value, { shouldValidate: true })}>
@@ -428,6 +445,26 @@ export function SignUp() {
                     <SelectItem value="Mrs">Mrs</SelectItem>
                   </SelectContent>
                 </Select>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor="first_name" className="text-[#54565a]">First name</Label>
+                  <Input id="first_name" placeholder="Jane" className="h-11" {...register("first_name")} />
+                  {errors.first_name && <p className="text-xs text-[#e02927]">{errors.first_name.message}</p>}
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="middle_name" className="text-[#54565a]">Middle name</Label>
+                  <Input id="middle_name" placeholder="Optional" className="h-11" {...register("middle_name")} />
+                  {errors.middle_name && <p className="text-xs text-[#e02927]">{errors.middle_name.message}</p>}
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="last_name" className="text-[#54565a]">Last name</Label>
+                  <Input id="last_name" placeholder="Tan" className="h-11" {...register("last_name")} />
+                  {errors.last_name && <p className="text-xs text-[#e02927]">{errors.last_name.message}</p>}
+                </div>
               </div>
 
               <div className="space-y-1.5">

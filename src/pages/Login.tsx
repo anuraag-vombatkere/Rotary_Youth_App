@@ -142,7 +142,6 @@ export function Login() {
             Connecting Interact and Rotaract clubs across Singapore through meaningful volunteer service.
           </p>
         </div>
-        <div className="absolute bottom-6 text-white/30 text-xs">Rotary International District 3310</div>
       </div>
 
       {/* ── Mobile hero ── */}
