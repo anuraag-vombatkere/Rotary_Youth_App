@@ -8,12 +8,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useAuth } from "@/context/AuthContext"
 import { getInitials } from "@/lib/utils"
 
-type Interactor = {
+type Person = {
   id: string
   full_name: string
   email: string
   role: string
-  is_icc: boolean
+  is_ilts_organiser: boolean
   clubs: { club_name: string; club_type: string } | null
 }
 
@@ -28,9 +28,9 @@ function Avatar({ name }: { name: string }) {
   )
 }
 
-export function IccMembers() {
+export function IltsOrganisers() {
   const { profile, refreshProfile } = useAuth()
-  const [members, setMembers] = useState<Interactor[]>([])
+  const [members, setMembers] = useState<Person[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [actionState, setActionState] = useState<Record<string, ActionState>>({})
@@ -40,32 +40,31 @@ export function IccMembers() {
   const load = useCallback(async () => {
     const { data, error } = await supabase
       .from("profiles")
-      .select("id, full_name, email, role, is_icc, clubs!club_id(club_name, club_type)")
-      .in("role", ["member", "bod", "coordinator"])
+      .select("id, full_name, email, role, is_ilts_organiser, clubs!club_id(club_name, club_type)")
       .eq("approved", true)
       .order("full_name")
 
     if (error) { setError(error.message); setLoading(false); return }
-    setMembers((data ?? []) as unknown as Interactor[])
+    setMembers((data ?? []) as unknown as Person[])
     setLoading(false)
   }, [])
 
   useEffect(() => { load() }, [load])
 
-  if (!profile?.is_youth_services_director) {
+  if (profile?.role !== "rotarian") {
     return <Navigate to="/dashboard" replace />
   }
 
-  async function handleToggle(target: Interactor) {
+  async function handleToggle(target: Person) {
     setActionState((prev) => ({ ...prev, [target.id]: "saving" }))
     const { error } = await supabase
       .from("profiles")
-      .update({ is_icc: !target.is_icc })
+      .update({ is_ilts_organiser: !target.is_ilts_organiser })
       .eq("id", target.id)
 
     if (error) { setError(error.message); setActionState((prev) => ({ ...prev, [target.id]: "idle" })); return }
 
-    setMembers((prev) => prev.map((m) => (m.id === target.id ? { ...m, is_icc: !m.is_icc } : m)))
+    setMembers((prev) => prev.map((m) => (m.id === target.id ? { ...m, is_ilts_organiser: !m.is_ilts_organiser } : m)))
     setActionState((prev) => ({ ...prev, [target.id]: "idle" }))
     if (target.id === profile?.id) await refreshProfile()
   }
@@ -85,10 +84,10 @@ export function IccMembers() {
     <DashboardLayout>
       <div className="p-4 sm:p-6 max-w-3xl mx-auto space-y-6">
         <div>
-          <h1 className="text-2xl font-bold text-[#17458f]">Manage ICC</h1>
+          <h1 className="text-2xl font-bold text-[#17458f]">Manage ILTS Organisers</h1>
           <p className="text-sm text-[#898a8d] mt-1">
-            Assign any interactor across Singapore to the Interact Coordinating Committee (ICC) — they'll be able to
-            create and run ILTS each year.
+            Assign anyone across Singapore — interactors, rotaractors, Teacher Advisors, or Rotarians — as an ILTS
+            organiser. They'll be able to create and run ILTS each year.
           </p>
         </div>
 
@@ -122,6 +121,7 @@ export function IccMembers() {
               <SelectItem value="all">All Types</SelectItem>
               <SelectItem value="Interact">Interact</SelectItem>
               <SelectItem value="Rotaract">Rotaract</SelectItem>
+              <SelectItem value="Rotary">Rotary</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -138,13 +138,13 @@ export function IccMembers() {
           <div className="space-y-2 max-h-[calc(100vh-360px)] overflow-y-auto">
             {filtered.map((m) => {
               const state = actionState[m.id] ?? "idle"
-              const isIcc = m.is_icc
+              const isOrganiser = m.is_ilts_organiser
 
               return (
                 <div
                   key={m.id}
                   className={`bg-white rounded-xl border shadow-sm px-5 py-4 flex items-center justify-between gap-4 transition-all ${
-                    isIcc ? "border-[#f7a81b]/40" : "border-[#d6d1ca]"
+                    isOrganiser ? "border-[#f7a81b]/40" : "border-[#d6d1ca]"
                   }`}
                 >
                   <div className="flex items-center gap-3 min-w-0">
@@ -158,22 +158,22 @@ export function IccMembers() {
                   </div>
 
                   <div className="flex items-center gap-2 flex-shrink-0">
-                    {isIcc && (
+                    {isOrganiser && (
                       <span className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full border bg-[#f7a81b]/10 text-[#17458f] border-[#f7a81b]/40">
                         <Award size={12} className="fill-[#f7a81b] text-[#f7a81b]" />
-                        ICC
+                        Organiser
                       </span>
                     )}
                     <button
                       onClick={() => handleToggle(m)}
                       disabled={state === "saving"}
                       className={
-                        isIcc
+                        isOrganiser
                           ? "text-xs font-semibold px-3 py-1.5 rounded-lg border border-[#e02927]/30 text-[#e02927] hover:bg-[#e02927] hover:text-white disabled:opacity-50 transition-colors"
                           : "inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border border-[#f7a81b]/40 text-[#17458f] hover:bg-[#f7a81b] hover:text-[#17458f] disabled:opacity-50 transition-colors"
                       }
                     >
-                      {state === "saving" ? "Saving…" : isIcc ? "Remove ICC" : "Make ICC"}
+                      {state === "saving" ? "Saving…" : isOrganiser ? "Remove Organiser" : "Make Organiser"}
                     </button>
                   </div>
                 </div>

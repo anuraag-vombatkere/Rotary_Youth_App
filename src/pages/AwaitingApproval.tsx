@@ -97,7 +97,7 @@ export function AwaitingApproval() {
 
         <div className="relative z-10 text-center max-w-xs">
           {/* Logo */}
-          <img src="/rotary-logo.png" alt="Rotary International" className="w-24 h-24 mx-auto mb-6 object-contain" />
+          <img src="/rotary-logo-full.png" alt="Rotary International" className="w-40 mx-auto mb-6 object-contain" />
 
           <h1 className="text-3xl font-bold text-white mb-1 tracking-tight">
             Rotary Youth App
@@ -138,7 +138,9 @@ export function AwaitingApproval() {
       <div className="flex-1 flex flex-col items-center justify-center py-10 px-4 bg-white">
         {/* Mobile header */}
         <div className="flex lg:hidden flex-col items-center mb-8">
-          <img src="/rotary-logo.png" alt="Rotary International" className="w-14 h-14 mb-3 object-contain" />
+          <div className="bg-[#17458f] rounded-xl px-4 py-2.5 mb-3">
+            <img src="/rotary-logo-full.png" alt="Rotary International" className="w-28 object-contain" />
+          </div>
           <h1 className="text-xl font-bold text-[#17458f]">Rotary Youth App</h1>
           <p className="text-[#f7a81b] text-xs font-semibold uppercase tracking-widest">ICC Singapore</p>
         </div>

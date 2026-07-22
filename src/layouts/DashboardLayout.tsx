@@ -174,8 +174,8 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
 
   const role = profile?.role ?? "member"
   const navItems =
-    role === "rotarian" && profile?.is_youth_services_director
-      ? [...ROLE_NAV.rotarian, { label: "Manage ICC", icon: Users, path: "/dashboard/rotarian/icc-members" }]
+    role === "rotarian"
+      ? [...ROLE_NAV.rotarian, { label: "Manage ILTS Organisers", icon: Users, path: "/dashboard/rotarian/ilts-organisers" }]
       : ROLE_NAV[role]
 
   async function handleSignOut() {
@@ -192,11 +192,7 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
         {/* Logo */}
         <div className="px-5 pt-5 pb-3">
           <div className="flex items-center gap-3">
-            <img src="/rotary-logo.png" alt="Rotary" className="w-9 h-9 object-contain flex-shrink-0" />
-            <div>
-              <div className="text-white font-bold text-sm leading-tight">Rotary Youth App</div>
-              <div className="text-[#f7a81b] text-[10px] font-semibold uppercase tracking-widest">ICC Singapore</div>
-            </div>
+            <div className="text-white font-bold text-sm leading-tight">Rotary Youth App</div>
           </div>
           <div className="mt-4 h-px bg-white/10" />
         </div>
@@ -252,11 +248,7 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
         <div className="px-5 pt-5 pb-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <img src="/rotary-logo.png" alt="Rotary" className="w-9 h-9 object-contain flex-shrink-0" />
-              <div>
-                <div className="text-white font-bold text-sm leading-tight">Rotary Youth App</div>
-                <div className="text-[#f7a81b] text-[10px] font-semibold uppercase tracking-widest">ICC Singapore</div>
-              </div>
+              <div className="text-white font-bold text-sm leading-tight">Rotary Youth App</div>
             </div>
             <button
               onClick={() => setMobileNavOpen(false)}
@@ -310,7 +302,6 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
             >
               <Menu size={22} />
             </button>
-            <img src="/rotary-logo.png" alt="Rotary" className="w-7 h-7 object-contain" />
             <span className="text-white font-bold text-sm">Rotary Youth App</span>
           </div>
           <div className="w-8 h-8 rounded-full bg-[#f7a81b] flex items-center justify-center text-[#17458f] font-bold text-xs">

@@ -119,25 +119,28 @@ export function Login() {
         <div className="absolute top-1/2 right-0 w-48 h-48 rounded-full bg-[#f7a81b]/10 translate-x-1/2 -translate-y-1/2" />
 
         <div className="relative z-10 text-center max-w-xs">
-          <img src="/rotary-logo.png" alt="Rotary International" className="w-24 h-24 mx-auto mb-6 object-contain" />
-          <h1 className="text-3xl font-bold text-white mb-1 tracking-tight">Rotary Youth App</h1>
-          <p className="text-[#f7a81b] font-semibold text-sm uppercase tracking-widest mb-6">ICC Singapore</p>
+          <img src="/rotary-logo-full.png" alt="Rotary International" className="w-48 mx-auto mb-6 object-contain" />
+          <h1 className="text-3xl font-bold text-white mb-4 tracking-tight">Rotary Youth App</h1>
+          <div className="grid grid-cols-2 gap-4 mb-6">
+            <div className="flex flex-col items-center gap-2">
+              <img src="/interact-logo.png" alt="Interact" className="h-16 object-contain" />
+              <div className="text-center leading-tight">
+                <div className="text-lg font-bold text-[#f7a81b]">26</div>
+                <div className="text-white/60 text-[10px] uppercase tracking-wide">Clubs</div>
+              </div>
+            </div>
+            <div className="flex flex-col items-center gap-2">
+              <img src="/rotaract-logo.png" alt="Rotaract" className="h-16 object-contain" />
+              <div className="text-center leading-tight">
+                <div className="text-lg font-bold text-[#f7a81b]">3</div>
+                <div className="text-white/60 text-[10px] uppercase tracking-wide">Clubs</div>
+              </div>
+            </div>
+          </div>
           <div className="w-12 h-0.5 bg-[#f7a81b] mx-auto mb-6" />
           <p className="text-white/70 text-sm leading-relaxed">
-            Connecting 27 Interact and Rotaract clubs across Singapore through meaningful volunteer service.
+            Connecting Interact and Rotaract clubs across Singapore through meaningful volunteer service.
           </p>
-          <div className="mt-10 grid grid-cols-3 gap-4">
-            {[
-              { value: "27", label: "Clubs" },
-              { value: "5", label: "Roles" },
-              { value: "SG", label: "Nation-wide" },
-            ].map(({ value, label }) => (
-              <div key={label} className="bg-white/10 rounded-xl p-3">
-                <div className="text-xl font-bold text-[#f7a81b]">{value}</div>
-                <div className="text-white/60 text-xs mt-0.5">{label}</div>
-              </div>
-            ))}
-          </div>
         </div>
         <div className="absolute bottom-6 text-white/30 text-xs">Rotary International District 3310</div>
       </div>
@@ -147,9 +150,24 @@ export function Login() {
         <div className="absolute -top-16 -right-16 w-48 h-48 rounded-full bg-white/5" />
         <div className="absolute -bottom-10 -left-10 w-36 h-36 rounded-full bg-white/5" />
         <div className="absolute top-1/2 right-0 w-28 h-28 rounded-full bg-[#f7a81b]/10 translate-x-1/2 -translate-y-1/2" />
-        <img src="/rotary-logo.png" alt="Rotary International" className="relative w-16 h-16 mb-4 object-contain" />
+        <img src="/rotary-logo-full.png" alt="Rotary International" className="relative w-36 mb-4 object-contain" />
         <h1 className="relative text-2xl font-bold text-white tracking-tight">Rotary Youth App</h1>
-        <p className="relative text-[#f7a81b] text-xs font-semibold uppercase tracking-widest mt-1">ICC Singapore</p>
+        <div className="relative grid grid-cols-2 gap-4 mt-3 w-full max-w-[240px]">
+          <div className="flex flex-col items-center gap-1.5">
+            <img src="/interact-logo.png" alt="Interact" className="h-12 object-contain" />
+            <div className="text-center leading-tight">
+              <div className="text-xs font-bold text-[#f7a81b]">26</div>
+              <div className="text-white/60 text-[9px] uppercase tracking-wide">Clubs</div>
+            </div>
+          </div>
+          <div className="flex flex-col items-center gap-1.5">
+            <img src="/rotaract-logo.png" alt="Rotaract" className="h-12 object-contain" />
+            <div className="text-center leading-tight">
+              <div className="text-xs font-bold text-[#f7a81b]">3</div>
+              <div className="text-white/60 text-[9px] uppercase tracking-wide">Clubs</div>
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* ── Form panel ── */}

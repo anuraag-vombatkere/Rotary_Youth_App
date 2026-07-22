@@ -18,7 +18,7 @@ import { EditEvent } from "@/pages/dashboard/events/EditEvent"
 import { CoordinatorQueue } from "@/pages/dashboard/events/CoordinatorQueue"
 import { PendingApprovals } from "@/pages/dashboard/rotarian/PendingApprovals"
 import { RotarianClubMembers } from "@/pages/dashboard/rotarian/ClubMembers"
-import { IccMembers } from "@/pages/dashboard/rotarian/IccMembers"
+import { IltsOrganisers } from "@/pages/dashboard/rotarian/IltsOrganisers"
 import { Ilts } from "@/pages/dashboard/ilts/Ilts"
 import { CreateIlts } from "@/pages/dashboard/ilts/CreateIlts"
 import { IltsAttendance } from "@/pages/dashboard/ilts/IltsAttendance"
@@ -227,10 +227,10 @@ export default function App() {
             }
           />
           <Route
-            path="/dashboard/rotarian/icc-members"
+            path="/dashboard/rotarian/ilts-organisers"
             element={
               <ProtectedRoute allowedRoles={["rotarian"]}>
-                <IccMembers />
+                <IltsOrganisers />
               </ProtectedRoute>
             }
           />

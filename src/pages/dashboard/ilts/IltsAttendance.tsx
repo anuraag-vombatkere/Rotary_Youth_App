@@ -49,7 +49,7 @@ export function IltsAttendance() {
   const [query, setQuery] = useState("")
   const [clubFilter, setClubFilter] = useState<string>("all")
 
-  const canManage = !!(profile?.is_icc || profile?.is_youth_services_director)
+  const canManage = !!(profile?.is_ilts_organiser || profile?.is_youth_services_director)
 
   const load = useCallback(async () => {
     if (!eventId) return

@@ -89,7 +89,7 @@ export function ResetPassword() {
         <div className="absolute -bottom-32 -left-20 w-96 h-96 rounded-full bg-white/5" />
         <div className="absolute top-1/2 right-0 w-48 h-48 rounded-full bg-[#f7a81b]/10 translate-x-1/2 -translate-y-1/2" />
         <div className="relative z-10 text-center max-w-xs">
-          <img src="/rotary-logo.png" alt="Rotary International" className="w-24 h-24 mx-auto mb-6 object-contain" />
+          <img src="/rotary-logo-full.png" alt="Rotary International" className="w-40 mx-auto mb-6 object-contain" />
           <h1 className="text-3xl font-bold text-white mb-1 tracking-tight">Rotary Youth App</h1>
           <p className="text-[#f7a81b] font-semibold text-sm uppercase tracking-widest mb-6">ICC Singapore</p>
           <div className="w-12 h-0.5 bg-[#f7a81b] mx-auto mb-6" />
@@ -103,7 +103,9 @@ export function ResetPassword() {
       {/* Right panel */}
       <div className="flex-1 flex flex-col items-center justify-center py-10 px-4 bg-white">
         <div className="lg:hidden flex flex-col items-center mb-8">
-          <img src="/rotary-logo.png" alt="Rotary International" className="w-14 h-14 mb-3 object-contain" />
+          <div className="bg-[#17458f] rounded-xl px-4 py-2.5 mb-3">
+            <img src="/rotary-logo-full.png" alt="Rotary International" className="w-28 object-contain" />
+          </div>
           <h1 className="text-xl font-bold text-[#17458f]">Rotary Youth App</h1>
           <p className="text-[#f7a81b] text-xs font-semibold uppercase tracking-widest">ICC Singapore</p>
         </div>

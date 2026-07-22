@@ -78,7 +78,7 @@ function DesktopPanel() {
       <div className="absolute -bottom-32 -left-20 w-96 h-96 rounded-full bg-white/5" />
       <div className="absolute top-1/2 right-0 w-48 h-48 rounded-full bg-[#f7a81b]/10 translate-x-1/2 -translate-y-1/2" />
       <div className="relative z-10 text-center max-w-xs">
-        <img src="/rotary-logo.png" alt="Rotary International" className="w-24 h-24 mx-auto mb-6 object-contain" />
+        <img src="/rotary-logo-full.png" alt="Rotary International" className="w-40 mx-auto mb-6 object-contain" />
         <h1 className="text-3xl font-bold text-white mb-1 tracking-tight">Rotary Youth App</h1>
         <p className="text-[#f7a81b] font-semibold text-sm uppercase tracking-widest mb-6">ICC Singapore</p>
       </div>
@@ -93,7 +93,7 @@ function MobileHero() {
       <div className="absolute -top-16 -right-16 w-48 h-48 rounded-full bg-white/5" />
       <div className="absolute -bottom-10 -left-10 w-36 h-36 rounded-full bg-white/5" />
       <div className="absolute top-1/2 right-0 w-28 h-28 rounded-full bg-[#f7a81b]/10 translate-x-1/2 -translate-y-1/2" />
-      <img src="/rotary-logo.png" alt="Rotary International" className="relative w-16 h-16 mb-4 object-contain" />
+      <img src="/rotary-logo-full.png" alt="Rotary International" className="relative w-28 mb-4 object-contain" />
       <h1 className="relative text-2xl font-bold text-white tracking-tight">Rotary Youth App</h1>
       <p className="relative text-[#f7a81b] text-xs font-semibold uppercase tracking-widest mt-1">ICC Singapore</p>
     </div>

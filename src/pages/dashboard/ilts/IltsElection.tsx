@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react"
 import { Link, useParams } from "react-router-dom"
-import { ArrowLeft, Vote, Plus, CheckCircle2, Trophy } from "lucide-react"
+import { ArrowLeft, Vote, Plus, CheckCircle2, Trophy, Power } from "lucide-react"
 import { supabase } from "@/lib/supabase"
 import { DashboardLayout } from "@/layouts/DashboardLayout"
 import { Button } from "@/components/ui/button"
@@ -35,6 +35,7 @@ export function IltsElection() {
   const [pendingAction, setPendingAction] = useState<string | null>(null)
   const [selectedCandidate, setSelectedCandidate] = useState<Record<string, string>>({})
   const [tab, setTab] = useState<Tab>("vote")
+  const [togglingElection, setTogglingElection] = useState(false)
 
   const load = useCallback(async () => {
     if (!eventId || !profile) return
@@ -134,10 +135,24 @@ export function IltsElection() {
     load()
   }
 
-  const canRun = !!(profile && INTERACTOR_ROLES.includes(profile.role))
-  const canAddRole = profile?.role === "rotarian"
-  const canVote = attendedAnyDay || !!profile?.is_icc || profile?.role === "rotarian"
+  const isRotarian = profile?.role === "rotarian"
+  const electionEnabled = event?.election_enabled ?? true
+  const canRun = !!(profile && INTERACTOR_ROLES.includes(profile.role)) && electionEnabled
+  const canAddRole = isRotarian
+  const canVote = (attendedAnyDay || !!profile?.is_ilts_organiser || isRotarian) && electionEnabled
   const myCandidacyRole = roles.find((r) => r.candidates.some((c) => c.candidate_id === profile?.id))
+
+  async function handleToggleElection() {
+    if (!event) return
+    setTogglingElection(true)
+    const { error } = await supabase
+      .from("ilts_events")
+      .update({ election_enabled: !event.election_enabled })
+      .eq("id", event.id)
+    setTogglingElection(false)
+    if (error) { setError(error.message); return }
+    setEvent((prev) => (prev ? { ...prev, election_enabled: !prev.election_enabled } : prev))
+  }
 
   return (
     <DashboardLayout>
@@ -153,16 +168,36 @@ export function IltsElection() {
           {loading ? (
             <div className="h-8 w-64 bg-[#17458f]/10 rounded animate-pulse" />
           ) : event ? (
-            <>
-              <h1 className="text-2xl font-bold text-[#17458f] flex items-center gap-2">
-                <Vote size={22} className="text-[#f7a81b]" /> {event.title} — ICC Election
-              </h1>
-              <p className="text-sm text-[#898a8d] mt-1">
-                {event.election_day_number != null
-                  ? `Election Day: Day ${event.election_day_number}`
-                  : "No election day configured for this ILTS"}
-              </p>
-            </>
+            <div className="flex items-start justify-between gap-3 flex-wrap">
+              <div>
+                <h1 className="text-2xl font-bold text-[#17458f] flex items-center gap-2">
+                  <Vote size={22} className="text-[#f7a81b]" /> {event.title} — ILTS Election
+                </h1>
+                <p className="text-sm text-[#898a8d] mt-1">
+                  {event.election_day_number != null
+                    ? `Election Day: Day ${event.election_day_number}`
+                    : "No election day configured for this ILTS"}
+                  {" · "}
+                  <span className={electionEnabled ? "text-[#009739] font-medium" : "text-[#898a8d] font-medium"}>
+                    Elections {electionEnabled ? "open" : "closed"}
+                  </span>
+                </p>
+              </div>
+              {isRotarian && (
+                <button
+                  onClick={handleToggleElection}
+                  disabled={togglingElection}
+                  className={`inline-flex items-center gap-1.5 text-xs font-semibold px-3.5 py-2 rounded-lg border transition-colors disabled:opacity-50 ${
+                    electionEnabled
+                      ? "border-[#e02927]/30 text-[#e02927] hover:bg-[#e02927] hover:text-white"
+                      : "border-[#009739]/40 text-[#009739] hover:bg-[#009739] hover:text-white"
+                  }`}
+                >
+                  <Power size={13} />
+                  {togglingElection ? "Saving…" : electionEnabled ? "Close elections" : "Open elections"}
+                </button>
+              )}
+            </div>
           ) : null}
         </div>
 
@@ -170,7 +205,13 @@ export function IltsElection() {
           <div className="bg-[#e02927]/10 border border-[#e02927]/30 rounded-lg px-4 py-3 text-sm text-[#e02927]">{error}</div>
         )}
 
-        {!loading && !canVote && (
+        {!loading && !electionEnabled && (
+          <div className="bg-[#898a8d]/10 border border-[#898a8d]/30 rounded-lg px-4 py-3 text-sm text-[#54565a]">
+            Elections are currently closed by a Rotarian. You can still view results below.
+          </div>
+        )}
+
+        {!loading && electionEnabled && !canVote && (
           <div className="bg-[#f7a81b]/10 border border-[#f7a81b]/30 rounded-lg px-4 py-3 text-sm text-[#17458f]">
             Only interactors marked present on at least one day of ILTS can run for a role or vote. You can still view results below.
           </div>

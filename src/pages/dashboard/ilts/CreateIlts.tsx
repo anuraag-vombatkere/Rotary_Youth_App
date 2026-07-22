@@ -67,7 +67,7 @@ export function CreateIlts() {
   const registrationOpen = watch("registration_open")
   const numDays = watch("num_days") || 1
 
-  if (!profile?.is_icc) {
+  if (!profile?.is_ilts_organiser) {
     return <Navigate to="/dashboard/ilts" replace />
   }
 
@@ -156,7 +156,7 @@ export function CreateIlts() {
             <Label className="text-[#54565a] flex items-center gap-1.5">
               <Vote size={13} />
               Election day{" "}
-              <span className="text-[#898a8d] font-normal">(optional — the day the new ICC is elected)</span>
+              <span className="text-[#898a8d] font-normal">(optional — the day elections are held)</span>
             </Label>
             <Select
               onValueChange={(val) => setValue("election_day_number", val === "__none__" ? undefined : Number(val))}

@@ -17,7 +17,7 @@ export interface Profile {
   approved: boolean
   club_type?: ClubType | null
   is_youth_services_director?: boolean
-  is_icc?: boolean
+  is_ilts_organiser?: boolean
 }
 
 export interface Event {
@@ -83,6 +83,7 @@ export interface IltsEvent {
   created_at: string
   num_days: number
   election_day_number: number | null
+  election_enabled: boolean
 }
 
 export interface IltsRegistration {
