@@ -136,10 +136,12 @@ export function IltsElection() {
   }
 
   const isRotarian = profile?.role === "rotarian"
+  const isOrganiser = !!profile?.is_ilts_organiser
   const electionEnabled = event?.election_enabled ?? true
   const canRun = !!(profile && INTERACTOR_ROLES.includes(profile.role)) && electionEnabled
   const canAddRole = isRotarian
-  const canVote = (attendedAnyDay || !!profile?.is_ilts_organiser || isRotarian) && electionEnabled
+  const canToggleElection = isOrganiser
+  const canVote = (attendedAnyDay || isOrganiser || isRotarian) && electionEnabled
   const myCandidacyRole = roles.find((r) => r.candidates.some((c) => c.candidate_id === profile?.id))
 
   async function handleToggleElection() {
@@ -183,7 +185,7 @@ export function IltsElection() {
                   </span>
                 </p>
               </div>
-              {isRotarian && (
+              {canToggleElection && (
                 <button
                   onClick={handleToggleElection}
                   disabled={togglingElection}
