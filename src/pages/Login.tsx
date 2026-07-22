@@ -120,7 +120,7 @@ export function Login() {
 
         <div className="relative z-10 text-center max-w-xs">
           <img src="/rotary-logo-full.png" alt="Rotary International" className="w-48 mx-auto mb-6 object-contain" />
-          <h1 className="text-3xl font-bold text-white mb-4 tracking-tight">Rotary Youth App</h1>
+          <h1 className="text-3xl font-bold mb-4 tracking-tight text-[#EBA93D]">Rotary Youth App</h1>
           <div className="grid grid-cols-2 gap-4 mb-6">
             <div className="flex flex-col items-center gap-2">
               <img src="/interact-logo.png" alt="Interact" className="h-16 object-contain" />
