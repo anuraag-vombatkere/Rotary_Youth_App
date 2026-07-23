@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react"
 import { Link } from "react-router-dom"
-import { GraduationCap, Calendar, Plus, ClipboardList, Vote } from "lucide-react"
+import { GraduationCap, Calendar, Plus, ClipboardList, Vote, Trash2 } from "lucide-react"
 import { supabase } from "@/lib/supabase"
 import { DashboardLayout } from "@/layouts/DashboardLayout"
 import { useAuth } from "@/context/AuthContext"
@@ -31,8 +31,11 @@ export function Ilts() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [pendingId, setPendingId] = useState<string | null>(null)
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null)
+  const [deletingId, setDeletingId] = useState<string | null>(null)
 
   const canManage = !!(profile?.is_ilts_organiser || profile?.is_youth_services_director)
+  const canDelete = !!profile?.is_ilts_organiser
 
   const load = useCallback(async () => {
     if (!profile) return
@@ -81,6 +84,15 @@ export function Ilts() {
       next.delete(event.id)
       return next
     })
+  }
+
+  async function handleDelete(event: IltsEvent) {
+    setDeletingId(event.id)
+    const { error } = await supabase.from("ilts_events").delete().eq("id", event.id)
+    setDeletingId(null)
+    setConfirmDeleteId(null)
+    if (error) { setError(error.message); return }
+    setEvents((prev) => prev.filter((e) => e.id !== event.id))
   }
 
   return (
@@ -154,7 +166,40 @@ export function Ilts() {
                         <p className="text-sm text-[#54565a] mt-2 whitespace-pre-wrap">{event.description}</p>
                       )}
                     </div>
+                    {canDelete && (
+                      confirmDeleteId === event.id ? (
+                        <div className="flex items-center gap-1.5 flex-shrink-0">
+                          <button
+                            onClick={() => handleDelete(event)}
+                            disabled={deletingId === event.id}
+                            className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-[#e02927] text-white hover:bg-[#e02927]/90 disabled:opacity-50 transition-colors"
+                          >
+                            {deletingId === event.id ? "Deleting…" : "Confirm"}
+                          </button>
+                          <button
+                            onClick={() => setConfirmDeleteId(null)}
+                            disabled={deletingId === event.id}
+                            className="text-xs font-semibold px-2.5 py-1 rounded-lg border border-[#d6d1ca] text-[#54565a] hover:bg-gray-50 transition-colors"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          onClick={() => setConfirmDeleteId(event.id)}
+                          className="flex-shrink-0 p-1.5 rounded-lg text-[#898a8d] hover:text-[#e02927] hover:bg-[#e02927]/10 transition-colors"
+                          title="Delete ILTS event"
+                        >
+                          <Trash2 size={15} />
+                        </button>
+                      )
+                    )}
                   </div>
+                  {confirmDeleteId === event.id && (
+                    <p className="text-xs text-[#e02927] -mt-1">
+                      This permanently deletes the event and all registrations, attendance, election roles, candidates, and votes tied to it.
+                    </p>
+                  )}
 
                   <div className="flex items-center justify-between gap-3 pt-2 border-t border-[#d6d1ca]/60">
                     <div className="flex items-center gap-2">
