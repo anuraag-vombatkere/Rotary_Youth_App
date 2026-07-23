@@ -33,7 +33,7 @@ export function IltsElection() {
   const [voteCounts, setVoteCounts] = useState<Record<string, Map<string, number>>>({})
   const [myVotes, setMyVotes] = useState<Record<string, string>>({})
   const [attendedAnyDay, setAttendedAnyDay] = useState(false)
-  const [isDelegate, setIsDelegate] = useState(false)
+  const [isVoter, setIsVoter] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [newRoleTitle, setNewRoleTitle] = useState("")
@@ -51,7 +51,7 @@ export function IltsElection() {
     const [
       { data: eventData, error: eventError },
       { data: attendanceData },
-      { data: delegateData },
+      { data: voterData },
       { data: rolesData, error: rolesError },
     ] = await Promise.all([
       supabase.from("ilts_events").select("*").eq("id", eventId).single(),
@@ -61,7 +61,7 @@ export function IltsElection() {
         .eq("ilts_event_id", eventId)
         .eq("volunteer_id", profile.id),
       supabase
-        .from("ilts_voting_delegates")
+        .from("ilts_voters")
         .select("id")
         .eq("ilts_event_id", eventId)
         .eq("volunteer_id", profile.id)
@@ -80,7 +80,7 @@ export function IltsElection() {
 
     setEvent(eventData as IltsEvent)
     setAttendedAnyDay((attendanceData ?? []).some((a) => a.status === "present"))
-    setIsDelegate(!!delegateData)
+    setIsVoter(!!voterData)
 
     const rolesList = ((rolesData ?? []) as unknown as (IltsElectionRole & { ilts_candidates: CandidateWithProfile[] })[]).map(
       (r) => ({ ...r, candidates: r.ilts_candidates ?? [] })
@@ -164,7 +164,7 @@ export function IltsElection() {
   const canRun = !!(profile && INTERACTOR_ROLES.includes(profile.role)) && electionEnabled
   const canAddRole = isRotarian
   const canToggleElection = isOrganiser
-  const canVote = (isDelegate || isOrganiser || isRotarian) && electionEnabled
+  const canVote = (isVoter || isOrganiser || isRotarian) && electionEnabled
   const myCandidacyRole = roles.find((r) => r.candidates.some((c) => c.candidate_id === profile?.id))
   const pendingCandidacyCount = roles.reduce((n, r) => n + r.candidates.filter((c) => c.status === "pending").length, 0)
 
@@ -239,7 +239,7 @@ export function IltsElection() {
 
         {!loading && electionEnabled && !canVote && (
           <div className="bg-[#f7a81b]/10 border border-[#f7a81b]/30 rounded-lg px-4 py-3 text-sm text-[#17458f]">
-            Only interactors marked present on at least one day of ILTS can run for a role. Each school gets one vote, cast by the delegate an ILTS organiser assigns from the attendance roster — you haven't been assigned as your school's voting delegate for this event. You can still view results below.
+            Only interactors marked present on at least one day of ILTS can run for a role. Each school gets one vote, cast by the voter an ILTS organiser assigns from the attendance roster — you haven't been assigned as your school's voter for this event. You can still view results below.
           </div>
         )}
 

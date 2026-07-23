@@ -80,7 +80,7 @@ function DesktopPanel() {
       <div className="absolute top-1/2 right-0 w-48 h-48 rounded-full bg-[#f7a81b]/10 translate-x-1/2 -translate-y-1/2" />
       <div className="relative z-10 text-center max-w-xs -translate-y-24">
         <img src="/rotary-logo-full.png" alt="Rotary International" className="w-48 mx-auto mb-6 object-contain" />
-        <h1 className="text-3xl font-bold text-white mb-4 tracking-tight">Rotary Youth App</h1>
+        <h1 className="text-3xl font-bold text-[#EBA93D] mb-4 tracking-tight">Rotary Youth App</h1>
         <div className="grid grid-cols-2 gap-4">
           <div className="flex flex-col items-center gap-2">
             <img src="/interact-logo.png" alt="Interact" className="h-16 object-contain" />
@@ -110,7 +110,7 @@ function MobileHero() {
       <div className="absolute -bottom-10 -left-10 w-36 h-36 rounded-full bg-white/5" />
       <div className="absolute top-1/2 right-0 w-28 h-28 rounded-full bg-[#f7a81b]/10 translate-x-1/2 -translate-y-1/2" />
       <img src="/rotary-logo-full.png" alt="Rotary International" className="relative w-36 mb-4 object-contain" />
-      <h1 className="relative text-2xl font-bold text-white tracking-tight">Rotary Youth App</h1>
+      <h1 className="relative text-2xl font-bold text-[#EBA93D] tracking-tight">Rotary Youth App</h1>
       <div className="relative grid grid-cols-2 gap-4 mt-3 w-full max-w-[240px]">
         <div className="flex flex-col items-center gap-1.5">
           <img src="/interact-logo.png" alt="Interact" className="h-12 object-contain" />

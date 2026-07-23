@@ -130,7 +130,7 @@ export interface IltsVoteCount {
   votes: number
 }
 
-export interface IltsVotingDelegate {
+export interface IltsVoter {
   id: string
   ilts_event_id: string
   club_id: string
