@@ -420,7 +420,7 @@ export function SignUp() {
         <div className="w-full max-w-md">
           <div className="mb-5">
             <h2 className="text-2xl font-bold text-[#17458f]">Create your account</h2>
-            <p className="text-[#898a8d] text-sm mt-1">Join the ICC Singapore volunteer network</p>
+            <p className="text-[#898a8d] text-sm mt-1">Join the Rotary network</p>
           </div>
 
           <div className="bg-white rounded-2xl shadow-sm border border-[#d6d1ca] px-5 py-5">
