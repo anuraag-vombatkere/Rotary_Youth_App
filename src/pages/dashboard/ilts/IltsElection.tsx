@@ -164,7 +164,7 @@ export function IltsElection() {
   const canRun = !!(profile && INTERACTOR_ROLES.includes(profile.role)) && electionEnabled
   const canAddRole = isRotarian
   const canToggleElection = isOrganiser
-  const canVote = (isVoter || isOrganiser || isRotarian) && electionEnabled
+  const canVote = (isVoter || isRotarian) && electionEnabled
   const myCandidacyRole = roles.find((r) => r.candidates.some((c) => c.candidate_id === profile?.id))
   const pendingCandidacyCount = roles.reduce((n, r) => n + r.candidates.filter((c) => c.status === "pending").length, 0)
 
@@ -239,7 +239,7 @@ export function IltsElection() {
 
         {!loading && electionEnabled && !canVote && (
           <div className="bg-[#f7a81b]/10 border border-[#f7a81b]/30 rounded-lg px-4 py-3 text-sm text-[#17458f]">
-            Only interactors marked present on at least one day of ILTS can run for a role. Each school gets one vote, cast by the voter an ILTS organiser assigns from the attendance roster — you haven't been assigned as your school's voter for this event. You can still view results below.
+            Only interactors marked present on at least one day of ILTS can run for a role. Each school gets one vote, cast by the voter an ILTS organiser assigns from the attendance roster — Rotarians can vote regardless, but everyone else (including ILTS organisers) needs to be assigned as their school's voter for this event. You can still view results below.
           </div>
         )}
 
