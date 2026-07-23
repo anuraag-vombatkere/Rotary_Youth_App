@@ -132,7 +132,7 @@ export function Login() {
             <div className="flex flex-col items-center gap-2">
               <img src="/rotaract-logo.png" alt="Rotaract" className="h-16 object-contain" />
               <div className="text-center leading-tight">
-                <div className="text-lg font-bold text-[#f7a81b]">3</div>
+                <div className="text-lg font-bold text-[#f7a81b]">17</div>
                 <div className="text-white/60 text-[10px] uppercase tracking-wide">Clubs</div>
               </div>
             </div>
@@ -162,7 +162,7 @@ export function Login() {
           <div className="flex flex-col items-center gap-1.5">
             <img src="/rotaract-logo.png" alt="Rotaract" className="h-12 object-contain" />
             <div className="text-center leading-tight">
-              <div className="text-xs font-bold text-[#f7a81b]">3</div>
+              <div className="text-xs font-bold text-[#f7a81b]">17</div>
               <div className="text-white/60 text-[9px] uppercase tracking-wide">Clubs</div>
             </div>
           </div>

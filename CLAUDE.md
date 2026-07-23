@@ -1,6 +1,6 @@
 # Rotary Youth App — CLAUDE.md
 
-Centralized volunteer management platform for the Interact Coordinating Committee (ICC) Singapore and Rotary Advisory Board. Connects 26 Interact + 3 Rotaract + 13 Rotary clubs across Singapore (42 total).
+Centralized volunteer management platform for the Interact Coordinating Committee (ICC) Singapore and Rotary Advisory Board. Connects 26 Interact + 17 Rotaract + 13 Rotary clubs across Singapore (56 total).
 
 ---
 
@@ -292,9 +292,9 @@ Set Edge Function secrets via: `supabase secrets set RESEND_API_KEY=your_key`
 
 ---
 
-## Clubs (full list — migrations 000008, 000011, 000031)
+## Clubs (full list — migrations 000008, 000011, 000031, 000049)
 
-Seeded via `supabase/migrations/20260615000008_update_clubs_complete.sql` (26 Interact + 3 Rotaract), `000011` (Rotary Club of Singapore + Marina City), and `000031` (remaining 11 Rotary clubs). Apply in the Supabase SQL Editor.
+Seeded via `supabase/migrations/20260615000008_update_clubs_complete.sql` (26 Interact + 3 Rotaract), `000011` (Rotary Club of Singapore + Marina City), `000031` (remaining 11 Rotary clubs), and `000049` (remaining 14 Rotaract clubs). Apply in the Supabase SQL Editor.
 
 **Interact (26)**
 - Anglo-Chinese Junior College
@@ -324,10 +324,24 @@ Seeded via `supabase/migrations/20260615000008_update_clubs_complete.sql` (26 In
 - Victoria Junior College
 - Yishun Junior College
 
-**Rotaract (3)**
+**Rotaract (17)**
+- Rotaract Club of Bukit Gombak
+- Rotaract Club of Choa Chu Kang
+- Rotaract Club of ITE College Central
+- Rotaract Club of ITE College East
+- Rotaract Club of ITE College West
+- Rotaract Club of Nanyang Technological University
+- Rotaract Club of National University of Singapore
+- Rotaract Club of Ngee Ann Polytechnic
+- Rotaract Club of North West
+- Rotaract Club of Raffles City
 - Rotaract Club of Singapore
 - Rotaract Club of Singapore City
-- Rotaract Club of Bukit Gombak
+- Rotaract Club of Singapore Institute of Technology
+- Rotaract Club of Singapore Management University
+- Rotaract Club of Singapore Polytechnic
+- Rotaract Club of Singapore University of Technology and Design
+- Rotaract Club of Singapore West (Healing Hands)
 
 **Rotary (13)**
 - Rotary Club of Singapore
@@ -443,6 +457,7 @@ Seeded via `supabase/migrations/20260615000008_update_clubs_complete.sql` (26 In
 | `supabase/migrations/20260723000046_ilts_election_toggle_organiser_only.sql` | Drops the `ilts_events: rotarian update` policy from `000045` — election toggling (and `ilts_events` updates generally) is now restricted to ILTS organisers only, not every Rotarian. `IltsElection.tsx`'s toggle button is gated on `is_ilts_organiser` instead of `role === 'rotarian'`. |
 | `supabase/migrations/20260724000047_ysd_assignment_ysd_only.sql` | Adds the `profiles_enforce_ysd_assignment` `before update` trigger — blocks changes to `is_youth_services_director` unless the actor is the club's current YSD, except when the club has no YSD yet (bootstrap), where any Rotarian in that club may assign the first one. Needed because the pre-existing "rotarian approve same-club rotarian" RLS policy's `USING` clause didn't check `approved`, so it accidentally let any same-club Rotarian flip this column; RLS can't restrict a single column, hence the trigger. |
 | `supabase/migrations/20260724000048_ilts_registration_and_candidacy_approval.sql` | Adds `ilts_registrations.approved` (boolean, default `false`) and `ilts_candidates.status` (`pending`\|`approved`\|`denied`, default `pending`). Adds `"ilts_registrations: organiser ysd delete"` so organisers/YSD can reject a pending registration (approving one reuses the existing organiser/YSD update policy). Adds `"ilts_candidates: organiser review"` so only ILTS organisers can update candidacy `status`. Re-points `"ilts_votes: self cast"` to additionally require the target candidate have `status = 'approved'`. |
+| `supabase/migrations/20260725000049_add_rotaract_clubs.sql` | Adds the remaining 14 Rotaract clubs (Choa Chu Kang, North West, Raffles City, Singapore West (Healing Hands), ITE College Central/East/West, NTU, NUS, Ngee Ann Polytechnic, SIT, SMU, Singapore Polytechnic, SUTD) beyond the original 3 (Singapore, Singapore City, Bukit Gombak), bringing the Rotaract total to 17. |
 | `supabase/migrations/20260716000044_ilts_one_candidacy.sql` | Replaces the `ilts_candidates` self-nominate policy and drops self-withdraw — a member can only run for one role per ILTS election (not per role), and candidacy is immutable once cast (no more withdraw/switch). |
 | `SETUP_AUTH.md` | Setup guide for Supabase auth, migrations, and testing. |
 | `public/rotary-logo-full.png` | Official Rotary "Clubs in Singapore" logo lockup (white text, gold gear) — for the navy `#17458f` background. Used across auth pages and the dashboard sidebar/top bar. |
@@ -475,6 +490,7 @@ Notes / current state:
 - Global Analytics (`/dashboard/advisor/analytics`, `/dashboard/rotarian/analytics`) shows cross-club stat cards, top-5 hours bar chart, and a full club breakdown table. Advisors also see a "My Club Members" tab with per-member hours, events registered/attended, and attendance rate.
 - Member Search (`/dashboard/advisor/search`, `/dashboard/rotarian/search`) lists all approved users across all clubs; selecting one opens a sticky detail panel with full participation history and summary stats.
 - Coordinator RLS (migrations 000016, 000017) now lets the assigned coordinator edit and delete their own event. The approved-profile read policy (migration 000015) lets any authenticated user see basic info on approved profiles — needed for event card coordinator names and coordinator queue member details.
-- **Youth Services Director (YSD) + club sponsorships (migrations 000034–000037, not yet applied to Supabase as of 2026-07-03):** Rotary clubs now sponsor specific Interact/Rotaract clubs via `club_sponsorships`. Each Rotary club can designate one approved Rotarian as YSD (`/dashboard/rotarian/club-members`). Advisor sign-up approval now routes to that YSD specifically (falling back to any Rotarian in the sponsoring club if no YSD is set), and Rotarian-approves-Rotarian is now scoped to same-club only — both previously open to any Rotarian platform-wide. Migration `000037` seeds sponsorships for all 26 Interact clubs. **Still pending:** the 3 Rotaract clubs' sponsoring Rotary clubs still need to be seeded in a follow-up migration once the user provides that mapping.
+- **Youth Services Director (YSD) + club sponsorships (migrations 000034–000037, not yet applied to Supabase as of 2026-07-03):** Rotary clubs now sponsor specific Interact/Rotaract clubs via `club_sponsorships`. Each Rotary club can designate one approved Rotarian as YSD (`/dashboard/rotarian/club-members`). Advisor sign-up approval now routes to that YSD specifically (falling back to any Rotarian in the sponsoring club if no YSD is set), and Rotarian-approves-Rotarian is now scoped to same-club only — both previously open to any Rotarian platform-wide. Migration `000037` seeds sponsorships for all 26 Interact clubs. **Still pending:** the 17 Rotaract clubs' sponsoring Rotary clubs still need to be seeded in a follow-up migration once the user provides that mapping.
 - **ILTS Organiser + ILTS (migrations 000039–000048, apply status must be confirmed against the live Supabase project):** Formerly "ICC" — migration `000045` (2026-07-22) renamed `profiles.is_icc` to `is_ilts_organiser` and opened up assignment: any Rotarian (not just the YSD) can now flag/unflag any approved profile of any role — interactors, rotaractors, Teacher Advisors, other Rotarians — as an ILTS organiser via `/dashboard/rotarian/ilts-organisers` (`IltsOrganisers.tsx`, formerly `IccMembers.tsx`). Still platform-wide and multi-holder (no single-holder invariant like YSD). ILTS organisers run **ILTS** (Interact Leadership Training Seminar), a Singapore-wide, **multi-day** annual event tracked in `ilts_events`/`ilts_registrations`/`ilts_attendance` tables, deliberately separate from the club-scoped `events`/`registrations` system. The `/dashboard/ilts` tab is visible to every role: an ILTS organiser creates the yearly event (e.g. "ILTS 2026") with a start date, number of days, and an optional election day; every approved role (interactors, BOD, coordinators, Teacher Advisors, Rotarians) can self-register (migration `000041` opened this beyond youth roles), but as of migration `000048` a new registration defaults to `approved = false` and shows as "Pending approval" until an organiser/YSD approves it in `IltsAttendance.tsx`'s new "Registrations" tab — only approved registrants appear on the attendance roster or can be marked present/absent. If an election day is set, everyone gets an "Election" link to `/dashboard/ilts/:eventId/election`: only ILTS organisers can toggle `ilts_events.election_enabled` on/off from that page to open or close the election independent of the configured day (migration `000045` first let any Rotarian do this, `000046` narrowed it to organisers-only) — while closed, running and voting are hidden client-side and a banner explains the closure, though results stay viewable; any Rotarian adds election roles (`ilts_election_roles`); interactors marked present on any ILTS day can self-nominate (`ilts_candidates`, defaulting to `status = 'pending'` as of `000048`) but no longer appear on the ballot until an ILTS organiser approves the candidacy in the new "Election Approval" tab; everyone who attended any day can cast one vote per role (`ilts_votes`, DB-enforced since `000048` to only accept votes for `approved` candidates) — ballots are RLS-private, and the live tally (`VoteBarChart`) is read only through the aggregate-only `ilts_vote_counts()` function.
 - **`PendingApprovals.tsx` blank-page bug (fixed 2026-07-15):** the empty-state check compared against the unfiltered `profiles` fetch (all pending advisor/rotarian accounts platform-wide) instead of the per-section, per-club-filtered `advisorPending`/`rotarianPending` arrays actually rendered. When there were pending accounts elsewhere but none the current Rotarian could act on, the page silently rendered nothing instead of the "All caught up" empty state. Now checks `advisorPending.length === 0 && rotarianPending.length === 0`.
+- **Rotaract club expansion (2026-07-23, migration `000049`, not yet applied to Supabase):** grew from 3 to 17 Rotaract clubs (14 new: Choa Chu Kang, North West, Raffles City, Singapore West (Healing Hands), and 10 tertiary-institution clubs — ITE College Central/East/West, NTU, NUS, Ngee Ann Poly, SIT, SMU, Singapore Poly, SUTD). Total clubs platform-wide is now 56 (26 Interact + 17 Rotaract + 13 Rotary). Login/SignUp split-panel club-count badges updated from 3 → 17. Sponsorship mapping for the 14 new clubs is not yet seeded (see YSD/club-sponsorships note above).
