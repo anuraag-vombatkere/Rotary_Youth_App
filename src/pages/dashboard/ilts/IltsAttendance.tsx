@@ -1,18 +1,18 @@
 import { useState, useEffect, useCallback, useMemo } from "react"
 import { Link, Navigate, useParams } from "react-router-dom"
-import { ArrowLeft, Calendar, Building2, CheckCircle2, XCircle, Search, X, Vote, UserCheck } from "lucide-react"
+import { ArrowLeft, Calendar, Building2, CheckCircle2, XCircle, Search, X, Vote, UserCheck, Star } from "lucide-react"
 import { supabase } from "@/lib/supabase"
 import { DashboardLayout } from "@/layouts/DashboardLayout"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useAuth } from "@/context/AuthContext"
-import type { IltsEvent, IltsAttendanceStatus, IltsAttendanceRecord } from "@/types"
+import type { IltsEvent, IltsAttendanceStatus, IltsAttendanceRecord, IltsVotingDelegate } from "@/types"
 
 type Roster = {
   id: string
   volunteer_id: string
   approved: boolean
-  profiles: { full_name: string; email: string; clubs: { club_name: string } | null } | null
+  profiles: { full_name: string; email: string; club_id: string | null; clubs: { club_name: string } | null } | null
 }
 
 type SubTab = "attendance" | "registrations"
@@ -45,6 +45,8 @@ export function IltsAttendance() {
   const [event, setEvent] = useState<IltsEvent | null>(null)
   const [roster, setRoster] = useState<Roster[]>([])
   const [attendance, setAttendance] = useState<IltsAttendanceRecord[]>([])
+  const [delegates, setDelegates] = useState<IltsVotingDelegate[]>([])
+  const [delegatePendingId, setDelegatePendingId] = useState<string | null>(null)
   const [selectedDay, setSelectedDay] = useState(1)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -63,23 +65,27 @@ export function IltsAttendance() {
       { data: eventData, error: eventError },
       { data: rosterData, error: rosterError },
       { data: attendanceData, error: attendanceError },
+      { data: delegatesData, error: delegatesError },
     ] = await Promise.all([
       supabase.from("ilts_events").select("*").eq("id", eventId).single(),
       supabase
         .from("ilts_registrations")
-        .select("id, volunteer_id, approved, profiles!volunteer_id(full_name, email, clubs!club_id(club_name))")
+        .select("id, volunteer_id, approved, profiles!volunteer_id(full_name, email, club_id, clubs!club_id(club_name))")
         .eq("ilts_event_id", eventId)
         .order("created_at"),
       supabase.from("ilts_attendance").select("*").eq("ilts_event_id", eventId),
+      supabase.from("ilts_voting_delegates").select("*").eq("ilts_event_id", eventId),
     ])
 
     if (eventError) { setError(eventError.message); setLoading(false); return }
     if (rosterError) { setError(rosterError.message); setLoading(false); return }
     if (attendanceError) { setError(attendanceError.message); setLoading(false); return }
+    if (delegatesError) { setError(delegatesError.message); setLoading(false); return }
 
     setEvent(eventData as IltsEvent)
     setRoster((rosterData ?? []) as unknown as Roster[])
     setAttendance((attendanceData ?? []) as IltsAttendanceRecord[])
+    setDelegates((delegatesData ?? []) as IltsVotingDelegate[])
     setLoading(false)
   }, [eventId])
 
@@ -118,6 +124,32 @@ export function IltsAttendance() {
     }
   }
 
+  async function handleSetDelegate(clubId: string, volunteerId: string) {
+    if (!eventId) return
+    setDelegatePendingId(volunteerId)
+    const { data, error } = await supabase
+      .from("ilts_voting_delegates")
+      .upsert(
+        { ilts_event_id: eventId, club_id: clubId, volunteer_id: volunteerId },
+        { onConflict: "ilts_event_id,club_id" }
+      )
+      .select("*")
+      .single()
+    setDelegatePendingId(null)
+    if (error) { setError(error.message); return }
+    if (data) {
+      setDelegates((prev) => [...prev.filter((d) => d.club_id !== clubId), data as IltsVotingDelegate])
+    }
+  }
+
+  async function handleUnassignDelegate(delegateId: string, clubId: string) {
+    setDelegatePendingId(delegateId)
+    const { error } = await supabase.from("ilts_voting_delegates").delete().eq("id", delegateId)
+    setDelegatePendingId(null)
+    if (error) { setError(error.message); return }
+    setDelegates((prev) => prev.filter((d) => d.club_id !== clubId))
+  }
+
   async function handleApproveRegistration(id: string) {
     setPendingId(id)
     const { error } = await supabase.from("ilts_registrations").update({ approved: true }).eq("id", id)
@@ -135,6 +167,8 @@ export function IltsAttendance() {
   }
 
   const statusFor = (volunteerId: string): IltsAttendanceStatus => attendanceByVolunteer.get(volunteerId) ?? "absent"
+
+  const delegateByClub = useMemo(() => new Map(delegates.map((d) => [d.club_id, d])), [delegates])
 
   const approvedRoster = roster.filter((r) => r.approved)
   const pendingRegistrations = roster.filter((r) => !r.approved)
@@ -319,6 +353,15 @@ export function IltsAttendance() {
           </div>
         )}
 
+        {!loading && event?.election_day_number != null && (
+          <div className="bg-[#f7a81b]/10 border border-[#f7a81b]/30 rounded-lg px-4 py-3 text-sm text-[#17458f] flex items-start gap-2">
+            <Star size={14} className="text-[#f7a81b] flex-shrink-0 mt-0.5" />
+            <span>
+              Each school gets exactly one vote in the election. Use <strong>Set as delegate</strong> below to choose who casts it — assigning a new person for a school replaces its current delegate.
+            </span>
+          </div>
+        )}
+
         {!loading && roster.length > 0 && (
           <div className="bg-white border border-[#d6d1ca] rounded-xl shadow-sm p-3 flex flex-col sm:flex-row gap-2">
             <div className="relative flex-1">
@@ -385,6 +428,10 @@ export function IltsAttendance() {
             <div className="divide-y divide-gray-50">
               {filteredRoster.map((r) => {
                 const status = statusFor(r.volunteer_id)
+                const clubId = r.profiles?.club_id ?? null
+                const delegate = clubId ? delegateByClub.get(clubId) : undefined
+                const isDelegate = !!delegate && delegate.volunteer_id === r.volunteer_id
+                const delegateBusy = delegatePendingId === r.volunteer_id || (isDelegate && delegatePendingId === delegate?.id)
                 return (
                   <div key={r.id} className="px-4 py-3 flex items-center gap-3">
                     <div className="flex-1 min-w-0">
@@ -396,10 +443,35 @@ export function IltsAttendance() {
                         <span className="text-xs text-[#898a8d] truncate">
                           {r.profiles?.clubs?.club_name ?? "No club"}
                         </span>
+                        {isDelegate && (
+                          <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-[#f7a81b]/10 text-[#f7a81b] border border-[#f7a81b]/30 flex-shrink-0">
+                            <Star size={9} /> Voting delegate
+                          </span>
+                        )}
                       </div>
                     </div>
 
                     <div className="flex items-center gap-2 flex-shrink-0">
+                      {clubId && (
+                        isDelegate ? (
+                          <button
+                            onClick={() => handleUnassignDelegate(delegate!.id, clubId)}
+                            disabled={delegateBusy}
+                            className="text-[10px] font-semibold px-2 py-1 rounded-lg border border-[#f7a81b]/40 text-[#f7a81b] hover:bg-[#f7a81b] hover:text-white disabled:opacity-50 transition-colors"
+                          >
+                            {delegateBusy ? "…" : "Unassign"}
+                          </button>
+                        ) : (
+                          <button
+                            onClick={() => handleSetDelegate(clubId, r.volunteer_id)}
+                            disabled={delegateBusy}
+                            className="text-[10px] font-semibold px-2 py-1 rounded-lg border border-[#d6d1ca] text-[#898a8d] hover:border-[#f7a81b]/40 hover:text-[#f7a81b] disabled:opacity-50 transition-colors"
+                            title={delegate ? "Reassign this school's voting delegate to this person" : "Set as this school's voting delegate"}
+                          >
+                            {delegateBusy ? "…" : delegate ? "Reassign delegate" : "Set as delegate"}
+                          </button>
+                        )
+                      )}
                       <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${STATUS_STYLES[status]}`}>
                         {STATUS_LABELS[status]}
                       </span>
