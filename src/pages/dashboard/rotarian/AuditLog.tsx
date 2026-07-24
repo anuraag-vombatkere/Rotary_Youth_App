@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react"
-import { Search, Users, CheckCircle2, XCircle, ChevronDown, Trash2 } from "lucide-react"
+import { Search, Users, CheckCircle2, XCircle, ChevronDown, Trash2, Check, X } from "lucide-react"
 import { DashboardLayout } from "@/layouts/DashboardLayout"
 import { supabase } from "@/lib/supabase"
 import { getInitials, extractFunctionErrorMessage } from "@/lib/utils"
@@ -265,29 +265,31 @@ export function AuditLog() {
                         {u.id === profile?.id ? (
                           <span className="text-xs text-[#898a8d]">—</span>
                         ) : confirmingId === u.id ? (
-                          <div className="flex items-center justify-end gap-2">
+                          <div className="flex items-center justify-end gap-1.5">
                             <button
                               onClick={() => handleDelete(u)}
                               disabled={deletingId === u.id}
-                              className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-[#e02927] text-white hover:bg-[#c02220] disabled:opacity-60 transition-colors"
+                              title="Confirm delete"
+                              className="p-1.5 rounded-lg bg-[#e02927] text-white hover:bg-[#c02220] disabled:opacity-60 transition-colors"
                             >
-                              {deletingId === u.id ? "Deleting…" : "Confirm"}
+                              <Check size={13} />
                             </button>
                             <button
                               onClick={() => setConfirmingId(null)}
                               disabled={deletingId === u.id}
-                              className="text-xs font-medium px-2.5 py-1 rounded-lg border border-[#d0cfcd] text-[#898a8d] hover:bg-white disabled:opacity-60 transition-colors"
+                              title="Cancel"
+                              className="p-1.5 rounded-lg border border-[#d0cfcd] text-[#898a8d] hover:bg-white disabled:opacity-60 transition-colors"
                             >
-                              Cancel
+                              <X size={13} />
                             </button>
                           </div>
                         ) : (
                           <button
                             onClick={() => setConfirmingId(u.id)}
-                            className="inline-flex items-center gap-1 text-xs font-medium text-[#e02927] hover:bg-[#e02927]/10 px-2.5 py-1 rounded-lg transition-colors"
+                            title="Delete account"
+                            className="p-1.5 text-[#e02927] hover:bg-[#e02927]/10 rounded-lg transition-colors"
                           >
                             <Trash2 size={13} />
-                            Delete
                           </button>
                         )}
                       </td>
