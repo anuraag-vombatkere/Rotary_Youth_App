@@ -25,10 +25,10 @@ serve(async (req) => {
   const { email, name } = body
   if (!email || !name) return json({ error: "email and name are required" }, 400)
 
-  // School/MOE email addresses are not allowed — personal email only. Kept in sync with
+  // School/edu email addresses are not allowed — personal email only. Kept in sync with
   // src/lib/emailValidation.ts (duplicated here since edge functions deploy independently).
-  if (/\.edu\.sg$/i.test(email.trim())) {
-    return json({ error: "School/MOE email addresses aren't allowed — please use a personal email address." }, 400)
+  if (/\.edu(\.[a-z]{2,})?$/i.test(email.trim())) {
+    return json({ error: "School/edu email addresses aren't allowed — please use a personal email address." }, 400)
   }
 
   const supabase = createClient(

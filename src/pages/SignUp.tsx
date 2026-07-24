@@ -23,7 +23,7 @@ const signUpSchema = z
       .string()
       .email("Invalid email address")
       .refine((v) => !isSchoolEmail(v), {
-        message: "School/MOE email addresses aren't allowed — please use a personal email address.",
+        message: "School/edu email addresses aren't allowed — please use a personal email address.",
       }),
     password: z.string().min(8, "Password must be at least 8 characters"),
     confirm_password: z.string(),
