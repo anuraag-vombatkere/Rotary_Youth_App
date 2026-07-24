@@ -1,6 +1,6 @@
 # Rotary Youth App — CLAUDE.md
 
-Centralized volunteer management platform for the Interact Coordinating Committee (ICC) Singapore and Rotary Advisory Board. Connects 26 Interact + 17 Rotaract + 13 Rotary clubs across Singapore (56 total).
+Centralized volunteer management platform for the Interact Coordinating Committee (ICC) Singapore and Rotary Advisory Board. Connects 27 Interact + 17 Rotaract + 13 Rotary clubs across Singapore (57 total).
 
 ---
 
@@ -304,11 +304,11 @@ Set Edge Function secrets via: `supabase secrets set RESEND_API_KEY=your_key`
 
 ---
 
-## Clubs (full list — migrations 000008, 000011, 000031, 000049)
+## Clubs (full list — migrations 000008, 000011, 000031, 000049, 000054)
 
-Seeded via `supabase/migrations/20260615000008_update_clubs_complete.sql` (26 Interact + 3 Rotaract), `000011` (Rotary Club of Singapore + Marina City), `000031` (remaining 11 Rotary clubs), and `000049` (remaining 14 Rotaract clubs). Apply in the Supabase SQL Editor.
+Seeded via `supabase/migrations/20260615000008_update_clubs_complete.sql` (26 Interact + 3 Rotaract), `000011` (Rotary Club of Singapore + Marina City), `000031` (remaining 11 Rotary clubs), `000049` (remaining 14 Rotaract clubs), and `000054` (Invictus International School — Centrium Square). Apply in the Supabase SQL Editor.
 
-**Interact (26)**
+**Interact (27)**
 - Anglo-Chinese Junior College
 - Anglo-Chinese School (Independent)
 - Anglo-Chinese School (International)
@@ -319,6 +319,7 @@ Seeded via `supabase/migrations/20260615000008_update_clubs_complete.sql` (26 In
 - GIIS TOP TALK
 - Global Indian International School-Smart Campus
 - Hwa Chong Institution
+- Invictus International School — Centrium Square
 - Jurong Pioneer Junior College
 - Lotus Bridge International School
 - Nanyang Junior College
@@ -474,6 +475,7 @@ Seeded via `supabase/migrations/20260615000008_update_clubs_complete.sql` (26 In
 | `supabase/migrations/20260727000051_ilts_voting_delegates.sql` | Creates `ilts_voters` (`ilts_event_id`, `club_id`, `volunteer_id`), unique on `(ilts_event_id, club_id)` so each school has exactly one voter per event. RLS: authenticated read, ILTS-organiser-only write. Adds `public.am_i_assigned_voter(p_event_id)` security-definer helper. Replaces the `ilts_votes: self cast` policy from `000048` — interactors must now be their school's assigned voter to vote (organisers/Rotarians still exempt at this point, unchanged from `000043`/`000045` — narrowed further by `000052`); the old "any `present` `ilts_attendance` day" rule is gone. |
 | `supabase/migrations/20260728000052_ilts_votes_rotarian_only_exempt.sql` | Narrows the `ilts_votes: self cast` policy from `000051` — drops the ILTS-organiser exemption from voting, leaving Rotarians as the only role exempt from the voter-assignment requirement. An organiser who isn't also a Rotarian must now be assigned as their school's voter (same as any interactor/rotaractor) to cast a vote. |
 | `supabase/migrations/20260729000053_ilts_votes_fix_candidate_check.sql` | Bugfix, live since `000048`: the `ilts_votes: self cast` policy's candidate-approval `EXISTS` subquery referenced the bare column `candidate_id` inside a `from public.ilts_candidates c` scope, which Postgres resolved to `ilts_candidates.candidate_id` (a `profiles.id`) instead of the intended outer `ilts_votes.candidate_id` — compiling to `c.id = c.candidate_id`, comparing a candidate row's own PK to its own `candidate_id`, which is never true for real data. This silently made the "candidate must be approved" check always false, so **no vote could ever be cast** regardless of voter/organiser/Rotarian status. Fixed by qualifying both `candidate_id` and `role_id` with `ilts_votes.` explicitly. |
+| `supabase/migrations/20260730000054_add_invictus_interact_club.sql` | Adds a 27th Interact club: "Invictus International School — Centrium Square," stored as a bare institution name (no `Interact Club of` prefix), matching the convention used by every other seeded Interact club. |
 | `supabase/migrations/20260716000044_ilts_one_candidacy.sql` | Replaces the `ilts_candidates` self-nominate policy and drops self-withdraw — a member can only run for one role per ILTS election (not per role), and candidacy is immutable once cast (no more withdraw/switch). |
 | `SETUP_AUTH.md` | Setup guide for Supabase auth, migrations, and testing. |
 | `public/rotary-logo-full.png` | Official Rotary "Clubs in Singapore" logo lockup (white text, gold gear) — for the navy `#17458f` background. Used across auth pages and the dashboard sidebar/top bar. |

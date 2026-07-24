@@ -57,6 +57,8 @@ const ROLE_NOTES: Record<string, { note: string; needsApproval: boolean }> = {
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string
 const ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string
 
+const EDGE_FETCH_TIMEOUT_MS = 20_000
+
 function edgeFetch(fn: string, body: unknown) {
   return fetch(`${SUPABASE_URL}/functions/v1/${fn}`, {
     method: "POST",
@@ -66,7 +68,14 @@ function edgeFetch(fn: string, body: unknown) {
       Authorization: `Bearer ${ANON_KEY}`,
     },
     body: JSON.stringify(body),
+    signal: AbortSignal.timeout(EDGE_FETCH_TIMEOUT_MS),
   })
+}
+
+function networkErrorMessage(err: unknown) {
+  return err instanceof DOMException && err.name === "TimeoutError"
+    ? "The request took too long to respond. Please check your connection and try again."
+    : "Couldn't reach the server. Please check your connection and try again."
 }
 
 type Step = "form" | "otp" | "success"
@@ -215,15 +224,20 @@ export function SignUp() {
     setFormSubmitting(true)
     setFormError(null)
     const fullName = buildDisplayName(values)
-    const res = await edgeFetch("send-signup-otp", { email: values.email, name: fullName })
-    const data = await res.json()
-    setFormSubmitting(false)
-    if (!res.ok) { setFormError(data.error ?? "Failed to send verification code. Please try again."); return }
-    setPendingValues({ ...values, full_name: fullName })
-    setOtp("")
-    setOtpError(null)
-    startResendCooldown()
-    setStep("otp")
+    try {
+      const res = await edgeFetch("send-signup-otp", { email: values.email, name: fullName })
+      const data = await res.json()
+      if (!res.ok) { setFormError(data.error ?? "Failed to send verification code. Please try again."); return }
+      setPendingValues({ ...values, full_name: fullName })
+      setOtp("")
+      setOtpError(null)
+      startResendCooldown()
+      setStep("otp")
+    } catch (err) {
+      setFormError(networkErrorMessage(err))
+    } finally {
+      setFormSubmitting(false)
+    }
   }
 
   async function onOtpSubmit(e: React.FormEvent) {
@@ -232,57 +246,64 @@ export function SignUp() {
     setOtpSubmitting(true)
     setOtpError(null)
 
-    const verifyRes = await edgeFetch("verify-signup-otp", { email: pendingValues.email, otp })
-    const verifyData = await verifyRes.json()
+    try {
+      const verifyRes = await edgeFetch("verify-signup-otp", { email: pendingValues.email, otp })
+      const verifyData = await verifyRes.json()
 
-    if (!verifyRes.ok) {
-      setOtpSubmitting(false)
-      setOtpError(verifyData.error ?? "Verification failed. Please try again.")
-      return
-    }
-
-    const { error: signUpError } = await supabase.auth.signUp({
-      email: pendingValues.email,
-      password: pendingValues.password,
-      options: {
-        data: {
-          full_name: pendingValues.full_name,
-          club_id: pendingValues.club_id,
-          role: pendingValues.role,
-        },
-      },
-    })
-
-    if (signUpError) {
-      setOtpSubmitting(false)
-      const msg = signUpError.message.toLowerCase()
-      if (msg.includes("already registered") || msg.includes("already exists") || msg.includes("user already")) {
-        setOtpError("An account with this email already exists. Please sign in instead.")
-      } else {
-        setOtpError(signUpError.message)
+      if (!verifyRes.ok) {
+        setOtpError(verifyData.error ?? "Verification failed. Please try again.")
+        return
       }
-      return
+
+      const { error: signUpError } = await supabase.auth.signUp({
+        email: pendingValues.email,
+        password: pendingValues.password,
+        options: {
+          data: {
+            full_name: pendingValues.full_name,
+            club_id: pendingValues.club_id,
+            role: pendingValues.role,
+          },
+        },
+      })
+
+      if (signUpError) {
+        const msg = signUpError.message.toLowerCase()
+        if (msg.includes("already registered") || msg.includes("already exists") || msg.includes("user already")) {
+          setOtpError("An account with this email already exists. Please sign in instead.")
+        } else {
+          setOtpError(signUpError.message)
+        }
+        return
+      }
+
+      edgeFetch("send-approval-email", {
+        email: pendingValues.email,
+        name: pendingValues.full_name,
+        decision: "welcome",
+        role: pendingValues.role,
+      }).catch(() => {/* non-critical */})
+
+      setStep("success")
+    } catch (err) {
+      setOtpError(networkErrorMessage(err))
+    } finally {
+      setOtpSubmitting(false)
     }
-
-    edgeFetch("send-approval-email", {
-      email: pendingValues.email,
-      name: pendingValues.full_name,
-      decision: "welcome",
-      role: pendingValues.role,
-    }).catch(() => {/* non-critical */})
-
-    setOtpSubmitting(false)
-    setStep("success")
   }
 
   async function handleResend() {
     if (!pendingValues || resendCooldown > 0) return
-    const res = await edgeFetch("send-signup-otp", { email: pendingValues.email, name: pendingValues.full_name })
-    const data = await res.json()
-    if (!res.ok) { setOtpError(data.error ?? "Failed to resend code."); return }
-    setOtp("")
-    setOtpError(null)
-    startResendCooldown()
+    try {
+      const res = await edgeFetch("send-signup-otp", { email: pendingValues.email, name: pendingValues.full_name })
+      const data = await res.json()
+      if (!res.ok) { setOtpError(data.error ?? "Failed to resend code."); return }
+      setOtp("")
+      setOtpError(null)
+      startResendCooldown()
+    } catch (err) {
+      setOtpError(networkErrorMessage(err))
+    }
   }
 
   if (!isSupabaseConfigured) {
