@@ -220,32 +220,32 @@ export function AuditLog() {
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+              <table className="w-full table-fixed text-sm">
                 <thead>
                   <tr className="bg-white border-b border-[#d6d1ca]">
-                    <th className="text-left px-5 py-3 text-xs font-semibold text-[#898a8d] uppercase tracking-wide">Name</th>
-                    <th className="text-left px-5 py-3 text-xs font-semibold text-[#898a8d] uppercase tracking-wide hidden md:table-cell">Email</th>
-                    <th className="text-left px-5 py-3 text-xs font-semibold text-[#898a8d] uppercase tracking-wide hidden lg:table-cell">Club</th>
-                    <th className="text-left px-5 py-3 text-xs font-semibold text-[#898a8d] uppercase tracking-wide">Role</th>
-                    <th className="text-center px-5 py-3 text-xs font-semibold text-[#898a8d] uppercase tracking-wide">Status</th>
-                    <th className="text-right px-5 py-3 text-xs font-semibold text-[#898a8d] uppercase tracking-wide">Actions</th>
+                    <th className="text-left px-3 py-3 text-xs font-semibold text-[#898a8d] uppercase tracking-wide">Name</th>
+                    <th className="text-left px-3 py-3 text-xs font-semibold text-[#898a8d] uppercase tracking-wide hidden md:table-cell">Email</th>
+                    <th className="text-left px-3 py-3 text-xs font-semibold text-[#898a8d] uppercase tracking-wide hidden lg:table-cell">Club</th>
+                    <th className="text-left px-3 py-3 text-xs font-semibold text-[#898a8d] uppercase tracking-wide w-24">Role</th>
+                    <th className="text-center px-3 py-3 text-xs font-semibold text-[#898a8d] uppercase tracking-wide w-16">Status</th>
+                    <th className="text-right px-3 py-3 text-xs font-semibold text-[#898a8d] uppercase tracking-wide w-20">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-50">
                   {filtered.map((u) => (
                     <tr key={u.id} className="hover:bg-[#17458f]/5 transition-colors">
-                      <td className="px-5 py-3.5">
-                        <div className="flex items-center gap-2.5">
+                      <td className="px-3 py-3.5">
+                        <div className="flex items-center gap-2.5 min-w-0">
                           <div className="w-7 h-7 rounded-full bg-[#17458f]/10 flex items-center justify-center text-[#17458f] font-bold text-[10px] flex-shrink-0">
                             {getInitials(u.full_name)}
                           </div>
-                          <span className="font-medium text-[#54565a]">{u.full_name}</span>
+                          <span className="font-medium text-[#54565a] truncate">{u.full_name}</span>
                         </div>
                       </td>
-                      <td className="px-5 py-3.5 text-[#898a8d] hidden md:table-cell">{u.email}</td>
-                      <td className="px-5 py-3.5 text-[#898a8d] hidden lg:table-cell">{u.clubs?.club_name ?? "—"}</td>
-                      <td className="px-5 py-3.5">
-                        <div className="flex items-center gap-1.5">
+                      <td className="px-3 py-3.5 text-[#898a8d] hidden md:table-cell truncate">{u.email}</td>
+                      <td className="px-3 py-3.5 text-[#898a8d] hidden lg:table-cell truncate">{u.clubs?.club_name ?? "—"}</td>
+                      <td className="px-3 py-3.5">
+                        <div className="flex items-center gap-1.5 flex-wrap">
                           <span className={`text-xs font-semibold px-2 py-0.5 rounded ${ROLE_COLORS[u.role]}`}>
                             {getMemberTypeLabel(u.role, u.clubs?.club_type)}
                           </span>
@@ -254,23 +254,23 @@ export function AuditLog() {
                           )}
                         </div>
                       </td>
-                      <td className="px-5 py-3.5 text-center">
+                      <td className="px-3 py-3.5 text-center">
                         {u.approved ? (
                           <CheckCircle2 size={16} className="text-[#009739] mx-auto" />
                         ) : (
                           <XCircle size={16} className="text-[#f7a81b] mx-auto" />
                         )}
                       </td>
-                      <td className="px-5 py-3.5 text-right">
+                      <td className="px-2 py-3.5 text-right">
                         {u.id === profile?.id ? (
                           <span className="text-xs text-[#898a8d]">—</span>
                         ) : confirmingId === u.id ? (
-                          <div className="flex items-center justify-end gap-1.5">
+                          <div className="flex items-center justify-end gap-1">
                             <button
                               onClick={() => handleDelete(u)}
                               disabled={deletingId === u.id}
                               title="Confirm delete"
-                              className="p-1.5 rounded-lg bg-[#e02927] text-white hover:bg-[#c02220] disabled:opacity-60 transition-colors"
+                              className="p-1 rounded-lg bg-[#e02927] text-white hover:bg-[#c02220] disabled:opacity-60 transition-colors"
                             >
                               <Check size={13} />
                             </button>
@@ -278,7 +278,7 @@ export function AuditLog() {
                               onClick={() => setConfirmingId(null)}
                               disabled={deletingId === u.id}
                               title="Cancel"
-                              className="p-1.5 rounded-lg border border-[#d0cfcd] text-[#898a8d] hover:bg-white disabled:opacity-60 transition-colors"
+                              className="p-1 rounded-lg border border-[#d0cfcd] text-[#898a8d] hover:bg-white disabled:opacity-60 transition-colors"
                             >
                               <X size={13} />
                             </button>
