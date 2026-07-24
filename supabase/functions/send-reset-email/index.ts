@@ -53,7 +53,7 @@ serve(async (req) => {
       subject: "Reset your password — Rotary Youth App",
       html: `
         <div style="font-family:sans-serif;max-width:520px;margin:0 auto;padding:32px 24px">
-          <img src="https://ryapp.org/rotary-logo-full.png" alt="Rotary Clubs in Singapore" width="180" style="display:block;margin-bottom:16px"/>
+          <img src="https://ryapp.org/email-logo.jpeg" alt="Rotary Clubs in Singapore" width="180" style="display:block;margin-bottom:16px"/>
           <h2 style="color:#17458f;margin:0 0 8px">Reset your password</h2>
           <p style="color:#374151;margin:0 0 16px">
             We received a request to reset the password for your Rotary Youth App account.

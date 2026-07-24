@@ -24,7 +24,7 @@ function buildWelcomeEmail(name: string, role: string) {
     subject: `Welcome to Rotary Youth App — account pending approval`,
     html: `
       <div style="font-family:sans-serif;max-width:520px;margin:0 auto;padding:32px 24px">
-        <img src="https://ryapp.org/rotary-logo-full.png" alt="Rotary Clubs in Singapore" width="180" style="display:block;margin-bottom:16px"/>
+        <img src="https://ryapp.org/email-logo.jpeg" alt="Rotary Clubs in Singapore" width="180" style="display:block;margin-bottom:16px"/>
         <h2 style="color:#17458f;margin:0 0 8px">Welcome, ${name}!</h2>
         <p style="color:#374151;margin:0 0 16px">
           Your <strong>${roleLabel}</strong> account has been created on the Rotary Youth App.
@@ -51,7 +51,7 @@ function buildApprovedEmail(name: string, role: string) {
     subject: `Your account has been approved — Rotary Youth App`,
     html: `
       <div style="font-family:sans-serif;max-width:520px;margin:0 auto;padding:32px 24px">
-        <img src="https://ryapp.org/rotary-logo-full.png" alt="Rotary Clubs in Singapore" width="180" style="display:block;margin-bottom:16px"/>
+        <img src="https://ryapp.org/email-logo.jpeg" alt="Rotary Clubs in Singapore" width="180" style="display:block;margin-bottom:16px"/>
         <h2 style="color:#17458f;margin:0 0 8px">Account Approved</h2>
         <p style="color:#374151;margin:0 0 16px">Hi ${name},</p>
         <p style="color:#374151;margin:0 0 16px">
@@ -77,7 +77,7 @@ function buildPromotedEmail(name: string) {
     subject: `You've been promoted to BOD — Rotary Youth App`,
     html: `
       <div style="font-family:sans-serif;max-width:520px;margin:0 auto;padding:32px 24px">
-        <img src="https://ryapp.org/rotary-logo-full.png" alt="Rotary Clubs in Singapore" width="180" style="display:block;margin-bottom:16px"/>
+        <img src="https://ryapp.org/email-logo.jpeg" alt="Rotary Clubs in Singapore" width="180" style="display:block;margin-bottom:16px"/>
         <h2 style="color:#17458f;margin:0 0 8px">Congratulations!</h2>
         <p style="color:#374151;margin:0 0 16px">Hi ${name},</p>
         <p style="color:#374151;margin:0 0 16px">
@@ -107,7 +107,7 @@ function buildRegistrationConfirmedEmail(name: string, eventTitle: string, event
     subject: `Registration confirmed — ${eventTitle}`,
     html: `
       <div style="font-family:sans-serif;max-width:520px;margin:0 auto;padding:32px 24px">
-        <img src="https://ryapp.org/rotary-logo-full.png" alt="Rotary Clubs in Singapore" width="180" style="display:block;margin-bottom:16px"/>
+        <img src="https://ryapp.org/email-logo.jpeg" alt="Rotary Clubs in Singapore" width="180" style="display:block;margin-bottom:16px"/>
         <h2 style="color:#17458f;margin:0 0 8px">Registration Confirmed!</h2>
         <p style="color:#374151;margin:0 0 16px">Hi ${name},</p>
         <p style="color:#374151;margin:0 0 16px">
@@ -138,7 +138,7 @@ function buildCancellationApprovedEmail(name: string, eventTitle: string, eventD
     subject: `Cancellation confirmed — ${eventTitle}`,
     html: `
       <div style="font-family:sans-serif;max-width:520px;margin:0 auto;padding:32px 24px">
-        <img src="https://ryapp.org/rotary-logo-full.png" alt="Rotary Clubs in Singapore" width="180" style="display:block;margin-bottom:16px"/>
+        <img src="https://ryapp.org/email-logo.jpeg" alt="Rotary Clubs in Singapore" width="180" style="display:block;margin-bottom:16px"/>
         <h2 style="color:#17458f;margin:0 0 8px">Cancellation Confirmed</h2>
         <p style="color:#374151;margin:0 0 16px">Hi ${name},</p>
         <p style="color:#374151;margin:0 0 16px">
@@ -169,7 +169,7 @@ function buildDeniedEmail(name: string, role: string) {
     subject: `Account request update — Rotary Youth App`,
     html: `
       <div style="font-family:sans-serif;max-width:520px;margin:0 auto;padding:32px 24px">
-        <img src="https://ryapp.org/rotary-logo-full.png" alt="Rotary Clubs in Singapore" width="180" style="display:block;margin-bottom:16px"/>
+        <img src="https://ryapp.org/email-logo.jpeg" alt="Rotary Clubs in Singapore" width="180" style="display:block;margin-bottom:16px"/>
         <h2 style="color:#17458f;margin:0 0 8px">Account Request Update</h2>
         <p style="color:#374151;margin:0 0 16px">Hi ${name},</p>
         <p style="color:#374151;margin:0 0 16px">
