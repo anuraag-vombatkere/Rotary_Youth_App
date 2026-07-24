@@ -71,7 +71,7 @@ serve(async (req) => {
       subject: "Your verification code — Rotary Youth App",
       html: `
         <div style="font-family:sans-serif;max-width:520px;margin:0 auto;padding:32px 24px">
-          <div style="background-color:#17458f;display:inline-block;padding:10px 18px;border-radius:8px;margin-bottom:16px"><img src="https://ryapp.org/rotary-logo-full.png" alt="Rotary" width="140" style="display:block"/></div>
+          <img src="https://ryapp.org/rotary-logo-full.png" alt="Rotary Clubs in Singapore" width="180" style="display:block;margin-bottom:16px"/>
           <h2 style="color:#17458f;margin:0 0 8px">Verify your email</h2>
           <p style="color:#374151;margin:0 0 16px">Hi ${name},</p>
           <p style="color:#374151;margin:0 0 24px">
