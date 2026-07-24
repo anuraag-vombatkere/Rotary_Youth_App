@@ -3,7 +3,7 @@ import { ChevronDown, Check, X, Shield, Mail, Building2, Users, UserPlus, Crown 
 import { supabase } from "@/lib/supabase"
 import { DashboardLayout } from "@/layouts/DashboardLayout"
 import { useAuth } from "@/context/AuthContext"
-import { getInitials } from "@/lib/utils"
+import { getInitials, extractFunctionErrorMessage } from "@/lib/utils"
 import type { Role, ClubType } from "@/types"
 
 async function sendApprovalEmail(
@@ -123,13 +123,12 @@ export function PendingApprovals() {
 
   async function handleDeny(profile: PendingProfile) {
     setActionState((prev) => ({ ...prev, [profile.id]: "denying" }))
-    const { error } = await supabase
-      .from("profiles")
-      .delete()
-      .eq("id", profile.id)
+    const { error } = await supabase.functions.invoke("deny-signup", {
+      body: { profileId: profile.id },
+    })
 
     if (error) {
-      setError(error.message)
+      setError(await extractFunctionErrorMessage(error))
       setActionState((prev) => ({ ...prev, [profile.id]: "idle" }))
       return
     }

@@ -3,7 +3,7 @@ import { ChevronDown, Check, X, Users, Mail, Building2, Shield } from "lucide-re
 import { supabase } from "@/lib/supabase"
 import { DashboardLayout } from "@/layouts/DashboardLayout"
 import { useAuth } from "@/context/AuthContext"
-import { getInitials } from "@/lib/utils"
+import { getInitials, extractFunctionErrorMessage } from "@/lib/utils"
 
 type PendingBod = {
   id: string
@@ -80,13 +80,12 @@ export function BodApprovals() {
 
   async function handleDeny(p: PendingBod) {
     setActionState((prev) => ({ ...prev, [p.id]: "denying" }))
-    const { error } = await supabase
-      .from("profiles")
-      .delete()
-      .eq("id", p.id)
+    const { error } = await supabase.functions.invoke("deny-signup", {
+      body: { profileId: p.id },
+    })
 
     if (error) {
-      setError(error.message)
+      setError(await extractFunctionErrorMessage(error))
       setActionState((prev) => ({ ...prev, [p.id]: "idle" }))
       return
     }

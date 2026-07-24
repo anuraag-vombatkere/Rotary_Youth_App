@@ -5,6 +5,24 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
 
+// Supabase Edge Function invocations surface HTTP errors as a generic
+// FunctionsHttpError with the real message buried in `error.context` (the
+// raw Response) rather than `error.message`. Unwrap it so callers can show
+// the actual reason (e.g. "Not authorized to deny this account").
+export async function extractFunctionErrorMessage(error: { message: string }): Promise<string> {
+  let msg = error.message
+  try {
+    const ctx = (error as unknown as { context?: Response }).context
+    if (ctx) {
+      const body = await ctx.json()
+      if (body?.error) msg = body.error
+    }
+  } catch {
+    // ignore parse errors, fall back to error.message
+  }
+  return msg
+}
+
 const HONORIFIC_PREFIX = /^(mr|mrs|ms|miss|mx|dr|prof|sir|madam)\.?\s+/i
 
 // Some users type a pronoun/honorific into their full name at sign-up, either

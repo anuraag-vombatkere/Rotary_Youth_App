@@ -3,7 +3,7 @@ import { ChevronDown, Check, X, Users, Mail, Building2, Shield, ArrowUpCircle, A
 import { supabase } from "@/lib/supabase"
 import { DashboardLayout } from "@/layouts/DashboardLayout"
 import { useAuth } from "@/context/AuthContext"
-import { getInitials } from "@/lib/utils"
+import { getInitials, extractFunctionErrorMessage } from "@/lib/utils"
 
 type MemberProfile = {
   id: string
@@ -88,8 +88,8 @@ export function ClubDirectory() {
 
   async function handleDeny(p: MemberProfile) {
     setActionState((prev) => ({ ...prev, [p.id]: "denying" }))
-    const { error } = await supabase.from("profiles").delete().eq("id", p.id)
-    if (error) { setError(error.message); setActionState((prev) => ({ ...prev, [p.id]: "idle" })); return }
+    const { error } = await supabase.functions.invoke("deny-signup", { body: { profileId: p.id } })
+    if (error) { setError(await extractFunctionErrorMessage(error)); setActionState((prev) => ({ ...prev, [p.id]: "idle" })); return }
     await sendEmail(p.email, p.full_name, "denied", p.role)
     setActionState((prev) => ({ ...prev, [p.id]: "done-denied" }))
     setTimeout(() => {
