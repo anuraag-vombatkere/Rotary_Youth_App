@@ -1,8 +1,9 @@
 import { useState, useEffect } from "react"
-import { Search, Users, CheckCircle2, XCircle, ChevronDown } from "lucide-react"
+import { Search, Users, CheckCircle2, XCircle, ChevronDown, Trash2 } from "lucide-react"
 import { DashboardLayout } from "@/layouts/DashboardLayout"
 import { supabase } from "@/lib/supabase"
-import { getInitials } from "@/lib/utils"
+import { getInitials, extractFunctionErrorMessage } from "@/lib/utils"
+import { useAuth } from "@/context/AuthContext"
 import type { Role, ClubType } from "@/types"
 
 type UserRow = {
@@ -31,6 +32,7 @@ const ROLE_COLORS: Record<Role, string> = {
 }
 
 export function AuditLog() {
+  const { profile } = useAuth()
   const [allUsers, setAllUsers] = useState<UserRow[]>([])
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState("")
@@ -38,6 +40,9 @@ export function AuditLog() {
   const [statusFilter, setStatusFilter] = useState<"all" | "approved" | "pending">("all")
   const [clubTypeFilter, setClubTypeFilter] = useState<ClubType | "all">("all")
   const [clubFilter, setClubFilter] = useState<string>("all")
+  const [confirmingId, setConfirmingId] = useState<string | null>(null)
+  const [deletingId, setDeletingId] = useState<string | null>(null)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
 
   useEffect(() => {
     supabase
@@ -49,6 +54,22 @@ export function AuditLog() {
         setLoading(false)
       })
   }, [])
+
+  async function handleDelete(u: UserRow) {
+    setDeletingId(u.id)
+    setDeleteError(null)
+    const { error } = await supabase.functions.invoke("admin-delete-account", {
+      body: { profileId: u.id },
+    })
+    if (error) {
+      setDeleteError(await extractFunctionErrorMessage(error))
+      setDeletingId(null)
+      return
+    }
+    setAllUsers((prev) => prev.filter((x) => x.id !== u.id))
+    setConfirmingId(null)
+    setDeletingId(null)
+  }
 
   const clubsForType = Array.from(
     new Map(
@@ -87,6 +108,12 @@ export function AuditLog() {
             All user accounts in the system — {allUsers.length} total
           </p>
         </div>
+
+        {deleteError && (
+          <div className="bg-[#e02927]/10 border border-[#e02927]/30 text-[#e02927] text-sm rounded-lg px-4 py-3">
+            {deleteError}
+          </div>
+        )}
 
         <div className="grid grid-cols-3 gap-4">
           <div className="bg-white rounded-xl border border-[#d6d1ca] shadow-sm p-4 text-center">
@@ -201,6 +228,7 @@ export function AuditLog() {
                     <th className="text-left px-5 py-3 text-xs font-semibold text-[#898a8d] uppercase tracking-wide hidden lg:table-cell">Club</th>
                     <th className="text-left px-5 py-3 text-xs font-semibold text-[#898a8d] uppercase tracking-wide">Role</th>
                     <th className="text-center px-5 py-3 text-xs font-semibold text-[#898a8d] uppercase tracking-wide">Status</th>
+                    <th className="text-right px-5 py-3 text-xs font-semibold text-[#898a8d] uppercase tracking-wide">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-50">
@@ -231,6 +259,36 @@ export function AuditLog() {
                           <CheckCircle2 size={16} className="text-[#009739] mx-auto" />
                         ) : (
                           <XCircle size={16} className="text-[#f7a81b] mx-auto" />
+                        )}
+                      </td>
+                      <td className="px-5 py-3.5 text-right">
+                        {u.id === profile?.id ? (
+                          <span className="text-xs text-[#898a8d]">—</span>
+                        ) : confirmingId === u.id ? (
+                          <div className="flex items-center justify-end gap-2">
+                            <button
+                              onClick={() => handleDelete(u)}
+                              disabled={deletingId === u.id}
+                              className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-[#e02927] text-white hover:bg-[#c02220] disabled:opacity-60 transition-colors"
+                            >
+                              {deletingId === u.id ? "Deleting…" : "Confirm"}
+                            </button>
+                            <button
+                              onClick={() => setConfirmingId(null)}
+                              disabled={deletingId === u.id}
+                              className="text-xs font-medium px-2.5 py-1 rounded-lg border border-[#d0cfcd] text-[#898a8d] hover:bg-white disabled:opacity-60 transition-colors"
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            onClick={() => setConfirmingId(u.id)}
+                            className="inline-flex items-center gap-1 text-xs font-medium text-[#e02927] hover:bg-[#e02927]/10 px-2.5 py-1 rounded-lg transition-colors"
+                          >
+                            <Trash2 size={13} />
+                            Delete
+                          </button>
                         )}
                       </td>
                     </tr>

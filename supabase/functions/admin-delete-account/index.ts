@@ -32,8 +32,10 @@ serve(async (req) => {
   }
 
   // Delete the profile as the calling user — RLS enforces that only someone
-  // authorized to deny this specific pending profile (advisor/BOD/rotarian/YSD/
-  // super admin, per the existing approval-chain policies) can succeed here.
+  // authorized to remove this specific profile can succeed here: either the
+  // approval-chain policies (advisor/BOD/rotarian/YSD/super admin denying a
+  // pending signup) or the "rotarian delete any" policy (any approved
+  // rotarian/super admin removing any account from the Audit Log).
   const supabaseCaller = createClient(
     Deno.env.get("SUPABASE_URL")!,
     Deno.env.get("SUPABASE_ANON_KEY")!,
@@ -52,14 +54,14 @@ serve(async (req) => {
     })
   }
   if (!deletedRows || deletedRows.length === 0) {
-    return new Response(JSON.stringify({ error: "Not authorized to deny this account" }), {
+    return new Response(JSON.stringify({ error: "Not authorized to delete this account" }), {
       status: 403,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     })
   }
 
   // The RLS-gated delete above proved the caller is authorized. Now remove the
-  // auth.users row too (service role), so the denied applicant's email is fully
+  // auth.users row too (service role), so the removed account's email is fully
   // freed up and they can sign up again.
   const supabaseAdmin = createClient(
     Deno.env.get("SUPABASE_URL")!,

@@ -88,7 +88,7 @@ export function ClubDirectory() {
 
   async function handleDeny(p: MemberProfile) {
     setActionState((prev) => ({ ...prev, [p.id]: "denying" }))
-    const { error } = await supabase.functions.invoke("deny-signup", { body: { profileId: p.id } })
+    const { error } = await supabase.functions.invoke("admin-delete-account", { body: { profileId: p.id } })
     if (error) { setError(await extractFunctionErrorMessage(error)); setActionState((prev) => ({ ...prev, [p.id]: "idle" })); return }
     await sendEmail(p.email, p.full_name, "denied", p.role)
     setActionState((prev) => ({ ...prev, [p.id]: "done-denied" }))

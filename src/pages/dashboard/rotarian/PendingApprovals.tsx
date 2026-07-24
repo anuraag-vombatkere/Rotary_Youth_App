@@ -123,7 +123,7 @@ export function PendingApprovals() {
 
   async function handleDeny(profile: PendingProfile) {
     setActionState((prev) => ({ ...prev, [profile.id]: "denying" }))
-    const { error } = await supabase.functions.invoke("deny-signup", {
+    const { error } = await supabase.functions.invoke("admin-delete-account", {
       body: { profileId: profile.id },
     })
 

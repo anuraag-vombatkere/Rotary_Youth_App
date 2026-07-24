@@ -80,7 +80,7 @@ export function BodApprovals() {
 
   async function handleDeny(p: PendingBod) {
     setActionState((prev) => ({ ...prev, [p.id]: "denying" }))
-    const { error } = await supabase.functions.invoke("deny-signup", {
+    const { error } = await supabase.functions.invoke("admin-delete-account", {
       body: { profileId: p.id },
     })
 
