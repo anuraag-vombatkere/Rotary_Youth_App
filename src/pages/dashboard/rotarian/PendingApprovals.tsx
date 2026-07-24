@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react"
-import { ChevronDown, Check, X, Shield, Mail, Building2, Users } from "lucide-react"
+import { ChevronDown, Check, X, Shield, Mail, Building2, Users, UserPlus, Crown } from "lucide-react"
 import { supabase } from "@/lib/supabase"
 import { DashboardLayout } from "@/layouts/DashboardLayout"
 import { useAuth } from "@/context/AuthContext"
@@ -32,11 +32,13 @@ type PendingProfile = {
 }
 
 const ROLE_LABELS: Record<string, string> = {
+  member: "Member",
   advisor: "Teacher Advisor",
   rotarian: "Rotarian",
 }
 
 const ROLE_COLORS: Record<string, string> = {
+  member: "bg-[#0067c8]/10 text-[#0067c8] border-[#0067c8]/30",
   advisor: "bg-[#ff7600]/10 text-[#ff7600] border-[#ff7600]/30",
   rotarian: "bg-[#f7a81b]/10 text-[#17458f] border-[#f7a81b]/30",
 }
@@ -59,16 +61,19 @@ export function PendingApprovals() {
   const [expanded, setExpanded] = useState<Record<string, boolean>>({})
   const [actionState, setActionState] = useState<Record<string, ActionState>>({})
 
+  const isSuperAdmin = !!profile?.is_super_admin
+
   useEffect(() => {
     if (!profile?.club_id) return
 
     async function load() {
+      const pendingRoles = isSuperAdmin ? ["member", "advisor", "rotarian"] : ["advisor", "rotarian"]
       const [pendingRes, sponsorshipsRes, ysdRes] = await Promise.all([
         supabase
           .from("profiles")
           .select("id, full_name, email, role, approved, club_id, clubs!club_id(club_name, club_type)")
           .eq("approved", false)
-          .in("role", ["advisor", "rotarian"])
+          .in("role", pendingRoles)
           .order("role"),
         supabase
           .from("club_sponsorships")
@@ -90,7 +95,7 @@ export function PendingApprovals() {
       setLoading(false)
     }
     load()
-  }, [profile?.club_id])
+  }, [profile?.club_id, isSuperAdmin])
 
   function toggleExpand(id: string) {
     setExpanded((prev) => ({ ...prev, [id]: !prev[id] }))
@@ -139,12 +144,13 @@ export function PendingApprovals() {
   const amIYsd = !!profile?.is_youth_services_director
   const canApproveAdvisors = amIYsd || !clubHasYsd
 
-  const advisorPending = profiles.filter(
-    (p) => p.role === "advisor" && sponsoredClubIds.has(p.club_id) && canApproveAdvisors
-  )
-  const rotarianPending = profiles.filter(
-    (p) => p.role === "rotarian" && p.club_id === profile?.club_id
-  )
+  const memberPending = isSuperAdmin ? profiles.filter((p) => p.role === "member") : []
+  const advisorPending = isSuperAdmin
+    ? profiles.filter((p) => p.role === "advisor")
+    : profiles.filter((p) => p.role === "advisor" && sponsoredClubIds.has(p.club_id) && canApproveAdvisors)
+  const rotarianPending = isSuperAdmin
+    ? profiles.filter((p) => p.role === "rotarian")
+    : profiles.filter((p) => p.role === "rotarian" && p.club_id === profile?.club_id)
 
   function renderSection(title: string, items: PendingProfile[], icon: React.ElementType) {
     const Icon = icon
@@ -295,10 +301,18 @@ export function PendingApprovals() {
       <div className="p-4 sm:p-6 max-w-3xl mx-auto space-y-8">
         {/* Header */}
         <div>
-          <h1 className="text-2xl font-bold text-[#17458f]">Pending Approvals</h1>
+          <h1 className="text-2xl font-bold text-[#17458f] flex items-center gap-2">
+            Pending Approvals
+            {isSuperAdmin && (
+              <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#f7a81b]/15 text-[#f7a81b] border border-[#f7a81b]/30">
+                <Crown size={11} /> Super Admin
+              </span>
+            )}
+          </h1>
           <p className="text-sm text-[#898a8d] mt-1">
-            Rotarian requests from your own club, and Teacher Advisor requests for schools your
-            club sponsors {amIYsd ? "(you are the Youth Services Director)" : ""}
+            {isSuperAdmin
+              ? "Every pending member, Teacher Advisor, and Rotarian sign-up, across all clubs."
+              : `Rotarian requests from your own club, and Teacher Advisor requests for schools your club sponsors ${amIYsd ? "(you are the Youth Services Director)" : ""}`}
           </p>
         </div>
 
@@ -314,7 +328,7 @@ export function PendingApprovals() {
               <div key={i} className="h-16 bg-[#17458f]/10 rounded-xl animate-pulse" />
             ))}
           </div>
-        ) : advisorPending.length === 0 && rotarianPending.length === 0 ? (
+        ) : memberPending.length === 0 && advisorPending.length === 0 && rotarianPending.length === 0 ? (
           <div className="text-center py-20 bg-white rounded-xl border border-[#d6d1ca] shadow-sm">
             <div className="w-12 h-12 rounded-full bg-[#009739]/10 flex items-center justify-center mx-auto mb-3">
               <Check size={22} className="text-[#009739]" />
@@ -324,6 +338,7 @@ export function PendingApprovals() {
           </div>
         ) : (
           <>
+            {renderSection("Member Requests", memberPending, UserPlus)}
             {renderSection("Teacher Advisor Requests", advisorPending, Shield)}
             {renderSection("Rotarian Activation Requests", rotarianPending, Users)}
           </>

@@ -18,6 +18,7 @@ export interface Profile {
   club_type?: ClubType | null
   is_youth_services_director?: boolean
   is_ilts_organiser?: boolean
+  is_super_admin?: boolean
 }
 
 export interface Event {
