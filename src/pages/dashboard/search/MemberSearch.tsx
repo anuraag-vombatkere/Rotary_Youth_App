@@ -1,12 +1,13 @@
 import { useState, useEffect, useCallback } from "react"
 import {
-  Search, User, Calendar, Clock, ChevronRight, BarChart2, X, Building2,
+  Search, User, Calendar, Clock, ChevronRight, BarChart2, X, Building2, Crown,
 } from "lucide-react"
 import { DashboardLayout } from "@/layouts/DashboardLayout"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { supabase, isSupabaseConfigured } from "@/lib/supabase"
 import { getInitials } from "@/lib/utils"
+import { useAuth } from "@/context/AuthContext"
 import type { RegistrationStatus } from "@/types"
 
 type MemberRow = {
@@ -73,9 +74,20 @@ function formatDate(iso: string) {
   })
 }
 
-function MemberDetail({ member, onClose }: { member: MemberRow; onClose: () => void }) {
+function MemberDetail({
+  member,
+  onClose,
+  canPromote,
+  onPromote,
+}: {
+  member: MemberRow
+  onClose: () => void
+  canPromote: boolean
+  onPromote: (member: MemberRow) => void
+}) {
   const [registrations, setRegistrations] = useState<RegistrationDetail[]>([])
   const [loading, setLoading] = useState(true)
+  const [promoting, setPromoting] = useState(false)
 
   useEffect(() => {
     if (!isSupabaseConfigured) return
@@ -138,6 +150,20 @@ function MemberDetail({ member, onClose }: { member: MemberRow; onClose: () => v
             </div>
           </div>
         </div>
+        {canPromote && member.role === "member" && (
+          <button
+            onClick={async () => {
+              setPromoting(true)
+              await onPromote(member)
+              setPromoting(false)
+            }}
+            disabled={promoting}
+            className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-[#f7a81b] text-[#17458f] hover:bg-[#f7a81b]/90 disabled:opacity-60 transition-colors"
+          >
+            <Crown size={12} />
+            {promoting ? "Promoting…" : "Promote to BOD"}
+          </button>
+        )}
       </div>
 
       {/* Summary stats */}
@@ -230,6 +256,8 @@ function MemberDetail({ member, onClose }: { member: MemberRow; onClose: () => v
 }
 
 export function MemberSearch() {
+  const { profile } = useAuth()
+  const isSuperAdmin = !!profile?.is_super_admin
   const [query, setQuery] = useState("")
   const [members, setMembers] = useState<MemberRow[]>([])
   const [loadingMembers, setLoadingMembers] = useState(true)
@@ -275,6 +303,13 @@ export function MemberSearch() {
 
   const handleSelect = useCallback((m: MemberRow) => {
     setSelected((prev) => (prev?.id === m.id ? null : m))
+  }, [])
+
+  const handlePromote = useCallback(async (m: MemberRow) => {
+    const { error } = await supabase.from("profiles").update({ role: "bod" }).eq("id", m.id)
+    if (error) return
+    setMembers((prev) => prev.map((x) => (x.id === m.id ? { ...x, role: "bod" } : x)))
+    setSelected((prev) => (prev && prev.id === m.id ? { ...prev, role: "bod" } : prev))
   }, [])
 
   return (
@@ -447,11 +482,21 @@ export function MemberSearch() {
                 onClick={() => setSelected(null)}
               />
               <div className="fixed inset-x-0 bottom-0 z-50 max-h-[85vh] overflow-y-auto rounded-t-2xl lg:hidden">
-                <MemberDetail member={selected} onClose={() => setSelected(null)} />
+                <MemberDetail
+                  member={selected}
+                  onClose={() => setSelected(null)}
+                  canPromote={isSuperAdmin}
+                  onPromote={handlePromote}
+                />
               </div>
               {/* Desktop sticky panel */}
               <div className="hidden lg:block lg:sticky lg:top-6 lg:self-start">
-                <MemberDetail member={selected} onClose={() => setSelected(null)} />
+                <MemberDetail
+                  member={selected}
+                  onClose={() => setSelected(null)}
+                  canPromote={isSuperAdmin}
+                  onPromote={handlePromote}
+                />
               </div>
             </>
           )}
