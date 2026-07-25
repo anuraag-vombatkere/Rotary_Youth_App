@@ -45,6 +45,7 @@ export function AuditLog() {
   const [deleteError, setDeleteError] = useState<string | null>(null)
   const [roleChangingId, setRoleChangingId] = useState<string | null>(null)
   const [roleChangeError, setRoleChangeError] = useState<string | null>(null)
+  const [activeTab, setActiveTab] = useState<"users" | "roles">("users")
   const isSuperAdmin = !!profile?.is_super_admin
 
   const ROLE_OPTIONS: { value: Role; label: string }[] = [
@@ -161,6 +162,29 @@ export function AuditLog() {
           </div>
         </div>
 
+        {isSuperAdmin && (
+          <div className="flex gap-1 bg-[#17458f]/10 p-1 rounded-xl w-fit">
+            {(
+              [
+                { id: "users", label: "Users" },
+                { id: "roles", label: "Manage Roles" },
+              ] as { id: "users" | "roles"; label: string }[]
+            ).map((tab) => (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                className={`px-4 py-1.5 rounded-lg text-sm font-semibold transition-colors ${
+                  activeTab === tab.id
+                    ? "bg-white text-[#17458f] shadow-sm"
+                    : "text-[#898a8d] hover:text-[#54565a]"
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+        )}
+
         {/* Filters */}
         <div className="bg-white border border-[#d6d1ca] rounded-xl shadow-sm p-4 space-y-3">
           <div className="relative">
@@ -249,6 +273,40 @@ export function AuditLog() {
               </div>
               <p className="text-sm font-medium text-[#898a8d]">No users match your filters</p>
             </div>
+          ) : activeTab === "roles" ? (
+            <div className="divide-y divide-gray-50">
+              {filtered.map((u) => (
+                <div key={u.id} className="flex flex-wrap items-center gap-3 px-4 py-3 hover:bg-[#17458f]/5 transition-colors">
+                  <div className="w-8 h-8 rounded-full bg-[#17458f]/10 flex items-center justify-center text-[#17458f] font-bold text-[11px] flex-shrink-0">
+                    {getInitials(u.full_name)}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="font-medium text-[#54565a] text-sm truncate">{u.full_name}</p>
+                    <p className="text-xs text-[#898a8d] truncate">{u.email} · {u.clubs?.club_name ?? "No club"}</p>
+                  </div>
+                  {u.id === profile?.id ? (
+                    <span className="text-xs text-[#898a8d] flex-shrink-0">This is you</span>
+                  ) : (
+                    <div className="relative flex-shrink-0">
+                      <select
+                        value={u.role}
+                        disabled={roleChangingId === u.id}
+                        onChange={(e) => handleRoleChange(u, e.target.value as Role)}
+                        className="appearance-none text-sm font-medium pl-3 pr-8 py-1.5 rounded-lg border border-[#d0cfcd] bg-white text-[#54565a] cursor-pointer disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-[#17458f]/20 focus:border-[#17458f]"
+                      >
+                        {ROLE_OPTIONS.map((o) => (
+                          <option key={o.value} value={o.value}>{o.label}</option>
+                        ))}
+                      </select>
+                      <ChevronDown size={13} className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-[#898a8d]" />
+                    </div>
+                  )}
+                </div>
+              ))}
+              <div className="px-5 py-3 text-xs text-[#898a8d]">
+                Showing {filtered.length} of {allUsers.length} users
+              </div>
+            </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full table-fixed text-sm">
@@ -257,7 +315,7 @@ export function AuditLog() {
                     <th className="text-left px-3 py-3 text-xs font-semibold text-[#898a8d] uppercase tracking-wide">Name</th>
                     <th className="text-left px-3 py-3 text-xs font-semibold text-[#898a8d] uppercase tracking-wide hidden md:table-cell">Email</th>
                     <th className="text-left px-3 py-3 text-xs font-semibold text-[#898a8d] uppercase tracking-wide hidden lg:table-cell">Club</th>
-                    <th className="text-left px-3 py-3 text-xs font-semibold text-[#898a8d] uppercase tracking-wide w-24">Role</th>
+                    <th className="text-left px-3 py-3 text-xs font-semibold text-[#898a8d] uppercase tracking-wide w-28">Role</th>
                     <th className="text-center px-3 py-3 text-xs font-semibold text-[#898a8d] uppercase tracking-wide w-16">Status</th>
                     <th className="text-right px-3 py-3 text-xs font-semibold text-[#898a8d] uppercase tracking-wide w-20">Actions</th>
                   </tr>
@@ -276,30 +334,14 @@ export function AuditLog() {
                       <td className="px-3 py-3.5 text-[#898a8d] hidden md:table-cell truncate">{u.email}</td>
                       <td className="px-3 py-3.5 text-[#898a8d] hidden lg:table-cell truncate">{u.clubs?.club_name ?? "—"}</td>
                       <td className="px-3 py-3.5">
-                        {isSuperAdmin && u.id !== profile?.id ? (
-                          <div className="relative inline-block">
-                            <select
-                              value={u.role}
-                              disabled={roleChangingId === u.id}
-                              onChange={(e) => handleRoleChange(u, e.target.value as Role)}
-                              className={`appearance-none text-xs font-semibold pl-2 pr-6 py-0.5 rounded border cursor-pointer disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-[#17458f]/20 ${ROLE_COLORS[u.role]} border-transparent`}
-                            >
-                              {ROLE_OPTIONS.map((o) => (
-                                <option key={o.value} value={o.value}>{o.label}</option>
-                              ))}
-                            </select>
-                            <ChevronDown size={11} className="absolute right-1.5 top-1/2 -translate-y-1/2 pointer-events-none text-current" />
-                          </div>
-                        ) : (
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className={`text-xs font-semibold px-2 py-0.5 rounded ${ROLE_COLORS[u.role]}`}>
-                              {getMemberTypeLabel(u.role, u.clubs?.club_type)}
-                            </span>
-                            {u.role === "bod" && (
-                              <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[#901f93]/10 text-[#901f93]">BOD</span>
-                            )}
-                          </div>
-                        )}
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className={`text-xs font-semibold px-2 py-0.5 rounded truncate ${ROLE_COLORS[u.role]}`}>
+                            {getMemberTypeLabel(u.role, u.clubs?.club_type)}
+                          </span>
+                          {u.role === "bod" && (
+                            <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[#901f93]/10 text-[#901f93]">BOD</span>
+                          )}
+                        </div>
                       </td>
                       <td className="px-3 py-3.5 text-center">
                         {u.approved ? (
