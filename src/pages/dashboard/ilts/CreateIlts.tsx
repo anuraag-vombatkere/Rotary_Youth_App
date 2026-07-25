@@ -67,7 +67,7 @@ export function CreateIlts() {
   const registrationOpen = watch("registration_open")
   const numDays = watch("num_days") || 1
 
-  if (!profile?.is_ilts_organiser) {
+  if (!profile?.is_ilts_organiser && !profile?.is_super_admin) {
     return <Navigate to="/dashboard/ilts" replace />
   }
 

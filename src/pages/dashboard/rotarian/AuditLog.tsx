@@ -43,6 +43,17 @@ export function AuditLog() {
   const [confirmingId, setConfirmingId] = useState<string | null>(null)
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [deleteError, setDeleteError] = useState<string | null>(null)
+  const [roleChangingId, setRoleChangingId] = useState<string | null>(null)
+  const [roleChangeError, setRoleChangeError] = useState<string | null>(null)
+  const isSuperAdmin = !!profile?.is_super_admin
+
+  const ROLE_OPTIONS: { value: Role; label: string }[] = [
+    { value: "member", label: "Interactor/Rotaractor" },
+    { value: "bod", label: "BOD" },
+    { value: "coordinator", label: "Coordinator" },
+    { value: "advisor", label: "Teacher Advisor" },
+    { value: "rotarian", label: "Rotarian" },
+  ]
 
   useEffect(() => {
     supabase
@@ -54,6 +65,20 @@ export function AuditLog() {
         setLoading(false)
       })
   }, [])
+
+  async function handleRoleChange(u: UserRow, newRole: Role) {
+    if (newRole === u.role) return
+    setRoleChangingId(u.id)
+    setRoleChangeError(null)
+    const { error } = await supabase.from("profiles").update({ role: newRole }).eq("id", u.id)
+    if (error) {
+      setRoleChangeError(error.message)
+      setRoleChangingId(null)
+      return
+    }
+    setAllUsers((prev) => prev.map((x) => (x.id === u.id ? { ...x, role: newRole } : x)))
+    setRoleChangingId(null)
+  }
 
   async function handleDelete(u: UserRow) {
     setDeletingId(u.id)
@@ -112,6 +137,12 @@ export function AuditLog() {
         {deleteError && (
           <div className="bg-[#e02927]/10 border border-[#e02927]/30 text-[#e02927] text-sm rounded-lg px-4 py-3">
             {deleteError}
+          </div>
+        )}
+
+        {roleChangeError && (
+          <div className="bg-[#e02927]/10 border border-[#e02927]/30 text-[#e02927] text-sm rounded-lg px-4 py-3">
+            {roleChangeError}
           </div>
         )}
 
@@ -245,14 +276,30 @@ export function AuditLog() {
                       <td className="px-3 py-3.5 text-[#898a8d] hidden md:table-cell truncate">{u.email}</td>
                       <td className="px-3 py-3.5 text-[#898a8d] hidden lg:table-cell truncate">{u.clubs?.club_name ?? "—"}</td>
                       <td className="px-3 py-3.5">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className={`text-xs font-semibold px-2 py-0.5 rounded ${ROLE_COLORS[u.role]}`}>
-                            {getMemberTypeLabel(u.role, u.clubs?.club_type)}
-                          </span>
-                          {u.role === "bod" && (
-                            <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[#901f93]/10 text-[#901f93]">BOD</span>
-                          )}
-                        </div>
+                        {isSuperAdmin && u.id !== profile?.id ? (
+                          <div className="relative inline-block">
+                            <select
+                              value={u.role}
+                              disabled={roleChangingId === u.id}
+                              onChange={(e) => handleRoleChange(u, e.target.value as Role)}
+                              className={`appearance-none text-xs font-semibold pl-2 pr-6 py-0.5 rounded border cursor-pointer disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-[#17458f]/20 ${ROLE_COLORS[u.role]} border-transparent`}
+                            >
+                              {ROLE_OPTIONS.map((o) => (
+                                <option key={o.value} value={o.value}>{o.label}</option>
+                              ))}
+                            </select>
+                            <ChevronDown size={11} className="absolute right-1.5 top-1/2 -translate-y-1/2 pointer-events-none text-current" />
+                          </div>
+                        ) : (
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className={`text-xs font-semibold px-2 py-0.5 rounded ${ROLE_COLORS[u.role]}`}>
+                              {getMemberTypeLabel(u.role, u.clubs?.club_type)}
+                            </span>
+                            {u.role === "bod" && (
+                              <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[#901f93]/10 text-[#901f93]">BOD</span>
+                            )}
+                          </div>
+                        )}
                       </td>
                       <td className="px-3 py-3.5 text-center">
                         {u.approved ? (

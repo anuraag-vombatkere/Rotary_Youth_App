@@ -170,7 +170,7 @@ export function CoordinatorQueue() {
       const isCoordinator = ev.coordinator_id === profile.id
       const isBod = profile.role === "bod" && clubIds.includes(profile.club_id)
 
-      if (!isCoordinator && !isBod) {
+      if (!isCoordinator && !isBod && !profile.is_super_admin) {
         navigate(eventsPath, { replace: true })
         return
       }

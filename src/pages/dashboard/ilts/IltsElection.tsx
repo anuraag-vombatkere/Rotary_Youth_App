@@ -159,7 +159,7 @@ export function IltsElection() {
   }
 
   const isRotarian = profile?.role === "rotarian"
-  const isOrganiser = !!profile?.is_ilts_organiser
+  const isOrganiser = !!(profile?.is_ilts_organiser || profile?.is_super_admin)
   const electionEnabled = event?.election_enabled ?? false
   const canRun = !!(profile && INTERACTOR_ROLES.includes(profile.role)) && electionEnabled
   const canAddRole = isRotarian

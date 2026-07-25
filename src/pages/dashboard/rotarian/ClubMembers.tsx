@@ -26,17 +26,36 @@ function Avatar({ name }: { name: string }) {
 
 export function RotarianClubMembers() {
   const { profile, refreshProfile } = useAuth()
+  const isSuperAdmin = !!profile?.is_super_admin
   const [members, setMembers] = useState<RotarianMember[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [actionState, setActionState] = useState<Record<string, ActionState>>({})
+  const [rotaryClubs, setRotaryClubs] = useState<{ id: string; club_name: string }[]>([])
+  const [selectedClubId, setSelectedClubId] = useState<string | null>(null)
+  const clubId = isSuperAdmin ? selectedClubId : profile?.club_id ?? null
+
+  useEffect(() => {
+    if (!isSuperAdmin) return
+    supabase
+      .from("clubs")
+      .select("id, club_name")
+      .eq("club_type", "Rotary")
+      .order("club_name")
+      .then(({ data }) => setRotaryClubs(data ?? []))
+  }, [isSuperAdmin])
+
+  useEffect(() => {
+    if (isSuperAdmin && !selectedClubId && profile?.club_id) setSelectedClubId(profile.club_id)
+  }, [isSuperAdmin, selectedClubId, profile?.club_id])
 
   const load = useCallback(async () => {
-    if (!profile?.club_id) return
+    if (!clubId) return
+    setLoading(true)
     const { data, error } = await supabase
       .from("profiles")
       .select("id, full_name, email, approved, is_youth_services_director")
-      .eq("club_id", profile.club_id)
+      .eq("club_id", clubId)
       .eq("role", "rotarian")
       .eq("approved", true)
       .order("full_name")
@@ -44,12 +63,12 @@ export function RotarianClubMembers() {
     if (error) { setError(error.message); setLoading(false); return }
     setMembers((data ?? []) as RotarianMember[])
     setLoading(false)
-  }, [profile?.club_id])
+  }, [clubId])
 
   useEffect(() => { load() }, [load])
 
   const hasYsd = members.some((m) => m.is_youth_services_director)
-  const canManageYsd = !!profile?.is_youth_services_director || !hasYsd
+  const canManageYsd = isSuperAdmin || !!profile?.is_youth_services_director || !hasYsd
 
   async function handleAssign(target: RotarianMember) {
     setActionState((prev) => ({ ...prev, [target.id]: "assigning" }))
@@ -93,13 +112,25 @@ export function RotarianClubMembers() {
     <DashboardLayout>
       <div className="p-4 sm:p-6 max-w-3xl mx-auto space-y-6">
         <div>
-          <h1 className="text-2xl font-bold text-[#17458f]">My Rotary Club</h1>
+          <h1 className="text-2xl font-bold text-[#17458f]">{isSuperAdmin ? "Rotary Club" : "My Rotary Club"}</h1>
           <p className="text-sm text-[#898a8d] mt-1">
             Assign a Youth Services Director — they alone approve Teacher Advisor sign-ups for
-            the Interact/Rotaract clubs your club sponsors.
+            the Interact/Rotaract clubs {isSuperAdmin ? "the selected club" : "your club"} sponsors.
             {!canManageYsd && " Only the current Youth Services Director can reassign this role."}
           </p>
         </div>
+
+        {isSuperAdmin && (
+          <select
+            value={selectedClubId ?? ""}
+            onChange={(e) => setSelectedClubId(e.target.value)}
+            className="w-full sm:w-auto h-10 pl-3 pr-8 text-sm rounded-lg border border-[#17458f] bg-[#17458f]/5 text-[#17458f] font-medium focus:outline-none focus:ring-2 focus:ring-[#17458f]/20"
+          >
+            {rotaryClubs.map((c) => (
+              <option key={c.id} value={c.id}>{c.club_name}</option>
+            ))}
+          </select>
+        )}
 
         {error && (
           <div className="bg-[#e02927]/10 border border-[#e02927]/30 rounded-lg px-4 py-3 text-sm text-[#e02927]">{error}</div>

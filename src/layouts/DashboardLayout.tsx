@@ -175,7 +175,13 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
   const role = profile?.role ?? "member"
   const navItems =
     role === "rotarian"
-      ? [...ROLE_NAV.rotarian, { label: "Manage ILTS Organisers", icon: Users, path: "/dashboard/rotarian/ilts-organisers" }]
+      ? [
+          ...ROLE_NAV.rotarian,
+          { label: "Manage ILTS Organisers", icon: Users, path: "/dashboard/rotarian/ilts-organisers" },
+          ...(profile?.is_super_admin
+            ? [{ label: "Create Event", icon: Plus, path: "/dashboard/bod/create-event" }]
+            : []),
+        ]
       : ROLE_NAV[role]
 
   async function handleSignOut() {

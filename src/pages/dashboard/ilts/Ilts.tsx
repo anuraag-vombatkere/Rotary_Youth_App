@@ -34,8 +34,8 @@ export function Ilts() {
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null)
   const [deletingId, setDeletingId] = useState<string | null>(null)
 
-  const canManage = !!(profile?.is_ilts_organiser || profile?.is_youth_services_director)
-  const canDelete = !!profile?.is_ilts_organiser
+  const canManage = !!(profile?.is_ilts_organiser || profile?.is_youth_services_director || profile?.is_super_admin)
+  const canDelete = !!(profile?.is_ilts_organiser || profile?.is_super_admin)
 
   const load = useCallback(async () => {
     if (!profile) return
@@ -111,7 +111,7 @@ export function Ilts() {
                 Singapore-wide annual leadership training for interactors
               </p>
             </div>
-            {profile?.is_ilts_organiser && (
+            {(profile?.is_ilts_organiser || profile?.is_super_admin) && (
               <Link
                 to="/dashboard/ilts/create"
                 className="inline-flex items-center gap-1.5 text-xs font-semibold px-4 py-2 rounded-lg bg-[#f7a81b] text-[#17458f] hover:bg-[#f7a81b]/90 transition-colors flex-shrink-0"
@@ -135,7 +135,7 @@ export function Ilts() {
             <GraduationCap size={28} className="text-[#b1b1b1] mx-auto mb-3" />
             <p className="font-semibold text-[#54565a]">No ILTS events yet</p>
             <p className="text-sm text-[#898a8d] mt-1">
-              {profile?.is_ilts_organiser ? "Create this year's ILTS event to get started." : "Check back once an ILTS organiser schedules this year's event."}
+              {(profile?.is_ilts_organiser || profile?.is_super_admin) ? "Create this year's ILTS event to get started." : "Check back once an ILTS organiser schedules this year's event."}
             </p>
           </div>
         ) : (

@@ -55,7 +55,7 @@ export function IltsAttendance() {
   const [clubFilter, setClubFilter] = useState<string>("all")
   const [subTab, setSubTab] = useState<SubTab>("attendance")
 
-  const canManage = !!(profile?.is_ilts_organiser || profile?.is_youth_services_director)
+  const canManage = !!(profile?.is_ilts_organiser || profile?.is_youth_services_director || profile?.is_super_admin)
 
   const load = useCallback(async () => {
     if (!eventId) return

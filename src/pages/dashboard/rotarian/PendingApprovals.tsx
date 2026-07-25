@@ -33,12 +33,14 @@ type PendingProfile = {
 
 const ROLE_LABELS: Record<string, string> = {
   member: "Member",
+  bod: "BOD",
   advisor: "Teacher Advisor",
   rotarian: "Rotarian",
 }
 
 const ROLE_COLORS: Record<string, string> = {
   member: "bg-[#0067c8]/10 text-[#0067c8] border-[#0067c8]/30",
+  bod: "bg-[#901f93]/10 text-[#901f93] border-[#901f93]/30",
   advisor: "bg-[#ff7600]/10 text-[#ff7600] border-[#ff7600]/30",
   rotarian: "bg-[#f7a81b]/10 text-[#17458f] border-[#f7a81b]/30",
 }
@@ -67,7 +69,7 @@ export function PendingApprovals() {
     if (!profile?.club_id) return
 
     async function load() {
-      const pendingRoles = isSuperAdmin ? ["member", "advisor", "rotarian"] : ["advisor", "rotarian"]
+      const pendingRoles = isSuperAdmin ? ["member", "bod", "advisor", "rotarian"] : ["advisor", "rotarian"]
       const [pendingRes, sponsorshipsRes, ysdRes] = await Promise.all([
         supabase
           .from("profiles")
@@ -144,6 +146,7 @@ export function PendingApprovals() {
   const canApproveAdvisors = amIYsd || !clubHasYsd
 
   const memberPending = isSuperAdmin ? profiles.filter((p) => p.role === "member") : []
+  const bodPending = isSuperAdmin ? profiles.filter((p) => p.role === "bod") : []
   const advisorPending = isSuperAdmin
     ? profiles.filter((p) => p.role === "advisor")
     : profiles.filter((p) => p.role === "advisor" && sponsoredClubIds.has(p.club_id) && canApproveAdvisors)
@@ -310,7 +313,7 @@ export function PendingApprovals() {
           </h1>
           <p className="text-sm text-[#898a8d] mt-1">
             {isSuperAdmin
-              ? "Every pending member, Teacher Advisor, and Rotarian sign-up, across all clubs."
+              ? "Every pending member, BOD, Teacher Advisor, and Rotarian sign-up, across all clubs."
               : `Rotarian requests from your own club, and Teacher Advisor requests for schools your club sponsors ${amIYsd ? "(you are the Youth Services Director)" : ""}`}
           </p>
         </div>
@@ -327,7 +330,7 @@ export function PendingApprovals() {
               <div key={i} className="h-16 bg-[#17458f]/10 rounded-xl animate-pulse" />
             ))}
           </div>
-        ) : memberPending.length === 0 && advisorPending.length === 0 && rotarianPending.length === 0 ? (
+        ) : memberPending.length === 0 && bodPending.length === 0 && advisorPending.length === 0 && rotarianPending.length === 0 ? (
           <div className="text-center py-20 bg-white rounded-xl border border-[#d6d1ca] shadow-sm">
             <div className="w-12 h-12 rounded-full bg-[#009739]/10 flex items-center justify-center mx-auto mb-3">
               <Check size={22} className="text-[#009739]" />
@@ -338,6 +341,7 @@ export function PendingApprovals() {
         ) : (
           <>
             {renderSection("Member Requests", memberPending, UserPlus)}
+            {renderSection("BOD Requests", bodPending, Users)}
             {renderSection("Teacher Advisor Requests", advisorPending, Shield)}
             {renderSection("Rotarian Activation Requests", rotarianPending, Users)}
           </>

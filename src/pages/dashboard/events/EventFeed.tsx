@@ -105,7 +105,8 @@ function EventCard({
   const feedbackDeadline = new Date(eventDate.getTime() + 7 * 24 * 60 * 60 * 1000)
   const feedbackWindowOpen = isPast && new Date() <= feedbackDeadline
   const feedbackEligible = isPast && (myRegistrationStatus === "approved" || myRegistrationStatus === "attended") && feedbackWindowOpen
-  const canManage = profile?.role === "bod" && profile?.club_id === event.host_club_id
+  const canManage =
+    (profile?.role === "bod" && profile?.club_id === event.host_club_id) || !!profile?.is_super_admin
   const isCoordinator = !!profile && profile.id === event.coordinator_id
   const isCollabBod =
     !canManage &&
@@ -114,11 +115,7 @@ function EventCard({
 
   async function handleDelete() {
     setIsDeleting(true)
-    const { error } = await supabase
-      .from("events")
-      .delete()
-      .eq("id", event.id)
-      .eq("host_club_id", profile!.club_id)
+    const { error } = await supabase.from("events").delete().eq("id", event.id)
     setIsDeleting(false)
     if (!error) onDelete(event.id)
   }

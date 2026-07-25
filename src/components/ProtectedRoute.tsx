@@ -33,7 +33,7 @@ export function ProtectedRoute({ children, allowedRoles }: ProtectedRouteProps) 
   if (!session) return <Navigate to="/login" replace />
   if (!profile) return <LoadingScreen />
   if (!profile.approved) return <Navigate to="/awaiting-approval" replace />
-  if (allowedRoles && !allowedRoles.includes(profile.role)) {
+  if (allowedRoles && !allowedRoles.includes(profile.role) && !profile.is_super_admin) {
     return <Navigate to="/dashboard" replace />
   }
 

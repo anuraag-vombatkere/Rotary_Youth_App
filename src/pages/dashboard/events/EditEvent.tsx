@@ -88,6 +88,10 @@ export function EditEvent() {
     ? "/dashboard/bod/events"
     : profile?.role === "coordinator"
     ? "/dashboard/coordinator/events"
+    : profile?.role === "rotarian"
+    ? "/dashboard/rotarian/events"
+    : profile?.role === "advisor"
+    ? "/dashboard/advisor/events"
     : "/dashboard/member/events"
 
   useEffect(() => {
@@ -122,14 +126,15 @@ export function EditEvent() {
 
       const bodAccess = profile.role === "bod" && profile.club_id === event.host_club_id
       const coordAccess = profile.id === event.coordinator_id
+      const superAdminAccess = !!profile.is_super_admin
 
-      if (!bodAccess && !coordAccess) {
+      if (!bodAccess && !coordAccess && !superAdminAccess) {
         setNotFound(true)
         setLoading(false)
         return
       }
 
-      setIsBod(bodAccess)
+      setIsBod(bodAccess || superAdminAccess)
       setHostClubId(event.host_club_id)
 
       const { data: collabRows } = await supabase
@@ -189,9 +194,9 @@ export function EditEvent() {
       updatePayload.coordinator_id = values.coordinator_id || null
     }
 
-    // BOD matches on host_club_id; coordinator matches on coordinator_id
+    // BOD/super admin match on host_club_id; coordinator matches on coordinator_id
     const query = isBod
-      ? supabase.from("events").update(updatePayload).eq("id", eventId).eq("host_club_id", profile.club_id)
+      ? supabase.from("events").update(updatePayload).eq("id", eventId).eq("host_club_id", hostClubId)
       : supabase.from("events").update(updatePayload).eq("id", eventId).eq("coordinator_id", profile.id)
 
     const { error } = await query
@@ -239,7 +244,7 @@ export function EditEvent() {
     setIsDeleting(true)
 
     const deleteQuery = isBod
-      ? supabase.from("events").delete().eq("id", eventId).eq("host_club_id", profile.club_id)
+      ? supabase.from("events").delete().eq("id", eventId).eq("host_club_id", hostClubId)
       : supabase.from("events").delete().eq("id", eventId).eq("coordinator_id", profile.id)
 
     const { error } = await deleteQuery
