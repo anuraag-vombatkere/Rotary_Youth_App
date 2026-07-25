@@ -19,6 +19,9 @@ export interface Profile {
   is_youth_services_director?: boolean
   is_ilts_organiser?: boolean
   is_super_admin?: boolean
+  registration_consent_at?: string | null
+  declaration_accepted_at?: string | null
+  consent_version?: string | null
 }
 
 export interface Event {

@@ -12,6 +12,14 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrig
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import type { Club, ClubType, Role } from "@/types"
 import { isSchoolEmail } from "@/lib/emailValidation"
+import {
+  ConsentChecklist,
+  CONSENT_VERSION,
+  DECLARATION_ITEMS,
+  PLATFORM_SCOPE_BLURB,
+  REGISTRATION_CONSENT_ITEMS,
+  useConsentChecklist,
+} from "@/components/signup/ConsentChecklist"
 
 const signUpSchema = z
   .object({
@@ -78,7 +86,7 @@ function networkErrorMessage(err: unknown) {
     : "Couldn't reach the server. Please check your connection and try again."
 }
 
-type Step = "form" | "otp" | "success"
+type Step = "form" | "otp" | "declaration" | "success"
 
 /* Shared navy left panel for desktop */
 function DesktopPanel() {
@@ -158,6 +166,12 @@ export function SignUp() {
   const [selectedOptionKey, setSelectedOptionKey] = useState<string>("member-interact")
   const [advisorClubType, setAdvisorClubType] = useState<"Interact" | "Rotaract" | null>(null)
 
+  const registrationConsent = useConsentChecklist(REGISTRATION_CONSENT_ITEMS)
+  const declaration = useConsentChecklist(DECLARATION_ITEMS)
+
+  const [declarationError, setDeclarationError] = useState<string | null>(null)
+  const [declarationSubmitting, setDeclarationSubmitting] = useState(false)
+
   const {
     register,
     handleSubmit,
@@ -221,6 +235,10 @@ export function SignUp() {
   }
 
   async function onFormSubmit(values: SignUpValues) {
+    if (!registrationConsent.allChecked) {
+      registrationConsent.setShowError(true)
+      return
+    }
     setFormSubmitting(true)
     setFormError(null)
     const fullName = buildDisplayName(values)
@@ -255,6 +273,27 @@ export function SignUp() {
         return
       }
 
+      // Email verified — the account itself is only created once the declaration is accepted.
+      setDeclarationError(null)
+      setStep("declaration")
+    } catch (err) {
+      setOtpError(networkErrorMessage(err))
+    } finally {
+      setOtpSubmitting(false)
+    }
+  }
+
+  async function onDeclarationSubmit(e: React.FormEvent) {
+    e.preventDefault()
+    if (!pendingValues) return
+    if (!declaration.allChecked) {
+      declaration.setShowError(true)
+      return
+    }
+    setDeclarationSubmitting(true)
+    setDeclarationError(null)
+
+    try {
       const { error: signUpError } = await supabase.auth.signUp({
         email: pendingValues.email,
         password: pendingValues.password,
@@ -263,6 +302,10 @@ export function SignUp() {
             full_name: pendingValues.full_name,
             club_id: pendingValues.club_id,
             role: pendingValues.role,
+            // Consent audit trail — the trigger stamps the timestamps server-side (migration 000056)
+            registration_consent: String(registrationConsent.allChecked),
+            declaration_accepted: String(declaration.allChecked),
+            consent_version: CONSENT_VERSION,
           },
         },
       })
@@ -270,9 +313,9 @@ export function SignUp() {
       if (signUpError) {
         const msg = signUpError.message.toLowerCase()
         if (msg.includes("already registered") || msg.includes("already exists") || msg.includes("user already")) {
-          setOtpError("An account with this email already exists. Please sign in instead.")
+          setDeclarationError("An account with this email already exists. Please sign in instead.")
         } else {
-          setOtpError(signUpError.message)
+          setDeclarationError(signUpError.message)
         }
         return
       }
@@ -286,9 +329,9 @@ export function SignUp() {
 
       setStep("success")
     } catch (err) {
-      setOtpError(networkErrorMessage(err))
+      setDeclarationError(networkErrorMessage(err))
     } finally {
-      setOtpSubmitting(false)
+      setDeclarationSubmitting(false)
     }
   }
 
@@ -350,6 +393,58 @@ export function SignUp() {
                 </Link>
               </div>
             </div>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  // ── Step 3: Account creation declaration ──
+  if (step === "declaration" && pendingValues) {
+    return (
+      <div className="min-h-screen flex flex-col lg:flex-row bg-[#17458f]">
+        <DesktopPanel />
+        <MobileHero />
+        <div className="flex-1 bg-white rounded-t-3xl lg:rounded-none flex flex-col items-center justify-start py-8 px-4 overflow-y-auto">
+          <div className="w-full max-w-md">
+            <div className="mb-5">
+              <h2 className="text-2xl font-bold text-[#17458f]">Declaration</h2>
+              <p className="text-sm text-[#898a8d] mt-1">
+                Email verified. One last step before your account is created.
+              </p>
+            </div>
+
+            <div className="bg-white rounded-2xl border border-[#d6d1ca] shadow-sm p-5">
+              <form onSubmit={onDeclarationSubmit} className="space-y-4">
+                <ConsentChecklist
+                  items={DECLARATION_ITEMS}
+                  checked={declaration.checked}
+                  onToggle={declaration.toggle}
+                  idPrefix="declaration"
+                  title="Declaration"
+                  showError={declaration.showError}
+                />
+
+                {declarationError && (
+                  <Alert variant="destructive">
+                    <AlertDescription>{declarationError}</AlertDescription>
+                  </Alert>
+                )}
+
+                <Button type="submit" className="w-full h-11 text-sm font-semibold" disabled={declarationSubmitting}>
+                  {declarationSubmitting ? "Creating your account…" : "Create My Account"}
+                </Button>
+              </form>
+            </div>
+
+            <p className="text-sm text-[#898a8d] text-center mt-5">
+              Already have an account?{" "}
+              <Link to="/login" className="text-[#0067c8] hover:underline font-semibold">
+                Sign in
+              </Link>
+            </p>
+
+            <div className="h-6" />
           </div>
         </div>
       </div>
@@ -601,6 +696,24 @@ export function SignUp() {
                 {errors.club_id && <p className="text-xs text-[#e02927]">{errors.club_id.message}</p>}
               </div>
 
+              <ConsentChecklist
+                items={REGISTRATION_CONSENT_ITEMS}
+                checked={registrationConsent.checked}
+                onToggle={registrationConsent.toggle}
+                idPrefix="registration-consent"
+                title="Registration Consent"
+                showError={registrationConsent.showError}
+                intro={
+                  <>
+                    <p className="font-semibold text-[#54565a]">
+                      Welcome to the Volunteer Management Platform
+                    </p>
+                    <p>{PLATFORM_SCOPE_BLURB}</p>
+                    <p>Before requesting your verification email, please read and agree to the following:</p>
+                  </>
+                }
+              />
+
               {formError && (
                 <Alert variant="destructive">
                   <AlertDescription>{formError}</AlertDescription>
@@ -612,7 +725,7 @@ export function SignUp() {
                 className="w-full h-11 text-sm font-semibold"
                 disabled={formSubmitting || !!clubsError}
               >
-                {formSubmitting ? "Sending verification code…" : "Create account"}
+                {formSubmitting ? "Sending verification email…" : "Send Verification Email"}
               </Button>
             </form>
           </div>
