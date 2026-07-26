@@ -206,7 +206,7 @@ export function IltsElection() {
   const canAddRole = isRotarian
   const canDeleteRole = isOrganiser
   const canToggleElection = isOrganiser
-  const canVote = (isVoter || isRotarian) && electionEnabled
+  const canVote = (isVoter || isRotarian || isOrganiser) && electionEnabled
   const myCandidacyRole = roles.find((r) =>
     r.candidates.some((c) => c.candidate_id === profile?.id && c.status !== "denied")
   )
