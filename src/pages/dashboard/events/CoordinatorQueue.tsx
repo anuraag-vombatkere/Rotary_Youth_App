@@ -4,6 +4,7 @@ import { ArrowLeft, Calendar, Check, Clock, Search, UserCheck, UserX, X } from "
 import { supabase } from "@/lib/supabase"
 import { DashboardLayout } from "@/layouts/DashboardLayout"
 import { useAuth } from "@/context/AuthContext"
+import { formatDisplayName } from "@/lib/utils"
 import type { RegistrationStatus } from "@/types"
 
 type RegistrationRow = {
@@ -16,6 +17,7 @@ type RegistrationRow = {
   profiles: {
     id: string
     full_name: string
+    prefix?: string | null
     email: string
     role: string
     clubs: { club_name: string; club_type: string } | null
@@ -42,6 +44,7 @@ type EventInfo = {
 type BodMember = {
   id: string
   full_name: string
+  prefix?: string | null
   email: string
   clubs: { club_name: string; club_type: string } | null
   isBod: boolean
@@ -144,7 +147,7 @@ export function CoordinatorQueue() {
           .single(),
         supabase
           .from("registrations")
-          .select("id, status, checkin_time, checkout_time, hours_clocked, cancellation_reason, profiles!volunteer_id(id, full_name, email, role, clubs!club_id(club_name, club_type))")
+          .select("id, status, checkin_time, checkout_time, hours_clocked, cancellation_reason, profiles!volunteer_id(id, full_name, prefix, email, role, clubs!club_id(club_name, club_type))")
           .eq("event_id", eventId)
           .order("created_at"),
         supabase
@@ -191,11 +194,11 @@ export function CoordinatorQueue() {
 
       // Team Hours — BOD of the host club + any collaborating clubs, plus the assigned
       // coordinator (who may not be BOD), all auto-listed with no registration required.
-      type ProfileRow = { id: string; full_name: string; email: string; clubs: { club_name: string; club_type: string } | null }
+      type ProfileRow = { id: string; full_name: string; prefix?: string | null; email: string; clubs: { club_name: string; club_type: string } | null }
 
       const { data: bodProfiles } = await supabase
         .from("profiles")
-        .select("id, full_name, email, clubs!club_id(club_name, club_type)")
+        .select("id, full_name, prefix, email, clubs!club_id(club_name, club_type)")
         .eq("role", "bod")
         .eq("approved", true)
         .in("club_id", clubIds)
@@ -208,7 +211,7 @@ export function CoordinatorQueue() {
       if (ev.coordinator_id && !profileMap.has(ev.coordinator_id)) {
         const { data: coordProfile } = await supabase
           .from("profiles")
-          .select("id, full_name, email, clubs!club_id(club_name, club_type)")
+          .select("id, full_name, prefix, email, clubs!club_id(club_name, club_type)")
           .eq("id", ev.coordinator_id)
           .single()
         if (coordProfile) profileMap.set(coordProfile.id, coordProfile as ProfileRow)
@@ -236,6 +239,7 @@ export function CoordinatorQueue() {
           return {
             id: p.id,
             full_name: p.full_name,
+            prefix: p.prefix,
             email: p.email,
             clubs: p.clubs,
             isBod: bodIdSet.has(id),
@@ -280,7 +284,7 @@ export function CoordinatorQueue() {
         await supabase.functions.invoke("send-approval-email", {
           body: {
             email: reg.profiles.email,
-            name: reg.profiles.full_name,
+            name: formatDisplayName(reg.profiles),
             decision: "registration_confirmed",
             role: reg.profiles.role,
             event_title: event.title,
@@ -314,7 +318,7 @@ export function CoordinatorQueue() {
         await supabase.functions.invoke("send-approval-email", {
           body: {
             email: reg.profiles.email,
-            name: reg.profiles.full_name,
+            name: formatDisplayName(reg.profiles),
             decision: "cancellation_approved",
             role: reg.profiles.role,
             event_title: event.title,
@@ -703,7 +707,7 @@ export function CoordinatorQueue() {
                 >
                   <div className="min-w-0">
                     <p className="text-sm font-semibold text-[#54565a]">
-                      {reg.profiles?.full_name ?? "Unknown"}
+                      {reg.profiles ? formatDisplayName(reg.profiles) : "Unknown"}
                     </p>
                     <p className="text-xs text-[#898a8d] mt-0.5">{reg.profiles?.email}</p>
                     <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
@@ -752,7 +756,7 @@ export function CoordinatorQueue() {
                     className="bg-white rounded-xl border border-[#d6d1ca] px-5 py-3 flex items-center justify-between opacity-60"
                   >
                     <div className="min-w-0">
-                      <p className="text-sm text-[#898a8d]">{reg.profiles?.full_name ?? "Unknown"}</p>
+                      <p className="text-sm text-[#898a8d]">{reg.profiles ? formatDisplayName(reg.profiles) : "Unknown"}</p>
                       <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
                         {reg.profiles?.clubs?.club_name && (
                           <span className="text-xs text-[#898a8d]">{reg.profiles.clubs.club_name}</span>
@@ -794,7 +798,7 @@ export function CoordinatorQueue() {
                   <div className="flex items-start justify-between gap-4">
                     <div className="min-w-0">
                       <p className="text-sm font-semibold text-[#54565a]">
-                        {reg.profiles?.full_name ?? "Unknown"}
+                        {reg.profiles ? formatDisplayName(reg.profiles) : "Unknown"}
                       </p>
                       <p className="text-xs text-[#898a8d] mt-0.5">{reg.profiles?.email}</p>
                       <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
@@ -891,7 +895,7 @@ export function CoordinatorQueue() {
                     <div className="flex items-center justify-between">
                       <div className="min-w-0">
                         <p className="text-sm font-semibold text-[#54565a]">
-                          {reg.profiles?.full_name ?? "Unknown"}
+                          {reg.profiles ? formatDisplayName(reg.profiles) : "Unknown"}
                         </p>
                         <p className="text-xs text-[#898a8d]">{reg.profiles?.email}</p>
                         <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
@@ -1121,7 +1125,7 @@ export function CoordinatorQueue() {
                   >
                     <div className="flex items-center justify-between">
                       <div className="min-w-0">
-                        <p className="text-sm font-semibold text-[#54565a]">{m.full_name}</p>
+                        <p className="text-sm font-semibold text-[#54565a]">{formatDisplayName(m)}</p>
                         <p className="text-xs text-[#898a8d]">{m.email}</p>
                         <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
                           {m.clubs?.club_name && (

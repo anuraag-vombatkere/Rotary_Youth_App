@@ -6,7 +6,7 @@ import {
   ClipboardList, TrendingUp, Menu, X, Sparkles, Star,
   GraduationCap, Users,
 } from "lucide-react"
-import { cn, getInitials, stripPronounTag } from "@/lib/utils"
+import { cn, formatDisplayName, getInitials, stripPronounTag } from "@/lib/utils"
 import { useAuth } from "@/context/AuthContext"
 import type { Role } from "@/types"
 
@@ -216,7 +216,7 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
               {initials}
             </div>
             <div className="flex-1 min-w-0">
-              <div className="text-white text-sm font-medium truncate">{stripPronounTag(profile?.full_name ?? "")}</div>
+              <div className="text-white text-sm font-medium truncate">{formatDisplayName({ full_name: stripPronounTag(profile?.full_name ?? ""), prefix: profile?.prefix })}</div>
               <div className="flex items-center gap-1 mt-0.5 flex-wrap">
                 <span className={cn("text-[10px] font-semibold px-2 py-0.5 rounded-full border border-white/10", ROLE_BADGE[role])}>
                   {getMemberLabel(role, profile?.club_type)}
@@ -280,7 +280,7 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
               {initials}
             </div>
             <div className="flex-1 min-w-0">
-              <div className="text-white text-sm font-medium truncate">{stripPronounTag(profile?.full_name ?? "")}</div>
+              <div className="text-white text-sm font-medium truncate">{formatDisplayName({ full_name: stripPronounTag(profile?.full_name ?? ""), prefix: profile?.prefix })}</div>
               <span className={cn("text-[10px] font-semibold px-2 py-0.5 rounded-full border border-white/10", ROLE_BADGE[role])}>
                 {getMemberLabel(role, profile?.club_type)}
               </span>

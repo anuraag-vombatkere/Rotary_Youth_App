@@ -2,13 +2,14 @@ import { useState, useEffect } from "react"
 import { Search, Users, CheckCircle2, XCircle, ChevronDown, Trash2, Check, X } from "lucide-react"
 import { DashboardLayout } from "@/layouts/DashboardLayout"
 import { supabase } from "@/lib/supabase"
-import { getInitials, extractFunctionErrorMessage } from "@/lib/utils"
+import { formatDisplayName, getInitials, extractFunctionErrorMessage } from "@/lib/utils"
 import { useAuth } from "@/context/AuthContext"
 import type { Role, ClubType } from "@/types"
 
 type UserRow = {
   id: string
   full_name: string
+  prefix?: string | null
   email: string
   role: Role
   approved: boolean
@@ -59,7 +60,7 @@ export function AuditLog() {
   useEffect(() => {
     supabase
       .from("profiles")
-      .select("id, full_name, email, role, approved, clubs!club_id(club_name, club_type)")
+      .select("id, full_name, prefix, email, role, approved, clubs!club_id(club_name, club_type)")
       .order("role")
       .then(({ data }) => {
         setAllUsers((data ?? []) as UserRow[])
@@ -281,7 +282,7 @@ export function AuditLog() {
                     {getInitials(u.full_name)}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="font-medium text-[#54565a] text-sm truncate">{u.full_name}</p>
+                    <p className="font-medium text-[#54565a] text-sm truncate">{formatDisplayName(u)}</p>
                     <p className="text-xs text-[#898a8d] truncate">{u.email} · {u.clubs?.club_name ?? "No club"}</p>
                   </div>
                   {u.id === profile?.id ? (
@@ -328,7 +329,7 @@ export function AuditLog() {
                           <div className="w-7 h-7 rounded-full bg-[#17458f]/10 flex items-center justify-center text-[#17458f] font-bold text-[10px] flex-shrink-0">
                             {getInitials(u.full_name)}
                           </div>
-                          <span className="font-medium text-[#54565a] truncate">{u.full_name}</span>
+                          <span className="font-medium text-[#54565a] truncate">{formatDisplayName(u)}</span>
                         </div>
                       </td>
                       <td className="px-3 py-3.5 text-[#898a8d] hidden md:table-cell truncate">{u.email}</td>

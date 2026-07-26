@@ -3,7 +3,7 @@ import { ChevronDown, Check, X, Shield, Mail, Building2, Users, UserPlus, Crown 
 import { supabase } from "@/lib/supabase"
 import { DashboardLayout } from "@/layouts/DashboardLayout"
 import { useAuth } from "@/context/AuthContext"
-import { getInitials, extractFunctionErrorMessage } from "@/lib/utils"
+import { formatDisplayName, getInitials, extractFunctionErrorMessage } from "@/lib/utils"
 import type { Role, ClubType } from "@/types"
 
 async function sendApprovalEmail(
@@ -24,6 +24,7 @@ async function sendApprovalEmail(
 type PendingProfile = {
   id: string
   full_name: string
+  prefix?: string | null
   email: string
   role: Role
   approved: boolean
@@ -73,7 +74,7 @@ export function PendingApprovals() {
       const [pendingRes, sponsorshipsRes, ysdRes] = await Promise.all([
         supabase
           .from("profiles")
-          .select("id, full_name, email, role, approved, club_id, clubs!club_id(club_name, club_type)")
+          .select("id, full_name, prefix, email, role, approved, club_id, clubs!club_id(club_name, club_type)")
           .eq("approved", false)
           .in("role", pendingRoles)
           .order("role"),
@@ -116,7 +117,7 @@ export function PendingApprovals() {
       return
     }
 
-    await sendApprovalEmail(profile.email, profile.full_name, "approved", profile.role)
+    await sendApprovalEmail(profile.email, formatDisplayName(profile), "approved", profile.role)
     setActionState((prev) => ({ ...prev, [profile.id]: "done-approved" }))
     setTimeout(() => {
       setProfiles((prev) => prev.filter((p) => p.id !== profile.id))
@@ -135,7 +136,7 @@ export function PendingApprovals() {
       return
     }
 
-    await sendApprovalEmail(profile.email, profile.full_name, "denied", profile.role)
+    await sendApprovalEmail(profile.email, formatDisplayName(profile), "denied", profile.role)
     setActionState((prev) => ({ ...prev, [profile.id]: "done-denied" }))
     setTimeout(() => {
       setProfiles((prev) => prev.filter((p) => p.id !== profile.id))
@@ -197,7 +198,7 @@ export function PendingApprovals() {
                     {getInitials(p.full_name)}
                   </div>
                   <div className="min-w-0">
-                    <p className="text-sm font-semibold text-[#54565a] truncate">{p.full_name}</p>
+                    <p className="text-sm font-semibold text-[#54565a] truncate">{formatDisplayName(p)}</p>
                     <p className="text-xs text-[#898a8d] truncate">{p.email}</p>
                   </div>
                 </div>

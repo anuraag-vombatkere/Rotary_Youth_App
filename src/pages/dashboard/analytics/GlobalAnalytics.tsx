@@ -3,6 +3,7 @@ import { Users, Calendar, Clock, Building2, TrendingUp, Medal, User, Sparkles } 
 import { DashboardLayout, StatCard } from "@/layouts/DashboardLayout"
 import { useAuth } from "@/context/AuthContext"
 import { supabase, isSupabaseConfigured } from "@/lib/supabase"
+import { formatDisplayName } from "@/lib/utils"
 import type { Club } from "@/types"
 
 interface ClubStats {
@@ -25,6 +26,7 @@ interface Totals {
 interface MemberStat {
   id: string
   full_name: string
+  prefix?: string | null
   email: string
   role: string
   eventsRegistered: number
@@ -118,7 +120,7 @@ export function GlobalAnalytics() {
       const [profilesRes, registrationsRes] = await Promise.all([
         supabase
           .from("profiles")
-          .select("id, full_name, email, role")
+          .select("id, full_name, prefix, email, role")
           .eq("club_id", profile!.club_id)
           .in("role", ["member", "bod"])
           .eq("approved", true)
@@ -143,6 +145,7 @@ export function GlobalAnalytics() {
         return {
           id: m.id,
           full_name: m.full_name,
+          prefix: m.prefix,
           email: m.email,
           role: m.role,
           eventsRegistered: regs.length,
@@ -380,7 +383,7 @@ export function GlobalAnalytics() {
                       <tr key={m.id} className="hover:bg-[#17458f]/5">
                         <td className="px-5 py-3">
                           <div className="flex items-center gap-2">
-                            <p className="font-medium text-[#54565a]">{m.full_name}</p>
+                            <p className="font-medium text-[#54565a]">{formatDisplayName(m)}</p>
                             {m.role === "bod" && (
                               <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-[#901f93]/15 text-[#901f93] uppercase tracking-wide flex-shrink-0">
                                 BOD

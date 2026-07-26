@@ -3,7 +3,7 @@ import { Calendar, Users, Clock, CheckCircle2 } from "lucide-react"
 import { DashboardLayout, StatCard } from "@/layouts/DashboardLayout"
 import { useAuth } from "@/context/AuthContext"
 import { supabase } from "@/lib/supabase"
-import { stripPronounTag } from "@/lib/utils"
+import { formatDisplayName, stripPronounTag } from "@/lib/utils"
 
 export function CoordinatorDashboard() {
   const { profile } = useAuth()
@@ -28,7 +28,7 @@ export function CoordinatorDashboard() {
           <div className="absolute bottom-0 right-16 w-20 h-20 rounded-full bg-[#f7a81b]/10" />
           <div className="relative">
             <p className="text-white/60 text-sm">Welcome back,</p>
-            <h1 className="text-2xl font-bold mt-0.5">{stripPronounTag(profile?.full_name ?? "")}</h1>
+            <h1 className="text-2xl font-bold mt-0.5">{formatDisplayName({ full_name: stripPronounTag(profile?.full_name ?? ""), prefix: profile?.prefix })}</h1>
             <div className="flex items-center gap-2 mt-2">
               <span className="bg-white/10 text-white/80 text-xs px-2.5 py-0.5 rounded-full font-medium">
                 Project Coordinator

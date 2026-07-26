@@ -1,9 +1,10 @@
 import { Crown } from "lucide-react"
-import { getInitials } from "@/lib/utils"
+import { formatDisplayName, getInitials } from "@/lib/utils"
 
 type Candidate = {
   id: string
   full_name: string
+  prefix?: string | null
   clubName?: string | null
 }
 
@@ -51,7 +52,7 @@ export function VoteBarChart({
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1.5">
-                  <span className="text-sm font-semibold text-[#54565a] truncate">{c.full_name}</span>
+                  <span className="text-sm font-semibold text-[#54565a] truncate">{formatDisplayName(c)}</span>
                   {isLeader && <Crown size={13} className="text-[#f7a81b] flex-shrink-0" />}
                 </div>
                 {c.clubName && <p className="text-xs text-[#898a8d] truncate">{c.clubName}</p>}

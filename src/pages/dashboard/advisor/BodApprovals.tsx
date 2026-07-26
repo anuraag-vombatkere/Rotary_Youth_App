@@ -3,11 +3,12 @@ import { ChevronDown, Check, X, Users, Mail, Building2, Shield } from "lucide-re
 import { supabase } from "@/lib/supabase"
 import { DashboardLayout } from "@/layouts/DashboardLayout"
 import { useAuth } from "@/context/AuthContext"
-import { getInitials, extractFunctionErrorMessage } from "@/lib/utils"
+import { formatDisplayName, getInitials, extractFunctionErrorMessage } from "@/lib/utils"
 
 type PendingBod = {
   id: string
   full_name: string
+  prefix?: string | null
   email: string
   clubs: { club_name: string; club_type: string } | null
 }
@@ -43,7 +44,7 @@ export function BodApprovals() {
     async function load() {
       const { data, error } = await supabase
         .from("profiles")
-        .select("id, full_name, email, clubs!club_id(club_name, club_type)")
+        .select("id, full_name, prefix, email, clubs!club_id(club_name, club_type)")
         .eq("approved", false)
         .eq("role", "bod")
         .eq("club_id", profile!.club_id)
@@ -73,7 +74,7 @@ export function BodApprovals() {
       return
     }
 
-    await sendApprovalEmail(p.email, p.full_name, "approved", "bod")
+    await sendApprovalEmail(p.email, formatDisplayName(p), "approved", "bod")
     setActionState((prev) => ({ ...prev, [p.id]: "done-approved" }))
     setTimeout(() => setProfiles((prev) => prev.filter((x) => x.id !== p.id)), 1200)
   }
@@ -90,7 +91,7 @@ export function BodApprovals() {
       return
     }
 
-    await sendApprovalEmail(p.email, p.full_name, "denied", "bod")
+    await sendApprovalEmail(p.email, formatDisplayName(p), "denied", "bod")
     setActionState((prev) => ({ ...prev, [p.id]: "done-denied" }))
     setTimeout(() => setProfiles((prev) => prev.filter((x) => x.id !== p.id)), 1200)
   }
@@ -164,7 +165,7 @@ export function BodApprovals() {
                         {getInitials(p.full_name)}
                       </div>
                       <div className="min-w-0">
-                        <p className="text-sm font-semibold text-[#54565a] truncate">{p.full_name}</p>
+                        <p className="text-sm font-semibold text-[#54565a] truncate">{formatDisplayName(p)}</p>
                         <p className="text-xs text-[#898a8d] truncate">{p.email}</p>
                       </div>
                     </div>

@@ -6,13 +6,14 @@ import { DashboardLayout } from "@/layouts/DashboardLayout"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { supabase, isSupabaseConfigured } from "@/lib/supabase"
-import { getInitials } from "@/lib/utils"
+import { formatDisplayName, getInitials } from "@/lib/utils"
 import { useAuth } from "@/context/AuthContext"
 import type { RegistrationStatus } from "@/types"
 
 type MemberRow = {
   id: string
   full_name: string
+  prefix?: string | null
   email: string
   role: string
   approved: boolean
@@ -135,7 +136,7 @@ function MemberDetail({
             {getInitials(member.full_name)}
           </div>
           <div className="min-w-0">
-            <p className="text-white font-bold text-base truncate">{member.full_name}</p>
+            <p className="text-white font-bold text-base truncate">{formatDisplayName(member)}</p>
             <p className="text-white/60 text-xs truncate">{member.email}</p>
             <div className="flex items-center gap-1.5 mt-1 flex-wrap">
               <span className="text-[10px] bg-white/15 text-white px-2 py-0.5 rounded-full font-medium">
@@ -270,7 +271,7 @@ export function MemberSearch() {
     if (!isSupabaseConfigured) return
     supabase
       .from("profiles")
-      .select("id, full_name, email, role, approved, clubs!club_id(club_name, club_type)")
+      .select("id, full_name, prefix, email, role, approved, clubs!club_id(club_name, club_type)")
       .eq("approved", true)
       .order("full_name")
       .then(({ data }) => {
@@ -443,7 +444,7 @@ export function MemberSearch() {
                           {getInitials(m.full_name)}
                         </div>
                         <div className="flex-1 min-w-0">
-                          <p className="text-sm font-semibold text-[#54565a] truncate">{m.full_name}</p>
+                          <p className="text-sm font-semibold text-[#54565a] truncate">{formatDisplayName(m)}</p>
                           <div className="flex items-center gap-1.5 mt-0.5">
                             <Building2 size={10} className="text-[#898a8d] flex-shrink-0" />
                             <span className="text-xs text-[#898a8d] truncate">

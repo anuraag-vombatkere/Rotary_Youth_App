@@ -3,6 +3,7 @@ import { Clock, CheckCircle2 } from "lucide-react"
 import { DashboardLayout, StatCard } from "@/layouts/DashboardLayout"
 import { useAuth } from "@/context/AuthContext"
 import { supabase } from "@/lib/supabase"
+import { formatDisplayName } from "@/lib/utils"
 import { ProfileCard } from "./ProfileCard"
 
 export function MemberProfile() {
@@ -36,7 +37,7 @@ export function MemberProfile() {
           <div className="absolute bottom-0 right-16 w-20 h-20 rounded-full bg-[#f7a81b]/10" />
           <div className="relative">
             <p className="text-white/60 text-sm">Profile</p>
-            <h1 className="text-2xl font-bold mt-0.5">{profile?.full_name}</h1>
+            <h1 className="text-2xl font-bold mt-0.5">{profile && formatDisplayName(profile)}</h1>
             <p className="text-white/50 text-xs mt-1">{profile?.club_type === "Rotaract" ? "Rotaractor" : "Interactor"}</p>
           </div>
         </div>

@@ -13,6 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { useAuth } from "@/context/AuthContext"
 import { CollaboratingClubsPicker } from "@/components/events/CollaboratingClubsPicker"
+import { formatDisplayName } from "@/lib/utils"
 import type { Club } from "@/types"
 
 const schema = z
@@ -42,7 +43,7 @@ const schema = z
   )
 
 type FormValues = z.infer<typeof schema>
-type Coordinator = { id: string; full_name: string; role: string }
+type Coordinator = { id: string; full_name: string; prefix?: string | null; role: string }
 
 export function CreateEvent() {
   const { profile } = useAuth()
@@ -85,7 +86,7 @@ export function CreateEvent() {
     async function fetchMembers() {
       const result = await supabase
         .from("profiles")
-        .select("id, full_name, role")
+        .select("id, full_name, prefix, role")
         .in("club_id", [profile!.club_id, ...collabClubIds])
         .in("role", ["member", "bod"])
         .eq("approved", true)
@@ -238,7 +239,7 @@ export function CreateEvent() {
                 {coordinators.map((c) => (
                   <SelectItem key={c.id} value={c.id}>
                     <span className="flex items-center gap-2">
-                      {c.full_name}
+                      {formatDisplayName(c)}
                       {c.role === "bod" && (
                         <span className="text-xs font-semibold px-1.5 py-0.5 rounded bg-[#17458f] text-white leading-none">BOD</span>
                       )}

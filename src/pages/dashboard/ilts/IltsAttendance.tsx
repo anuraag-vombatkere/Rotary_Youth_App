@@ -6,13 +6,14 @@ import { DashboardLayout } from "@/layouts/DashboardLayout"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useAuth } from "@/context/AuthContext"
+import { formatDisplayName } from "@/lib/utils"
 import type { IltsEvent, IltsAttendanceStatus, IltsAttendanceRecord, IltsVoter } from "@/types"
 
 type Roster = {
   id: string
   volunteer_id: string
   approved: boolean
-  profiles: { full_name: string; email: string; club_id: string | null; clubs: { club_name: string } | null } | null
+  profiles: { full_name: string; prefix?: string | null; email: string; club_id: string | null; clubs: { club_name: string } | null } | null
 }
 
 type SubTab = "attendance" | "registrations"
@@ -70,7 +71,7 @@ export function IltsAttendance() {
       supabase.from("ilts_events").select("*").eq("id", eventId).single(),
       supabase
         .from("ilts_registrations")
-        .select("id, volunteer_id, approved, profiles!volunteer_id(full_name, email, club_id, clubs!club_id(club_name))")
+        .select("id, volunteer_id, approved, profiles!volunteer_id(full_name, prefix, email, club_id, clubs!club_id(club_name))")
         .eq("ilts_event_id", eventId)
         .order("created_at"),
       supabase.from("ilts_attendance").select("*").eq("ilts_event_id", eventId),
@@ -284,7 +285,7 @@ export function IltsAttendance() {
                   <div key={r.id} className="px-4 py-3 flex items-center gap-3">
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-semibold text-[#54565a] truncate">
-                        {r.profiles?.full_name ?? "Unknown"}
+                        {r.profiles ? formatDisplayName(r.profiles) : "Unknown"}
                       </p>
                       <div className="flex items-center gap-1.5 mt-0.5">
                         <Building2 size={10} className="text-[#898a8d] flex-shrink-0" />
@@ -436,7 +437,7 @@ export function IltsAttendance() {
                   <div key={r.id} className="px-4 py-3 flex items-center gap-3">
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-semibold text-[#54565a] truncate">
-                        {r.profiles?.full_name ?? "Unknown"}
+                        {r.profiles ? formatDisplayName(r.profiles) : "Unknown"}
                       </p>
                       <div className="flex items-center gap-1.5 mt-0.5">
                         <Building2 size={10} className="text-[#898a8d] flex-shrink-0" />

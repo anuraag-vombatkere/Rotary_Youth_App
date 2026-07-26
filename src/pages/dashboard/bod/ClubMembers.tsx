@@ -3,11 +3,12 @@ import { ChevronDown, Check, X, Users, Mail, Building2, Shield } from "lucide-re
 import { supabase } from "@/lib/supabase"
 import { DashboardLayout } from "@/layouts/DashboardLayout"
 import { useAuth } from "@/context/AuthContext"
-import { getInitials, extractFunctionErrorMessage } from "@/lib/utils"
+import { formatDisplayName, getInitials, extractFunctionErrorMessage } from "@/lib/utils"
 
 type MemberProfile = {
   id: string
   full_name: string
+  prefix?: string | null
   email: string
   role: "member" | "bod"
   approved: boolean
@@ -49,7 +50,7 @@ export function BodClubMembers() {
     if (!profile?.club_id) return
     const { data, error } = await supabase
       .from("profiles")
-      .select("id, full_name, email, role, approved, clubs!club_id(club_name, club_type)")
+      .select("id, full_name, prefix, email, role, approved, clubs!club_id(club_name, club_type)")
       .eq("club_id", profile.club_id)
       .in("role", ["member", "bod"])
       .order("full_name")
@@ -73,7 +74,7 @@ export function BodClubMembers() {
     setActionState((prev) => ({ ...prev, [m.id]: "approving" }))
     const { error } = await supabase.from("profiles").update({ approved: true }).eq("id", m.id)
     if (error) { setError(error.message); setActionState((prev) => ({ ...prev, [m.id]: "idle" })); return }
-    await sendEmail(m.email, m.full_name, "approved")
+    await sendEmail(m.email, formatDisplayName(m), "approved")
     setActionState((prev) => ({ ...prev, [m.id]: "done-approved" }))
     setTimeout(() => {
       setProfiles((prev) => prev.map((x) => x.id === m.id ? { ...x, approved: true } : x))
@@ -85,7 +86,7 @@ export function BodClubMembers() {
     setActionState((prev) => ({ ...prev, [m.id]: "denying" }))
     const { error } = await supabase.functions.invoke("admin-delete-account", { body: { profileId: m.id } })
     if (error) { setError(await extractFunctionErrorMessage(error)); setActionState((prev) => ({ ...prev, [m.id]: "idle" })); return }
-    await sendEmail(m.email, m.full_name, "denied")
+    await sendEmail(m.email, formatDisplayName(m), "denied")
     setActionState((prev) => ({ ...prev, [m.id]: "done-denied" }))
     setTimeout(() => {
       setProfiles((prev) => prev.filter((x) => x.id !== m.id))
@@ -97,7 +98,7 @@ export function BodClubMembers() {
     setActionState((prev) => ({ ...prev, [m.id]: "promoting" }))
     const { error } = await supabase.from("profiles").update({ role: "bod" }).eq("id", m.id)
     if (error) { setError(error.message); setActionState((prev) => ({ ...prev, [m.id]: "idle" })); return }
-    await sendEmail(m.email, m.full_name, "promoted")
+    await sendEmail(m.email, formatDisplayName(m), "promoted")
     setActionState((prev) => ({ ...prev, [m.id]: "done-promoted" }))
     setTimeout(() => {
       setProfiles((prev) => prev.map((x) => x.id === m.id ? { ...x, role: "bod" } : x))
@@ -133,7 +134,7 @@ export function BodClubMembers() {
           <div className="flex items-center gap-3 min-w-0">
             <Avatar name={m.full_name} />
             <div className="min-w-0">
-              <p className="text-sm font-semibold text-[#54565a] truncate">{m.full_name}</p>
+              <p className="text-sm font-semibold text-[#54565a] truncate">{formatDisplayName(m)}</p>
               <p className="text-xs text-[#898a8d] truncate">{m.email}</p>
             </div>
           </div>
@@ -207,7 +208,7 @@ export function BodClubMembers() {
         <div className="flex items-center gap-3 min-w-0">
           <Avatar name={m.full_name} />
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold text-[#54565a] truncate">{m.full_name}</p>
+            <p className="text-sm font-semibold text-[#54565a] truncate">{formatDisplayName(m)}</p>
             <p className="text-xs text-[#898a8d] truncate">{m.email}</p>
           </div>
         </div>

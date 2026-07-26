@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react"
 import { Link, useParams } from "react-router-dom"
-import { ArrowLeft, Vote, Plus, CheckCircle2, Trophy, Power, ShieldCheck, Clock, XCircle, Trash2 } from "lucide-react"
+import { ArrowLeft, Vote, Plus, CheckCircle2, Trophy, Power, ShieldCheck, Clock, XCircle, Trash2, Users } from "lucide-react"
 import { supabase } from "@/lib/supabase"
 import { DashboardLayout } from "@/layouts/DashboardLayout"
 import { Button } from "@/components/ui/button"
@@ -8,16 +8,25 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { useAuth } from "@/context/AuthContext"
 import { VoteBarChart } from "@/components/ilts/VoteBarChart"
-import type { IltsEvent, IltsElectionRole, IltsCandidate } from "@/types"
+import { formatDisplayName } from "@/lib/utils"
+import type { IltsEvent, IltsElectionRole, IltsCandidate, IltsVoterStatusRow } from "@/types"
 
 type CandidateWithProfile = IltsCandidate & {
-  profiles: { full_name: string; clubs: { club_name: string } | null } | null
+  profiles: { full_name: string; prefix?: string | null; clubs: { club_name: string } | null } | null
 }
 
 type RoleWithCandidates = IltsElectionRole & { candidates: CandidateWithProfile[] }
 
+type VoterRosterEntry = {
+  id: string
+  club_id: string
+  volunteer_id: string
+  profiles: { full_name: string; prefix?: string | null } | null
+  clubs: { club_name: string } | null
+}
+
 const INTERACTOR_ROLES = ["member", "bod", "coordinator"]
-type Tab = "vote" | "leaderboard" | "approval"
+type Tab = "vote" | "leaderboard" | "approval" | "voters"
 
 const CANDIDACY_STATUS_STYLES: Record<string, string> = {
   pending: "bg-[#f7a81b]/10 text-[#f7a81b] border-[#f7a81b]/30",
@@ -44,6 +53,8 @@ export function IltsElection() {
   const [tab, setTab] = useState<Tab>("vote")
   const [togglingElection, setTogglingElection] = useState(false)
   const [confirmDeleteRoleId, setConfirmDeleteRoleId] = useState<string | null>(null)
+  const [voterRoster, setVoterRoster] = useState<VoterRosterEntry[]>([])
+  const [voterStatus, setVoterStatus] = useState<IltsVoterStatusRow[]>([])
 
   const load = useCallback(async () => {
     if (!eventId || !profile) return
@@ -70,7 +81,7 @@ export function IltsElection() {
       supabase
         .from("ilts_election_roles")
         .select(
-          "*, ilts_candidates(id, role_id, candidate_id, status, created_at, profiles!candidate_id(full_name, clubs!club_id(club_name)))"
+          "*, ilts_candidates(id, role_id, candidate_id, status, created_at, profiles!candidate_id(full_name, prefix, clubs!club_id(club_name)))"
         )
         .eq("ilts_event_id", eventId)
         .order("created_at"),
@@ -107,6 +118,19 @@ export function IltsElection() {
       })
     )
     setVoteCounts(Object.fromEntries(countsEntries))
+
+    const organiser = !!(profile.is_ilts_organiser || profile.is_super_admin)
+    if (organiser) {
+      const [{ data: voterRosterData }, { data: voterStatusData }] = await Promise.all([
+        supabase
+          .from("ilts_voters")
+          .select("id, club_id, volunteer_id, profiles!volunteer_id(full_name, prefix), clubs!club_id(club_name)")
+          .eq("ilts_event_id", eventId),
+        supabase.rpc("ilts_voter_status", { p_event_id: eventId }),
+      ])
+      setVoterRoster((voterRosterData ?? []) as unknown as VoterRosterEntry[])
+      setVoterStatus((voterStatusData ?? []) as IltsVoterStatusRow[])
+    }
 
     setLoading(false)
   }, [eventId, profile])
@@ -297,6 +321,16 @@ export function IltsElection() {
                   )}
                 </button>
               )}
+              {isOrganiser && (
+                <button
+                  onClick={() => setTab("voters")}
+                  className={`inline-flex items-center gap-1.5 text-sm font-semibold px-4 py-2 rounded-lg transition-colors ${
+                    tab === "voters" ? "bg-[#17458f] text-white" : "bg-white border border-[#d6d1ca] text-[#54565a] hover:border-[#17458f]/40"
+                  }`}
+                >
+                  <Users size={14} /> Voter Status
+                </button>
+              )}
             </div>
 
             {tab === "vote" && canAddRole && (
@@ -327,6 +361,87 @@ export function IltsElection() {
               <div className="space-y-3">
                 {[1, 2].map((i) => <div key={i} className="h-40 bg-[#17458f]/10 rounded-xl animate-pulse" />)}
               </div>
+            ) : tab === "voters" ? (
+              <div className="bg-white rounded-xl border border-[#d6d1ca] shadow-sm overflow-hidden">
+                <div className="px-4 py-3 border-b border-[#d6d1ca]/50">
+                  <p className="text-xs font-semibold text-[#898a8d] uppercase tracking-wide">
+                    {voterRoster.length} assigned voter{voterRoster.length !== 1 ? "s" : ""}
+                  </p>
+                </div>
+                {voterRoster.length === 0 ? (
+                  <div className="p-10 text-center">
+                    <p className="text-sm text-[#898a8d]">No voters assigned yet — assign one per school from the Attendance page.</p>
+                  </div>
+                ) : roles.length === 0 ? (
+                  <div className="p-10 text-center">
+                    <p className="text-sm text-[#898a8d]">No election roles have been added yet, so there's nothing to vote on.</p>
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-sm">
+                      <thead>
+                        <tr className="border-b border-[#d6d1ca]/60 text-left">
+                          <th className="px-4 py-2.5 text-[10px] font-semibold text-[#898a8d] uppercase tracking-wide">School</th>
+                          <th className="px-4 py-2.5 text-[10px] font-semibold text-[#898a8d] uppercase tracking-wide">Voter</th>
+                          {roles.map((role) => (
+                            <th key={role.id} className="px-4 py-2.5 text-[10px] font-semibold text-[#898a8d] uppercase tracking-wide">
+                              {role.title}
+                            </th>
+                          ))}
+                          <th className="px-4 py-2.5 text-[10px] font-semibold text-[#898a8d] uppercase tracking-wide">Progress</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-gray-50">
+                        {voterRoster
+                          .slice()
+                          .sort((a, b) => (a.clubs?.club_name ?? "").localeCompare(b.clubs?.club_name ?? ""))
+                          .map((v) => {
+                            const votedCount = roles.filter((role) =>
+                              voterStatus.some((s) => s.volunteer_id === v.volunteer_id && s.role_id === role.id && s.has_voted)
+                            ).length
+                            return (
+                              <tr key={v.id}>
+                                <td className="px-4 py-2.5 text-[#54565a] font-medium whitespace-nowrap">
+                                  {v.clubs?.club_name ?? "—"}
+                                </td>
+                                <td className="px-4 py-2.5 text-[#54565a] whitespace-nowrap">
+                                  {v.profiles ? formatDisplayName(v.profiles) : "Unknown"}
+                                </td>
+                                {roles.map((role) => {
+                                  const hasVoted = voterStatus.some(
+                                    (s) => s.volunteer_id === v.volunteer_id && s.role_id === role.id && s.has_voted
+                                  )
+                                  return (
+                                    <td key={role.id} className="px-4 py-2.5">
+                                      {hasVoted ? (
+                                        <CheckCircle2 size={16} className="text-[#009739]" />
+                                      ) : (
+                                        <XCircle size={16} className="text-[#d0cfcd]" />
+                                      )}
+                                    </td>
+                                  )
+                                })}
+                                <td className="px-4 py-2.5 whitespace-nowrap">
+                                  <span
+                                    className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${
+                                      votedCount === roles.length
+                                        ? "bg-[#009739]/10 text-[#009739] border-[#009739]/30"
+                                        : votedCount === 0
+                                        ? "bg-white text-[#898a8d] border-[#d0cfcd]"
+                                        : "bg-[#f7a81b]/10 text-[#f7a81b] border-[#f7a81b]/30"
+                                    }`}
+                                  >
+                                    {votedCount}/{roles.length}
+                                  </span>
+                                </td>
+                              </tr>
+                            )
+                          })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
             ) : roles.length === 0 ? (
               <div className="text-center py-16 bg-white rounded-xl border border-[#d6d1ca] shadow-sm">
                 <p className="font-semibold text-[#54565a]">No roles have been added yet</p>
@@ -348,6 +463,7 @@ export function IltsElection() {
                         .map((c) => ({
                           id: c.id,
                           full_name: c.profiles?.full_name ?? "Unknown",
+                          prefix: c.profiles?.prefix,
                           clubName: c.profiles?.clubs?.club_name,
                         }))}
                       votes={voteCounts[role.id] ?? new Map()}
@@ -376,7 +492,7 @@ export function IltsElection() {
                             >
                               <div className="min-w-0">
                                 <p className="text-sm font-semibold text-[#54565a] truncate">
-                                  {c.profiles?.full_name ?? "Unknown"}
+                                  {c.profiles ? formatDisplayName(c.profiles) : "Unknown"}
                                 </p>
                                 {c.profiles?.clubs?.club_name && (
                                   <p className="text-xs text-[#898a8d] truncate">{c.profiles.clubs.club_name}</p>
@@ -487,7 +603,7 @@ export function IltsElection() {
                       ) : canVote ? (
                         votedCandidate ? (
                           <div className="flex items-center gap-1.5 text-xs font-semibold text-[#009739]">
-                            <CheckCircle2 size={14} /> You voted for {votedCandidate.profiles?.full_name}
+                            <CheckCircle2 size={14} /> You voted for {votedCandidate.profiles ? formatDisplayName(votedCandidate.profiles) : "Unknown"}
                           </div>
                         ) : (
                           <div className="space-y-2">
@@ -503,7 +619,7 @@ export function IltsElection() {
                                     checked={selectedCandidate[role.id] === c.id}
                                     onChange={() => setSelectedCandidate((prev) => ({ ...prev, [role.id]: c.id }))}
                                   />
-                                  {c.profiles?.full_name ?? "Unknown"}
+                                  {c.profiles ? formatDisplayName(c.profiles) : "Unknown"}
                                   {c.profiles?.clubs?.club_name && (
                                     <span className="text-xs text-[#898a8d]">· {c.profiles.clubs.club_name}</span>
                                   )}
@@ -523,7 +639,7 @@ export function IltsElection() {
                         <div className="space-y-1">
                           {approvedCandidates.map((c) => (
                             <p key={c.id} className="text-sm text-[#54565a]">
-                              {c.profiles?.full_name ?? "Unknown"}
+                              {c.profiles ? formatDisplayName(c.profiles) : "Unknown"}
                               {c.profiles?.clubs?.club_name && (
                                 <span className="text-xs text-[#898a8d]"> · {c.profiles.clubs.club_name}</span>
                               )}

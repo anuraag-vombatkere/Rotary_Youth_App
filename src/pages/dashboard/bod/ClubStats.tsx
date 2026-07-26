@@ -3,11 +3,12 @@ import { Users, Calendar, Clock, TrendingUp, Sparkles } from "lucide-react"
 import { DashboardLayout, StatCard } from "@/layouts/DashboardLayout"
 import { useAuth } from "@/context/AuthContext"
 import { supabase } from "@/lib/supabase"
-import { getInitials } from "@/lib/utils"
+import { formatDisplayName, getInitials } from "@/lib/utils"
 
 type TopMember = {
   id: string
   full_name: string
+  prefix?: string | null
   hours: number
   attended: number
 }
@@ -54,7 +55,7 @@ export function ClubStats() {
         // Get all approved members/BOD in this club (with names for top-members list)
         supabase
           .from("profiles")
-          .select("id, full_name", { count: "exact" })
+          .select("id, full_name, prefix", { count: "exact" })
           .eq("club_id", clubId)
           .eq("approved", true)
           .in("role", ["member", "bod"]),
@@ -71,7 +72,7 @@ export function ClubStats() {
           .order("created_at", { ascending: false }),
       ])
 
-      const members: { id: string; full_name: string }[] = membersRes.data ?? []
+      const members: { id: string; full_name: string; prefix?: string | null }[] = membersRes.data ?? []
       const events: { id: string; title: string; event_date: string; hours_allocated: number | null }[] = eventsRes.data ?? []
       const projects = (projectsRes.data ?? []) as RecentProject[]
 
@@ -84,7 +85,7 @@ export function ClubStats() {
       // Hours are attributed to the volunteer's club, not the hosting club.
       // Query registrations by member IDs so cross-club attendance counts correctly.
       if (members.length > 0) {
-        const memberIds = members.map((m: { id: string; full_name: string }) => m.id)
+        const memberIds = members.map((m: { id: string; full_name: string; prefix?: string | null }) => m.id)
 
         const { data: regs } = await supabase
           .from("registrations")
@@ -98,15 +99,15 @@ export function ClubStats() {
         setTotalHours(hoursSum)
 
         // Build a name lookup from the members list we already fetched
-        const nameMap: Record<string, string> = {}
-        for (const m of members) nameMap[m.id] = m.full_name
+        const nameMap: Record<string, { full_name: string; prefix?: string | null }> = {}
+        for (const m of members) nameMap[m.id] = { full_name: m.full_name, prefix: m.prefix }
 
         const byMember: Record<string, TopMember> = {}
         for (const r of rows) {
           const id = r.volunteer_id
-          const name = nameMap[id]
-          if (!name) continue
-          if (!byMember[id]) byMember[id] = { id, full_name: name, hours: 0, attended: 0 }
+          const nameInfo = nameMap[id]
+          if (!nameInfo) continue
+          if (!byMember[id]) byMember[id] = { id, full_name: nameInfo.full_name, prefix: nameInfo.prefix, hours: 0, attended: 0 }
           byMember[id].hours += r.hours_clocked ?? 0
           byMember[id].attended += 1
         }
@@ -162,7 +163,7 @@ export function ClubStats() {
                       {getInitials(m.full_name)}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-[#54565a] truncate">{m.full_name}</p>
+                      <p className="text-sm font-medium text-[#54565a] truncate">{formatDisplayName(m)}</p>
                       <p className="text-xs text-[#898a8d]">{m.attended} event{m.attended !== 1 ? "s" : ""}</p>
                     </div>
                     <span className="text-sm font-bold text-[#17458f]">{m.hours}h</span>

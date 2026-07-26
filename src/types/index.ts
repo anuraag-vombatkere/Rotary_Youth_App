@@ -11,6 +11,7 @@ export interface Club {
 export interface Profile {
   id: string
   full_name: string
+  prefix?: string | null
   email: string
   club_id: string
   role: Role
@@ -140,4 +141,11 @@ export interface IltsVoter {
   club_id: string
   volunteer_id: string
   created_at: string
+}
+
+export interface IltsVoterStatusRow {
+  club_id: string
+  volunteer_id: string
+  role_id: string
+  has_voted: boolean
 }

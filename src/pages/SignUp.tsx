@@ -12,6 +12,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrig
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import type { Club, ClubType, Role } from "@/types"
 import { isSchoolEmail } from "@/lib/emailValidation"
+import { formatDisplayName } from "@/lib/utils"
 import {
   ConsentChecklist,
   CONSENT_VERSION,
@@ -215,8 +216,11 @@ export function SignUp() {
     setAdvisorClubType(null)
   }
 
-  function buildDisplayName(values: SignUpValues) {
-    return [values.prefix, values.first_name, values.middle_name, values.last_name].filter(Boolean).join(" ").trim()
+  // full_name itself never includes the title — prefix is stored separately
+  // (profiles.prefix, migration 000063) and combined with full_name only for
+  // display, via formatDisplayName().
+  function buildFullName(values: SignUpValues) {
+    return [values.first_name, values.middle_name, values.last_name].filter(Boolean).join(" ").trim()
   }
 
   function handleAdvisorTypeChange(type: "Interact" | "Rotaract") {
@@ -241,9 +245,9 @@ export function SignUp() {
     }
     setFormSubmitting(true)
     setFormError(null)
-    const fullName = buildDisplayName(values)
+    const fullName = buildFullName(values)
     try {
-      const res = await edgeFetch("send-signup-otp", { email: values.email, name: fullName })
+      const res = await edgeFetch("send-signup-otp", { email: values.email, name: formatDisplayName({ full_name: fullName, prefix: values.prefix }) })
       const data = await res.json()
       if (!res.ok) { setFormError(data.error ?? "Failed to send verification code. Please try again."); return }
       setPendingValues({ ...values, full_name: fullName })
@@ -300,6 +304,7 @@ export function SignUp() {
         options: {
           data: {
             full_name: pendingValues.full_name,
+            prefix: pendingValues.prefix || "",
             club_id: pendingValues.club_id,
             role: pendingValues.role,
             // Consent audit trail — the trigger stamps the timestamps server-side (migration 000056)
@@ -322,7 +327,7 @@ export function SignUp() {
 
       edgeFetch("send-approval-email", {
         email: pendingValues.email,
-        name: pendingValues.full_name,
+        name: formatDisplayName(pendingValues),
         decision: "welcome",
         role: pendingValues.role,
       }).catch(() => {/* non-critical */})
@@ -338,7 +343,7 @@ export function SignUp() {
   async function handleResend() {
     if (!pendingValues || resendCooldown > 0) return
     try {
-      const res = await edgeFetch("send-signup-otp", { email: pendingValues.email, name: pendingValues.full_name })
+      const res = await edgeFetch("send-signup-otp", { email: pendingValues.email, name: formatDisplayName(pendingValues) })
       const data = await res.json()
       if (!res.ok) { setOtpError(data.error ?? "Failed to resend code."); return }
       setOtp("")

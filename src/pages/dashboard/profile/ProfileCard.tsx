@@ -9,6 +9,7 @@ export function ProfileCard() {
   const [clubName, setClubName] = useState<string | null>(null)
 
   const [fullName, setFullName] = useState(profile?.full_name ?? "")
+  const [prefix, setPrefix] = useState(profile?.prefix ?? "")
   const [nameSaving, setNameSaving] = useState(false)
   const [nameMsg, setNameMsg] = useState<{ type: "success" | "error"; text: string } | null>(null)
 
@@ -39,7 +40,7 @@ export function ProfileCard() {
     setNameMsg(null)
     const { error } = await supabase
       .from("profiles")
-      .update({ full_name: fullName.trim() })
+      .update({ full_name: fullName.trim(), prefix: prefix || null })
       .eq("id", profile!.id)
     setNameSaving(false)
     if (error) {
@@ -145,6 +146,21 @@ export function ProfileCard() {
       <div className="bg-white rounded-xl border border-[#d6d1ca] shadow-sm p-5">
         <h2 className="text-xs font-semibold text-[#898a8d] uppercase tracking-wide mb-4">Display Name</h2>
         <form onSubmit={handleSaveName} className="space-y-3">
+          <div>
+            <label className="text-xs text-[#898a8d] font-medium">Title</label>
+            <select
+              value={prefix}
+              onChange={(e) => setPrefix(e.target.value)}
+              className="w-full mt-1 px-3 py-2.5 text-sm border border-[#d0cfcd] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#17458f]/30 focus:border-[#17458f] bg-white"
+            >
+              <option value="">No title</option>
+              <option value="Professor">Professor</option>
+              <option value="Doctor">Doctor</option>
+              <option value="Mr">Mr</option>
+              <option value="Ms">Ms</option>
+              <option value="Mrs">Mrs</option>
+            </select>
+          </div>
           <div>
             <label className="text-xs text-[#898a8d] font-medium">Full Name</label>
             <div className="relative mt-1">

@@ -5,6 +5,7 @@ import { supabase } from "@/lib/supabase"
 import { DashboardLayout } from "@/layouts/DashboardLayout"
 import { Input } from "@/components/ui/input"
 import { useAuth } from "@/context/AuthContext"
+import { formatDisplayName } from "@/lib/utils"
 import type { RegistrationStatus } from "@/types"
 
 type EventRow = {
@@ -14,7 +15,7 @@ type EventRow = {
   event_date: string
   host_club_id: string
   coordinator_id: string | null
-  coordinator: { id: string; full_name: string; email: string } | null
+  coordinator: { id: string; full_name: string; prefix?: string | null; email: string } | null
   is_public: boolean
   hours_allocated: number
   registration_open: boolean
@@ -264,7 +265,7 @@ function EventCard({
           <User size={12} className="flex-shrink-0 mt-0.5" />
           <span>
             Coordinator:{" "}
-            <span className="text-[#54565a] font-medium">{event.coordinator.full_name}</span>
+            <span className="text-[#54565a] font-medium">{formatDisplayName(event.coordinator)}</span>
             <span className="text-[#898a8d]"> · {event.coordinator.email}</span>
           </span>
         </div>
@@ -595,7 +596,7 @@ export function EventFeed() {
       const [eventsResult, regsResult, feedbackResult] = await Promise.all([
         supabase
           .from("events")
-          .select("*, clubs!host_club_id(club_name, club_type), coordinator:profiles!coordinator_id(id, full_name, email), event_collaborating_clubs(club_id, clubs!club_id(club_name, club_type))")
+          .select("*, clubs!host_club_id(club_name, club_type), coordinator:profiles!coordinator_id(id, full_name, prefix, email), event_collaborating_clubs(club_id, clubs!club_id(club_name, club_type))")
           .order("event_date", { ascending: true }),
         profile
           ? supabase

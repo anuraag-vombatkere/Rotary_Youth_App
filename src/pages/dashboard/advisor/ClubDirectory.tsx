@@ -3,11 +3,12 @@ import { ChevronDown, Check, X, Users, Mail, Building2, Shield, ArrowUpCircle, A
 import { supabase } from "@/lib/supabase"
 import { DashboardLayout } from "@/layouts/DashboardLayout"
 import { useAuth } from "@/context/AuthContext"
-import { getInitials, extractFunctionErrorMessage } from "@/lib/utils"
+import { formatDisplayName, getInitials, extractFunctionErrorMessage } from "@/lib/utils"
 
 type MemberProfile = {
   id: string
   full_name: string
+  prefix?: string | null
   email: string
   role: "member" | "bod"
   approved: boolean
@@ -54,7 +55,7 @@ export function ClubDirectory() {
     if (!profile?.club_id) return
     const { data, error } = await supabase
       .from("profiles")
-      .select("id, full_name, email, role, approved, clubs!club_id(club_name, club_type)")
+      .select("id, full_name, prefix, email, role, approved, clubs!club_id(club_name, club_type)")
       .eq("club_id", profile.club_id)
       .in("role", ["member", "bod"])
       .order("full_name")
@@ -78,7 +79,7 @@ export function ClubDirectory() {
     setActionState((prev) => ({ ...prev, [p.id]: "approving" }))
     const { error } = await supabase.from("profiles").update({ approved: true }).eq("id", p.id)
     if (error) { setError(error.message); setActionState((prev) => ({ ...prev, [p.id]: "idle" })); return }
-    await sendEmail(p.email, p.full_name, "approved", p.role)
+    await sendEmail(p.email, formatDisplayName(p), "approved", p.role)
     setActionState((prev) => ({ ...prev, [p.id]: "done-approved" }))
     setTimeout(() => {
       setProfiles((prev) => prev.map((x) => x.id === p.id ? { ...x, approved: true } : x))
@@ -90,7 +91,7 @@ export function ClubDirectory() {
     setActionState((prev) => ({ ...prev, [p.id]: "denying" }))
     const { error } = await supabase.functions.invoke("admin-delete-account", { body: { profileId: p.id } })
     if (error) { setError(await extractFunctionErrorMessage(error)); setActionState((prev) => ({ ...prev, [p.id]: "idle" })); return }
-    await sendEmail(p.email, p.full_name, "denied", p.role)
+    await sendEmail(p.email, formatDisplayName(p), "denied", p.role)
     setActionState((prev) => ({ ...prev, [p.id]: "done-denied" }))
     setTimeout(() => {
       setProfiles((prev) => prev.filter((x) => x.id !== p.id))
@@ -102,7 +103,7 @@ export function ClubDirectory() {
     setActionState((prev) => ({ ...prev, [p.id]: "promoting" }))
     const { error } = await supabase.from("profiles").update({ role: "bod" }).eq("id", p.id)
     if (error) { setError(error.message); setActionState((prev) => ({ ...prev, [p.id]: "idle" })); return }
-    await sendEmail(p.email, p.full_name, "promoted", "bod")
+    await sendEmail(p.email, formatDisplayName(p), "promoted", "bod")
     setActionState((prev) => ({ ...prev, [p.id]: "done-promoted" }))
     setTimeout(() => {
       setProfiles((prev) => prev.map((x) => x.id === p.id ? { ...x, role: "bod" } : x))
@@ -152,7 +153,7 @@ export function ClubDirectory() {
           <div className="flex items-center gap-3 min-w-0">
             <Avatar name={p.full_name} />
             <div className="min-w-0">
-              <p className="text-sm font-semibold text-[#54565a] truncate">{p.full_name}</p>
+              <p className="text-sm font-semibold text-[#54565a] truncate">{formatDisplayName(p)}</p>
               <p className="text-xs text-[#898a8d] truncate">{p.email}</p>
             </div>
           </div>
@@ -238,7 +239,7 @@ export function ClubDirectory() {
         <div className="flex items-center gap-3 min-w-0">
           <Avatar name={p.full_name} />
           <div className="min-w-0">
-            <p className="text-sm font-semibold text-[#54565a] truncate">{p.full_name}</p>
+            <p className="text-sm font-semibold text-[#54565a] truncate">{formatDisplayName(p)}</p>
             <p className="text-xs text-[#898a8d] truncate">{p.email}</p>
           </div>
         </div>
@@ -269,7 +270,7 @@ export function ClubDirectory() {
         <div className="flex items-center gap-3 min-w-0">
           <Avatar name={p.full_name} />
           <div className="min-w-0">
-            <p className="text-sm font-semibold text-[#54565a] truncate">{p.full_name}</p>
+            <p className="text-sm font-semibold text-[#54565a] truncate">{formatDisplayName(p)}</p>
             <p className="text-xs text-[#898a8d] truncate">{p.email}</p>
           </div>
         </div>

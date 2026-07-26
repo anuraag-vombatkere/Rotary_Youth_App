@@ -6,11 +6,12 @@ import { DashboardLayout } from "@/layouts/DashboardLayout"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useAuth } from "@/context/AuthContext"
-import { getInitials } from "@/lib/utils"
+import { formatDisplayName, getInitials } from "@/lib/utils"
 
 type Person = {
   id: string
   full_name: string
+  prefix?: string | null
   email: string
   role: string
   is_ilts_organiser: boolean
@@ -40,7 +41,7 @@ export function IltsOrganisers() {
   const load = useCallback(async () => {
     const { data, error } = await supabase
       .from("profiles")
-      .select("id, full_name, email, role, is_ilts_organiser, clubs!club_id(club_name, club_type)")
+      .select("id, full_name, prefix, email, role, is_ilts_organiser, clubs!club_id(club_name, club_type)")
       .eq("approved", true)
       .order("full_name")
 
@@ -150,7 +151,7 @@ export function IltsOrganisers() {
                   <div className="flex items-center gap-3 min-w-0">
                     <Avatar name={m.full_name} />
                     <div className="min-w-0">
-                      <p className="text-sm font-semibold text-[#54565a] truncate">{m.full_name}</p>
+                      <p className="text-sm font-semibold text-[#54565a] truncate">{formatDisplayName(m)}</p>
                       <p className="text-xs text-[#898a8d] truncate flex items-center gap-1">
                         <Building2 size={11} /> {m.clubs?.club_name ?? "No club"}
                       </p>

@@ -3,11 +3,12 @@ import { Star, Users, Mail } from "lucide-react"
 import { supabase } from "@/lib/supabase"
 import { DashboardLayout } from "@/layouts/DashboardLayout"
 import { useAuth } from "@/context/AuthContext"
-import { getInitials } from "@/lib/utils"
+import { formatDisplayName, getInitials } from "@/lib/utils"
 
 type RotarianMember = {
   id: string
   full_name: string
+  prefix?: string | null
   email: string
   approved: boolean
   is_youth_services_director: boolean
@@ -54,7 +55,7 @@ export function RotarianClubMembers() {
     setLoading(true)
     const { data, error } = await supabase
       .from("profiles")
-      .select("id, full_name, email, approved, is_youth_services_director")
+      .select("id, full_name, prefix, email, approved, is_youth_services_director")
       .eq("club_id", clubId)
       .eq("role", "rotarian")
       .eq("approved", true)
@@ -161,7 +162,7 @@ export function RotarianClubMembers() {
                   <div className="flex items-center gap-3 min-w-0">
                     <Avatar name={m.full_name} />
                     <div className="min-w-0">
-                      <p className="text-sm font-semibold text-[#54565a] truncate">{m.full_name}</p>
+                      <p className="text-sm font-semibold text-[#54565a] truncate">{formatDisplayName(m)}</p>
                       <p className="text-xs text-[#898a8d] truncate flex items-center gap-1">
                         <Mail size={11} /> {m.email}
                       </p>

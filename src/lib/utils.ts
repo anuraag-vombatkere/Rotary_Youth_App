@@ -23,6 +23,14 @@ export async function extractFunctionErrorMessage(error: { message: string }): P
   return msg
 }
 
+// Prepends profiles.prefix (Mr/Mrs/Ms/Doctor/Professor) to full_name for
+// display. Rows created before the prefix column existed may already have
+// their title baked into full_name itself (see migration 000063) — those
+// have no separate prefix value, so this just renders full_name unchanged.
+export function formatDisplayName(person: { full_name: string; prefix?: string | null }): string {
+  return person.prefix ? `${person.prefix} ${person.full_name}` : person.full_name
+}
+
 const HONORIFIC_PREFIX = /^(mr|mrs|ms|miss|mx|dr|prof|sir|madam)\.?\s+/i
 
 // Some users type a pronoun/honorific into their full name at sign-up, either
