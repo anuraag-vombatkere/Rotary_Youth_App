@@ -157,6 +157,13 @@ export function IltsElection() {
   async function handleRun(roleId: string) {
     if (!profile) return
     setPendingAction(`${roleId}-run`)
+    const staleDenied = roles
+      .find((r) => r.id === roleId)
+      ?.candidates.find((c) => c.candidate_id === profile.id && c.status === "denied")
+    if (staleDenied) {
+      const { error: deleteError } = await supabase.from("ilts_candidates").delete().eq("id", staleDenied.id)
+      if (deleteError) { setPendingAction(null); setError(deleteError.message); return }
+    }
     const { error } = await supabase.from("ilts_candidates").insert({ role_id: roleId, candidate_id: profile.id })
     setPendingAction(null)
     if (error) { setError(error.message); return }
@@ -200,7 +207,9 @@ export function IltsElection() {
   const canDeleteRole = isOrganiser
   const canToggleElection = isOrganiser
   const canVote = (isVoter || isRotarian) && electionEnabled
-  const myCandidacyRole = roles.find((r) => r.candidates.some((c) => c.candidate_id === profile?.id))
+  const myCandidacyRole = roles.find((r) =>
+    r.candidates.some((c) => c.candidate_id === profile?.id && c.status !== "denied")
+  )
   const pendingCandidacyCount = roles.reduce((n, r) => n + r.candidates.filter((c) => c.status === "pending").length, 0)
 
   async function handleToggleElection() {
@@ -537,7 +546,8 @@ export function IltsElection() {
             ) : (
               <div className="space-y-4">
                 {roles.map((role) => {
-                  const myCandidacy = role.candidates.find((c) => c.candidate_id === profile?.id)
+                  const myCandidacyForRole = role.candidates.find((c) => c.candidate_id === profile?.id)
+                  const myCandidacy = myCandidacyForRole?.status === "denied" ? undefined : myCandidacyForRole
                   const approvedCandidates = role.candidates.filter((c) => c.status === "approved")
                   const myVoteCandidateId = myVotes[role.id]
                   const votedCandidate = role.candidates.find((c) => c.id === myVoteCandidateId)
