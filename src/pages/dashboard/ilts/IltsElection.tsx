@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react"
 import { Link, useParams } from "react-router-dom"
-import { ArrowLeft, Vote, Plus, CheckCircle2, Trophy, Power, ShieldCheck, Clock, XCircle } from "lucide-react"
+import { ArrowLeft, Vote, Plus, CheckCircle2, Trophy, Power, ShieldCheck, Clock, XCircle, Trash2 } from "lucide-react"
 import { supabase } from "@/lib/supabase"
 import { DashboardLayout } from "@/layouts/DashboardLayout"
 import { Button } from "@/components/ui/button"
@@ -43,6 +43,7 @@ export function IltsElection() {
   const [selectedCandidate, setSelectedCandidate] = useState<Record<string, string>>({})
   const [tab, setTab] = useState<Tab>("vote")
   const [togglingElection, setTogglingElection] = useState(false)
+  const [confirmDeleteRoleId, setConfirmDeleteRoleId] = useState<string | null>(null)
 
   const load = useCallback(async () => {
     if (!eventId || !profile) return
@@ -146,6 +147,15 @@ export function IltsElection() {
     load()
   }
 
+  async function handleDeleteRole(roleId: string) {
+    setPendingAction(`${roleId}-delete`)
+    const { error } = await supabase.from("ilts_election_roles").delete().eq("id", roleId)
+    setPendingAction(null)
+    setConfirmDeleteRoleId(null)
+    if (error) { setError(error.message); return }
+    load()
+  }
+
   async function handleVote(roleId: string) {
     const candidateRowId = selectedCandidate[roleId]
     if (!profile || !candidateRowId) return
@@ -163,6 +173,7 @@ export function IltsElection() {
   const electionEnabled = event?.election_enabled ?? false
   const canRun = !!(profile && INTERACTOR_ROLES.includes(profile.role)) && electionEnabled
   const canAddRole = isRotarian
+  const canDeleteRole = isOrganiser
   const canToggleElection = isOrganiser
   const canVote = (isVoter || isRotarian) && electionEnabled
   const myCandidacyRole = roles.find((r) => r.candidates.some((c) => c.candidate_id === profile?.id))
@@ -424,7 +435,31 @@ export function IltsElection() {
                           <p className="font-semibold text-[#17458f]">{role.title}</p>
                           {role.description && <p className="text-xs text-[#898a8d] mt-0.5">{role.description}</p>}
                         </div>
-                        {myCandidacy ? (
+                        {canDeleteRole && confirmDeleteRoleId === role.id ? (
+                          <div className="flex-shrink-0 flex items-center gap-1.5">
+                            <button
+                              onClick={() => handleDeleteRole(role.id)}
+                              disabled={pendingAction === `${role.id}-delete`}
+                              className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-[#e02927] text-white hover:bg-[#e02927]/90 disabled:opacity-50 transition-colors"
+                            >
+                              {pendingAction === `${role.id}-delete` ? "Deleting…" : "Confirm"}
+                            </button>
+                            <button
+                              onClick={() => setConfirmDeleteRoleId(null)}
+                              className="text-xs font-semibold px-2.5 py-1 rounded-lg border border-[#d6d1ca] text-[#54565a] hover:bg-[#f7f6f4] transition-colors"
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        ) : canDeleteRole ? (
+                          <button
+                            onClick={() => setConfirmDeleteRoleId(role.id)}
+                            title="Delete role"
+                            className="flex-shrink-0 text-[#898a8d] hover:text-[#e02927] transition-colors p-1"
+                          >
+                            <Trash2 size={15} />
+                          </button>
+                        ) : myCandidacy ? (
                           <span
                             className={`flex-shrink-0 inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border ${CANDIDACY_STATUS_STYLES[myCandidacy.status]}`}
                           >
