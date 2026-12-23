@@ -482,17 +482,19 @@ export function IltsElection() {
               </div>
             ) : tab === "approval" ? (
               <div className="space-y-4">
-                {roles.map((role) => (
+                {roles.map((role) => {
+                  const reviewableCandidates = role.candidates.filter((c) => c.status !== "denied")
+                  return (
                   <div key={role.id} className="bg-white rounded-xl border border-[#d6d1ca] shadow-sm p-5 space-y-4">
                     <div>
                       <p className="font-semibold text-[#17458f]">{role.title}</p>
                       {role.description && <p className="text-xs text-[#898a8d] mt-0.5">{role.description}</p>}
                     </div>
-                    {role.candidates.length === 0 ? (
+                    {reviewableCandidates.length === 0 ? (
                       <p className="text-sm text-[#898a8d]">No candidates yet</p>
                     ) : (
                       <div className="space-y-2">
-                        {role.candidates.map((c) => {
+                        {reviewableCandidates.map((c) => {
                           const isReviewing = pendingAction === `${c.id}-review`
                           return (
                             <div
@@ -513,7 +515,6 @@ export function IltsElection() {
                                 >
                                   {c.status === "pending" && <Clock size={10} />}
                                   {c.status === "approved" && <CheckCircle2 size={10} />}
-                                  {c.status === "denied" && <XCircle size={10} />}
                                   {c.status}
                                 </span>
                                 {c.status !== "approved" && (
@@ -525,15 +526,13 @@ export function IltsElection() {
                                     Approve
                                   </button>
                                 )}
-                                {c.status !== "denied" && (
-                                  <button
-                                    onClick={() => handleReviewCandidacy(c.id, "denied")}
-                                    disabled={isReviewing}
-                                    className="text-xs font-semibold px-2.5 py-1 rounded-lg border border-[#e02927]/30 text-[#e02927] hover:bg-[#e02927] hover:text-white disabled:opacity-50 transition-colors"
-                                  >
-                                    Deny
-                                  </button>
-                                )}
+                                <button
+                                  onClick={() => handleReviewCandidacy(c.id, "denied")}
+                                  disabled={isReviewing}
+                                  className="text-xs font-semibold px-2.5 py-1 rounded-lg border border-[#e02927]/30 text-[#e02927] hover:bg-[#e02927] hover:text-white disabled:opacity-50 transition-colors"
+                                >
+                                  Deny
+                                </button>
                               </div>
                             </div>
                           )
@@ -541,7 +540,8 @@ export function IltsElection() {
                       </div>
                     )}
                   </div>
-                ))}
+                  )
+                })}
               </div>
             ) : (
               <div className="space-y-4">

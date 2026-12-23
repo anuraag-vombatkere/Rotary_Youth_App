@@ -43,6 +43,10 @@ create policy "profiles: super admin deny"
     and approved = false
   );
 
-update public.profiles
-set is_super_admin = true
-where email in ('removed@example.com', 'removed@example.com', 'removed@example.com');
+-- Granting the flag is deliberately NOT committed here: this repo is public,
+-- and listing the super admin accounts would advertise exactly which logins
+-- hold full platform access. Set it by hand in the Supabase SQL Editor:
+--
+--   update public.profiles set is_super_admin = true where email = '<email>';
+--
+-- (The live database already has the flag set on the intended accounts.)
